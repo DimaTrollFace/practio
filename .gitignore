@@ -49,3 +49,5 @@ vitest.config.*.timestamp*
 .vitest
 
 test-output
+
+.nx/polygraph
