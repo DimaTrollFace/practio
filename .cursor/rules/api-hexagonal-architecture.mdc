@@ -1,0 +1,127 @@
+---
+description: Hexagonal architecture (ports & adapters) rules for the NestJS API app
+globs: apps/api/**/*.ts
+alwaysApply: false
+---
+
+# API: Hexagonal Architecture
+
+The API follows hexagonal architecture (ports & adapters). Business logic lives in the
+center and does not depend on frameworks, databases or transport. Everything external
+connects to it through ports (interfaces) implemented by adapters.
+
+## Folder structure
+
+```
+apps/api/src/
+  main.ts
+  app.module.ts
+  modules/
+    <context>/
+      domain/
+        entities/
+        value-objects/
+        errors/
+      application/
+        ports/
+          in/
+          out/
+        use-cases/
+      adapters/
+        in/
+          http/
+        out/
+          persistence/
+      <context>.module.ts
+  shared/
+libs/
+```
+
+## What each folder is for
+
+| Folder | Purpose |
+|---|---|
+| `main.ts` | Bootstraps the Nest app: global prefix, pipes, filters, port. No business logic. |
+| `app.module.ts` | Root module. Only imports context modules and global infrastructure (config, DB connection). |
+| `modules/<context>/` | One bounded context (business area), e.g. `users`, `practice`. Self-contained vertical slice. |
+| `domain/` | The core of the context. Pure TypeScript business rules, independent of everything else. |
+| `domain/entities/` | Objects with identity and lifecycle (`User`, `Session`). Enforce their own invariants. |
+| `domain/value-objects/` | Immutable objects compared by value (`Email`, `UserId`, `Duration`). Validate on creation. |
+| `domain/errors/` | Domain error classes (`UserNotFoundError`). Plain classes, no HTTP status codes. |
+| `application/` | Orchestrates domain objects to fulfil use cases. Knows *what* to do, not *how* I/O works. |
+| `application/ports/in/` | Driving ports: interfaces describing what the context offers to the outside world. |
+| `application/ports/out/` | Driven ports: interfaces the context needs from the outside (repositories, gateways, clock) plus their DI tokens. |
+| `application/use-cases/` | Use case implementations. One class per use case, single `execute()` method. |
+| `adapters/` | Glue between the outside world and the application. The only place where frameworks and I/O live. |
+| `adapters/in/http/` | Driving adapters: Nest controllers, request/response DTOs, validation, mappers, exception filters. |
+| `adapters/out/persistence/` | Driven adapters: implementations of out-ports (DB repositories, in-memory fakes). |
+| `<context>.module.ts` | Composition root of the context: binds out-ports to adapters and creates use cases. |
+| `shared/` | Cross-context code used only inside the API (config, base classes, generic utils). No business logic. |
+| `libs/` | Only code reused by 2+ Nx projects (e.g. API contracts shared with `apps/web`). |
+
+## Dependency rules
+
+Dependencies point inward only: `adapters → application → domain`.
+
+- `domain` imports nothing outside `domain`.
+- `application` imports only `domain`.
+- `adapters` may import `application`, `domain` and `libs`.
+- `domain` and `application` must not import `@nestjs/*`, ORM packages, `express`, `axios` or read `process.env`.
+- A context never imports another context's internals. Communicate through its in-ports.
+- Code goes to `libs/` only when a second Nx project needs it. Create libs with Nx generators and always pass `--tags`.
+
+## Conventions
+
+- Use case naming: `<Verb><Noun>UseCase` (`CreateUserUseCase`), file `create-user.use-case.ts`.
+- Port naming: interface `UserRepository`, token `USER_REPOSITORY = Symbol('USER_REPOSITORY')`.
+- Adapter naming: `<Technology><Port>` (`PrismaUserRepository`, `InMemoryUserRepository`).
+- Controllers: validate DTO → call use case → map result to response DTO. No business logic.
+- Never return domain entities from controllers; always map to response DTOs.
+- Persistence models never leave `adapters/out`; repositories map them to domain entities.
+- Domain errors are mapped to HTTP status codes in an exception filter in `adapters/in/http`.
+
+## Wiring example
+
+Use cases stay framework-free, so they are created via factories in the context module:
+
+```typescript
+// application/ports/out/user.repository.ts
+export const USER_REPOSITORY = Symbol('USER_REPOSITORY');
+
+export interface UserRepository {
+  findById(id: UserId): Promise<User | null>;
+}
+
+// application/use-cases/get-user.use-case.ts
+export class GetUserUseCase {
+  constructor(private readonly users: UserRepository) {}
+
+  async execute(id: UserId): Promise<User> {
+    const user = await this.users.findById(id);
+    if (!user) throw new UserNotFoundError(id);
+
+    return user;
+  }
+}
+
+// users.module.ts
+@Module({
+  controllers: [UsersController],
+  providers: [
+    { provide: USER_REPOSITORY, useClass: InMemoryUserRepository },
+    {
+      provide: GetUserUseCase,
+      useFactory: (users: UserRepository) => new GetUserUseCase(users),
+      inject: [USER_REPOSITORY],
+    },
+  ],
+})
+export class UsersModule {}
+```
+
+## Testing
+
+- `domain` and `application`: fast unit tests with in-memory fakes of out-ports, no `@nestjs/testing`.
+- `adapters`: integration tests (`@nestjs/testing` for controllers, real DB for repositories).
+- `apps/api-e2e`: end-to-end tests over HTTP.
+- Run tests through Nx: `npx nx test @practio/api`, `npx nx affected -t lint test`.
