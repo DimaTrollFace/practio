@@ -1,0 +1,25 @@
+{
+  "name": "@practio/api-e2e",
+  "version": "0.0.1",
+  "private": true,
+  "nx": {
+    "implicitDependencies": [
+      "@practio/api"
+    ],
+    "targets": {
+      "e2e": {
+        "command": "jest --passWithNoTests",
+        "outputs": [
+          "{projectRoot}/test-output/jest/coverage"
+        ],
+        "dependsOn": [
+          "@practio/api:build",
+          "@practio/api:serve"
+        ],
+        "options": {
+          "cwd": "apps/api-e2e"
+        }
+      }
+    }
+  }
+}
