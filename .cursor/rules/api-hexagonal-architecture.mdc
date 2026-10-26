@@ -6,83 +6,93 @@ alwaysApply: false
 
 # API: Hexagonal Architecture
 
-The API follows hexagonal architecture (ports & adapters). Business logic lives in the
-center and does not depend on frameworks, databases or transport. Everything external
-connects to it through ports (interfaces) implemented by adapters.
+The API follows hexagonal architecture (ports & adapters):
+
+- **Core** (`domain` + `application`) holds the business logic. It knows nothing about
+  Nest, databases or HTTP.
+- **Ports** are interfaces the core exposes or needs.
+- **Adapters** implement ports and are the only place where frameworks and I/O live.
+
+```
+HTTP request → adapters/in → use case → ports/out ← adapters/out → DB, JWT, mail...
+```
 
 ## Folder structure
 
 ```
 apps/api/src/
-  main.ts
-  app.module.ts
+  main.ts                  # bootstrap only: prefix, pipes, filters, port
+  app.module.ts            # imports context modules + global infra (config, DB)
   modules/
-    <context>/
-      domain/
-        entities/
-        value-objects/
-        errors/
-      application/
+    <context>/             # one business area (users, practice), self-contained
+      domain/              # pure TypeScript business rules
+        entities/          # identity + lifecycle (User, Session), enforce invariants
+        value-objects/     # immutable, compared by value (Email, UserId), validate on creation
+        errors/            # domain errors (UserNotFoundError), no HTTP codes
+      application/         # orchestrates the domain: knows *what*, not *how*
         ports/
-          in/
-          out/
-        use-cases/
-      adapters/
+          in/              # driving ports: what the context offers to the outside
+          out/             # driven ports: what the context needs (repositories, clock) + DI tokens
+        use-cases/         # one class per use case, single execute()
+      adapters/            # frameworks and I/O
         in/
-          http/
+          http/            # controllers, DTOs, validation, mappers, exception filters
         out/
-          persistence/
-      <context>.module.ts
-  shared/
-libs/
+          persistence/     # repositories (DB, in-memory fakes)
+          <kind>/          # other driven adapters grouped by kind (security, mail...)
+      <context>.module.ts  # composition root: binds ports to adapters, creates use cases
+  shared/                  # cross-context helpers (config, base classes), no business logic
+libs/                      # only code reused by 2+ Nx projects (e.g. contracts with apps/web)
 ```
 
-## What each folder is for
+**`in` vs `out`** is the direction of the call:
 
-| Folder | Purpose |
-|---|---|
-| `main.ts` | Bootstraps the Nest app: global prefix, pipes, filters, port. No business logic. |
-| `app.module.ts` | Root module. Only imports context modules and global infrastructure (config, DB connection). |
-| `modules/<context>/` | One bounded context (business area), e.g. `users`, `practice`. Self-contained vertical slice. |
-| `domain/` | The core of the context. Pure TypeScript business rules, independent of everything else. |
-| `domain/entities/` | Objects with identity and lifecycle (`User`, `Session`). Enforce their own invariants. |
-| `domain/value-objects/` | Immutable objects compared by value (`Email`, `UserId`, `Duration`). Validate on creation. |
-| `domain/errors/` | Domain error classes (`UserNotFoundError`). Plain classes, no HTTP status codes. |
-| `application/` | Orchestrates domain objects to fulfil use cases. Knows *what* to do, not *how* I/O works. |
-| `application/ports/in/` | Driving ports: interfaces describing what the context offers to the outside world. |
-| `application/ports/out/` | Driven ports: interfaces the context needs from the outside (repositories, gateways, clock) plus their DI tokens. |
-| `application/use-cases/` | Use case implementations. One class per use case, single `execute()` method. |
-| `adapters/` | Glue between the outside world and the application. The only place where frameworks and I/O live. |
-| `adapters/in/http/` | Driving adapters: Nest controllers, request/response DTOs, validation, mappers, exception filters. |
-| `adapters/out/persistence/` | Driven adapters: implementations of out-ports (DB repositories, in-memory fakes). |
-| `<context>.module.ts` | Composition root of the context: binds out-ports to adapters and creates use cases. |
-| `shared/` | Cross-context code used only inside the API (config, base classes, generic utils). No business logic. |
-| `libs/` | Only code reused by 2+ Nx projects (e.g. API contracts shared with `apps/web`). |
+- `in` (driving): the outside world calls us, e.g. a controller calls a use case.
+- `out` (driven): we call the outside world, e.g. a use case calls a repository.
 
 ## Dependency rules
 
 Dependencies point inward only: `adapters → application → domain`.
 
-- `domain` imports nothing outside `domain`.
-- `application` imports only `domain`.
-- `adapters` may import `application`, `domain` and `libs`.
-- `domain` and `application` must not import `@nestjs/*`, ORM packages, `express`, `axios` or read `process.env`.
-- A context never imports another context's internals. Communicate through its in-ports.
-- Code goes to `libs/` only when a second Nx project needs it. Create libs with Nx generators and always pass `--tags`.
+| Layer | May import | Must not import |
+|---|---|---|
+| `domain` | only `domain` | everything else |
+| `application` | `domain` | `@nestjs/*`, ORM, `express`, `axios`, `process.env` |
+| `adapters` | `application`, `domain`, `libs` | other contexts' internals |
+
+- Contexts talk to each other only through in-ports, never through internals.
+- Code moves to `libs/` only when a second Nx project needs it. Create libs with Nx
+  generators and always pass `--tags`.
 
 ## Conventions
 
-- Use case naming: `<Verb><Noun>UseCase` (`CreateUserUseCase`), file `create-user.use-case.ts`.
-- Port naming: interface `UserRepository`, token `USER_REPOSITORY = Symbol('USER_REPOSITORY')`.
-- Adapter naming: `<Technology><Port>` (`PrismaUserRepository`, `InMemoryUserRepository`).
-- Controllers: validate DTO → call use case → map result to response DTO. No business logic.
-- Never return domain entities from controllers; always map to response DTOs.
-- Persistence models never leave `adapters/out`; repositories map them to domain entities.
+**Naming**
+
+| What | Pattern | Example |
+|---|---|---|
+| Use case | `<Verb><Noun>UseCase` | `CreateUserUseCase` in `create-user.use-case.ts` |
+| Port | interface + `Symbol` token | `UserRepository`, `USER_REPOSITORY` |
+| Adapter | `<Technology><Port>` | `PrismaUserRepository`, `InMemoryUserRepository` |
+
+**Controllers**
+
+- Flow: validate DTO → call use case → map result to response DTO.
+- No business logic.
+- Never return domain entities; always map to response DTOs.
+
+**Errors**
+
+- Use cases throw domain errors from `domain/errors`.
 - Domain errors are mapped to HTTP status codes in an exception filter in `adapters/in/http`.
+
+**Persistence**
+
+- ORM models never leave `adapters/out`; repositories map them to domain entities.
 
 ## Wiring example
 
-Use cases stay framework-free, so they are created via factories in the context module:
+Use cases are framework-free (no `@Injectable`), so the context module creates them
+with a factory:
 
 ```typescript
 // application/ports/out/user.repository.ts
@@ -121,7 +131,10 @@ export class UsersModule {}
 
 ## Testing
 
-- `domain` and `application`: fast unit tests with in-memory fakes of out-ports, no `@nestjs/testing`.
-- `adapters`: integration tests (`@nestjs/testing` for controllers, real DB for repositories).
-- `apps/api-e2e`: end-to-end tests over HTTP.
-- Run tests through Nx: `npx nx test @practio/api`, `npx nx affected -t lint test`.
+| Layer | Test type | Tools |
+|---|---|---|
+| `domain`, `application` | fast unit tests | in-memory fakes of out-ports, no `@nestjs/testing` |
+| `adapters` | integration tests | `@nestjs/testing` for controllers, real DB for repositories |
+| `apps/api-e2e` | end-to-end over HTTP | — |
+
+Run tests through Nx: `npx nx test @practio/api`, `npx nx affected -t lint test`.

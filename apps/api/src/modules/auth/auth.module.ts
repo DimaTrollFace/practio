@@ -1,20 +1,34 @@
 import { Module } from '@nestjs/common';
-import { PasswordHasherPort } from './application/ports/password-hasher.port';
-import { TokenIssuerPort } from './application/ports/token-issuer.port';
-import { UserRepositoryPort } from './application/ports/user-repository.port';
+import { AuthController } from './adapters/in/http/auth.controller';
+import { TypeormUserRepository } from './adapters/out/persistence/typeorm-user.repository';
+import { BcryptPasswordHasher } from './adapters/out/security/bcrypt-password-hasher';
+import { JwtTokenIssuer } from './adapters/out/security/jwt-token-issuer';
+import {
+  PASSWORD_HASHER,
+  PasswordHasher,
+} from './application/ports/out/password-hasher';
+import { TOKEN_ISSUER, TokenIssuer } from './application/ports/out/token-issuer';
+import {
+  USER_REPOSITORY,
+  UserRepository,
+} from './application/ports/out/user.repository';
 import { LoginUseCase } from './application/use-cases/login.use-case';
-import { PasswordHasherAdapter } from './infrastructure/adapters/password-hasher.adapter';
-import { TokenIssuerAdapter } from './infrastructure/adapters/token-issuer.adapter';
-import { TypeormUserRepository } from './infrastructure/adapters/typeorm-user.repository';
-import { AuthController } from './presentation/http/auth.controller';
 
 @Module({
   controllers: [AuthController],
   providers: [
-    LoginUseCase,
-    { provide: UserRepositoryPort, useClass: TypeormUserRepository },
-    { provide: PasswordHasherPort, useClass: PasswordHasherAdapter },
-    { provide: TokenIssuerPort, useClass: TokenIssuerAdapter },
+    { provide: USER_REPOSITORY, useClass: TypeormUserRepository },
+    { provide: PASSWORD_HASHER, useClass: BcryptPasswordHasher },
+    { provide: TOKEN_ISSUER, useClass: JwtTokenIssuer },
+    {
+      provide: LoginUseCase,
+      useFactory: (
+        users: UserRepository,
+        hasher: PasswordHasher,
+        tokens: TokenIssuer,
+      ) => new LoginUseCase(users, hasher, tokens),
+      inject: [USER_REPOSITORY, PASSWORD_HASHER, TOKEN_ISSUER],
+    },
   ],
 })
 export class AuthModule {}

@@ -1,8 +1,8 @@
 import { Injectable, NotImplementedException } from '@nestjs/common';
-import { PasswordHasherPort } from '../../application/ports/password-hasher.port';
+import { PasswordHasher } from '../../../application/ports/out/password-hasher';
 
 @Injectable()
-export class PasswordHasherAdapter extends PasswordHasherPort {
+export class BcryptPasswordHasher implements PasswordHasher {
   async compare(password: string, hash: string): Promise<boolean> {
     throw new NotImplementedException();
   }
