@@ -2,7 +2,9 @@
   "name": "@practio/source",
   "version": "0.0.0",
   "license": "MIT",
-  "scripts": {},
+  "scripts": {
+    "start:dev": "npx nx run @practio/web:serve"
+  },
   "private": true,
   "dependencies": {
     "@nestjs/common": "^11.0.0",

@@ -1,5 +1,20 @@
 {
   "name": "@practio/web",
   "version": "0.0.1",
-  "private": true
+  "private": true,
+  "nx": {
+    "projectType": "application",
+    "tags": ["scope:web"],
+    "targets": {
+      "serve": {
+        "dependsOn": ["@practio/api:serve"]
+      },
+      "dev": {
+        "dependsOn": ["@practio/api:serve"]
+      },
+      "preview": {
+        "dependsOn": ["build", "@practio/api:serve"]
+      }
+    }
+  }
 }
