@@ -60,9 +60,29 @@ Dependencies point inward only: `adapters → application → domain`.
 | `application` | `domain` | `@nestjs/*`, ORM, `express`, `axios`, `process.env` |
 | `adapters` | `application`, `domain`, `libs` | other contexts' internals |
 
-- Contexts talk to each other only through in-ports, never through internals.
+- Contexts talk to each other only through what their module exports (in-ports or a
+  CRUD service), never through internals.
 - Code moves to `libs/` only when a second Nx project needs it. Create libs with Nx
   generators and always pass `--tags`.
+
+## CRUD modules
+
+Hexagonal layers pay off only where there is business logic. A module that just stores
+and reads data (e.g. `users`) is a plain Nest module instead:
+
+```
+modules/users/
+  users.module.ts        # exports only UsersService
+  users.service.ts       # @Injectable, uses TypeORM Repository directly
+  user.orm-entity.ts     # ORM model, never exported
+  user.ts                # public plain type returned by the service
+```
+
+- The service returns plain types (`User`), never ORM entities or TypeORM APIs.
+- Other modules import the module and call the service only from their own
+  `adapters/out`, behind their own out-port (e.g. auth's `UserLookup`).
+- When real rules appear (invariants, state transitions, permissions), migrate the
+  module to the full hexagonal structure.
 
 ## Conventions
 

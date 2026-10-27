@@ -2,7 +2,7 @@ import { InvalidCredentialsError } from '../../domain/errors/invalid-credentials
 import { AuthTokens } from '../../domain/value-objects/auth-tokens';
 import { PasswordHasher } from '../ports/out/password-hasher';
 import { TokenIssuer } from '../ports/out/token-issuer';
-import { UserRepository } from '../ports/out/user.repository';
+import { UserLookup } from '../ports/out/user-lookup';
 
 export interface LoginCommand {
   email: string;
@@ -11,13 +11,13 @@ export interface LoginCommand {
 
 export class LoginUseCase {
   constructor(
-    private readonly userRepository: UserRepository,
+    private readonly userLookup: UserLookup,
     private readonly passwordHasher: PasswordHasher,
     private readonly tokenIssuer: TokenIssuer,
   ) {}
 
   async execute(command: LoginCommand): Promise<AuthTokens> {
-    const user = await this.userRepository.findByEmail(command.email);
+    const user = await this.userLookup.findByEmail(command.email);
 
     if (!user) throw new InvalidCredentialsError();
 

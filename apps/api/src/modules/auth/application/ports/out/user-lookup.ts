@@ -1,7 +1,7 @@
 import { AuthUser } from '../../../domain/entities/auth-user';
 
-export const USER_REPOSITORY = Symbol('USER_REPOSITORY');
+export const USER_LOOKUP = Symbol('USER_LOOKUP');
 
-export interface UserRepository {
+export interface UserLookup {
   findByEmail(email: string): Promise<AuthUser | null>;
 }
