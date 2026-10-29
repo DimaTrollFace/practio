@@ -18,7 +18,7 @@ import { LoginUseCase } from '../../../application/use-cases/login.use-case';
 import { AuthExceptionFilter } from './auth-exception.filter';
 import { LoginRequestDto } from './dto/login.request.dto';
 import { LoginResponseDto } from './dto/login.response.dto';
-import { loginEmailTracker } from './login-throttler';
+import { loginTracker } from './login-throttler';
 
 @ApiTags('auth')
 @UseFilters(AuthExceptionFilter)
@@ -29,7 +29,7 @@ export class AuthController {
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @UseGuards(ThrottlerGuard)
-  @Throttle({ 'login-email': { getTracker: loginEmailTracker } })
+  @Throttle({ 'login-email': { getTracker: loginTracker } })
   @ApiOkResponse({ type: LoginResponseDto })
   @ApiUnauthorizedResponse({ description: 'Invalid credentials' })
   @ApiTooManyRequestsResponse({ description: 'Too Many Requests' })

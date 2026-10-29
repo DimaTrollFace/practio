@@ -1,5 +1,5 @@
 
-export function loginEmailTracker(req: Record<string, any>): string {
+export function loginTracker(req: Record<string, any>): string {
   const email = req.body?.email;
 
   if (typeof email !== 'string') {
@@ -7,6 +7,7 @@ export function loginEmailTracker(req: Record<string, any>): string {
   }
 
   const normalized = email.trim().toLowerCase();
+
   if (!normalized) {
     return requestIp(req);
   }

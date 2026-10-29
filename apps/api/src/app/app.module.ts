@@ -10,6 +10,11 @@ import { DatabaseModule } from '../shared/database/database.module';
         {
           ttl: 60_000,
           limit: 20,
+        },
+        {
+          name: 'login-email',
+          ttl: 60_000,
+          limit: 3
         }
       ]
     }
