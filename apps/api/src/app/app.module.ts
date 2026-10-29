@@ -8,13 +8,14 @@ import { DatabaseModule } from '../shared/database/database.module';
     ThrottlerModule.forRoot({
       throttlers: [
         {
-          ttl: 60_000,
+          name: 'login-ip',
+          ttl: 900_000,
           limit: 20,
         },
         {
           name: 'login-email',
-          ttl: 60_000,
-          limit: 3
+          ttl: 900_000,
+          limit: 5,
         }
       ]
     }
