@@ -33,11 +33,13 @@ export class JwtTokenIssuer implements TokenIssuer {
   }
 
   async issue(user: AuthUser): Promise<AuthTokens> {
+
     const accessPayload: AccessTokenPayload = {
       sub: user.id,
       email: user.email,
       type: 'access',
     };
+
     const refreshPayload: RefreshTokenPayload = {
       sub: user.id,
       type: 'refresh',
@@ -48,10 +50,11 @@ export class JwtTokenIssuer implements TokenIssuer {
         secret: this.accessSecret,
         expiresIn: ACCESS_TOKEN_TTL_SECONDS,
       }),
+
       this.jwt.signAsync(refreshPayload, {
         secret: this.refreshSecret,
         expiresIn: REFRESH_TOKEN_TTL_SECONDS,
-      }),
+      })
     ]);
 
     return { accessToken, refreshToken };
