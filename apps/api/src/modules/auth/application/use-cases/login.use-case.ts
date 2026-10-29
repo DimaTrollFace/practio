@@ -19,14 +19,12 @@ export class LoginUseCase {
   async execute(command: LoginCommand): Promise<AuthTokens> {
     const user = await this.userLookup.findByEmail(command.email);
 
-    if (!user) throw new InvalidCredentialsError();
-
     const isPasswordValid = await this.passwordHasher.compare(
       command.password,
-      user.passwordHash,
+      user?.passwordHash ?? '',
     );
 
-    if (!isPasswordValid) throw new InvalidCredentialsError();
+    if (!isPasswordValid || !user) throw new InvalidCredentialsError();
 
     return this.tokenIssuer.issue(user);
   }

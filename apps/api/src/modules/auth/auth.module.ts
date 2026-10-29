@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { JwtModule } from '@nestjs/jwt';
 import { UsersModule } from '../users/users.module';
 import { AuthController } from './adapters/in/http/auth.controller';
 import { BcryptPasswordHasher } from './adapters/out/security/bcrypt-password-hasher';
@@ -13,7 +14,7 @@ import { USER_LOOKUP, UserLookup } from './application/ports/out/user-lookup';
 import { LoginUseCase } from './application/use-cases/login.use-case';
 
 @Module({
-  imports: [UsersModule],
+  imports: [UsersModule, JwtModule.register({})],
   controllers: [AuthController],
   providers: [
     { provide: USER_LOOKUP, useClass: UsersModuleUserLookup },
