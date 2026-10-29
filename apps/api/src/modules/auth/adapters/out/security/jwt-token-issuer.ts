@@ -6,7 +6,7 @@ import { AuthUser } from '../../../domain/entities/auth-user';
 import { AuthTokens } from '../../../domain/value-objects/auth-tokens';
 
 const ACCESS_TOKEN_TTL_SECONDS = 5 * 60;
-const REFRESH_TOKEN_TTL_SECONDS = 7 * 24 * 60 * 60;
+export const REFRESH_TOKEN_TTL_SECONDS = 7 * 24 * 60 * 60;
 
 interface AccessTokenPayload {
   sub: string;
