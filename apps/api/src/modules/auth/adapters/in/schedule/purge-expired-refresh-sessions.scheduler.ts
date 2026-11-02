@@ -8,6 +8,7 @@ export class PurgeExpiredRefreshSessionsScheduler {
     private readonly purgeExpiredRefreshSessions: PurgeExpiredRefreshSessionsUseCase,
   ) {}
 
+  // 03:00:00 every day. Six fields: second, minute, hour, day of month, month, day of week.
   @Cron('0 0 3 * * *')
   async purge(): Promise<void> {
     await this.purgeExpiredRefreshSessions.execute(new Date());

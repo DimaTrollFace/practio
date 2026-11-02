@@ -85,6 +85,7 @@ export class JwtTokenIssuer implements TokenIssuer, RefreshTokenReader {
 
       return { userId: payload.sub, expiresAt: new Date(payload.exp * 1000) };
     } catch {
+      // Expired or malformed tokens are indistinguishable from a missing one.
       return null;
     }
   }

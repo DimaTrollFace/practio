@@ -38,6 +38,8 @@ export class TypeOrmRefreshSessionRepository implements RefreshSessionRepository
     };
   }
 
+  // Locks the current row so only one refresh can rotate it. Returns false when
+  // that row was already revoked.
   async rotate(currentId: string, next: NewRefreshSession): Promise<boolean> {
     return this.sessions.manager.transaction(async (manager) => {
       const current = await manager.findOne(RefreshSessionOrmEntity, {
@@ -65,6 +67,8 @@ export class TypeOrmRefreshSessionRepository implements RefreshSessionRepository
     await this.sessions.delete({ familyId });
   }
 
+  // A row past expiresAt can no longer be verified. Revoked ancestors stay until
+  // then, because a reused token must still be able to revoke its family.
   async deleteExpired(before: Date): Promise<void> {
     await this.sessions.delete({ expiresAt: LessThan(before) });
   }

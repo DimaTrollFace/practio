@@ -7,6 +7,8 @@ import { TokenDigest } from '../ports/out/token-digest';
 import { TokenIssuer } from '../ports/out/token-issuer';
 import { UserLookup } from '../ports/out/user-lookup';
 
+// Two refreshes can present the same token at once. Inside this window the
+// loser is rejected and the family stays. After it, reuse revokes the family.
 const REUSE_GRACE_MS = 10_000;
 
 export class RotateRefreshTokenUseCase {
@@ -40,6 +42,7 @@ export class RotateRefreshTokenUseCase {
     const user = await this.userLookup.findById(claims.userId);
 
     if (!user) {
+      // The account is gone, so every session from this login goes with it.
       await this.sessions.revokeFamily(session.familyId);
       throw new InvalidRefreshTokenError();
     }
@@ -52,6 +55,7 @@ export class RotateRefreshTokenUseCase {
       expiresAt: tokens.refreshTokenExpiresAt,
     });
 
+    // False means another request already rotated this session. That race is not reuse.
     if (!rotated) throw new InvalidRefreshTokenError();
 
     return tokens;

@@ -1,3 +1,5 @@
+// A login starts a family. Each rotation adds a session with the same familyId
+// and marks the previous one revoked. Reuse of a revoked token deletes the family.
 export interface RefreshSession {
   id: string;
   userId: string;

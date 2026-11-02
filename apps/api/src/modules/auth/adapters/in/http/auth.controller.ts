@@ -52,6 +52,7 @@ export class AuthController {
   @ApiTooManyRequestsResponse({ description: 'Too Many Requests' })
   async login(
     @Body() body: LoginRequestDto,
+    // passthrough leaves the returned body to Nest; this handler only sets the cookie.
     @Res({ passthrough: true }) response: Response,
   ): Promise<LoginResponseDto> {
     const tokens = await this.loginUseCase.execute(body);
@@ -92,6 +93,7 @@ export class AuthController {
       httpOnly: true,
       secure: this.config.get('NODE_ENV') === 'production',
       sameSite: 'lax',
+      // Browser sends the cookie only to POST /api/auth/refresh.
       path: '/api/auth/refresh',
       maxAge: REFRESH_TOKEN_TTL_SECONDS * 1000,
     };

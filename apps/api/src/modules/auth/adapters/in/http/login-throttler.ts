@@ -1,4 +1,6 @@
 
+// The email limiter keys on the address. A body without one is keyed by IP
+// so those requests do not share a single bucket.
 export function loginTracker(req: Record<string, any>): string {
   const email = req.body?.email;
 
