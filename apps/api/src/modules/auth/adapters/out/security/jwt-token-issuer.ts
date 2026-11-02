@@ -1,6 +1,10 @@
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
+import {
+  RefreshTokenClaims,
+  RefreshTokenReader,
+} from '../../../application/ports/out/refresh-token-reader';
 import { TokenIssuer } from '../../../application/ports/out/token-issuer';
 import { AuthUser } from '../../../domain/entities/auth-user';
 import { AuthTokens } from '../../../domain/value-objects/auth-tokens';
@@ -20,7 +24,7 @@ interface RefreshTokenPayload {
 }
 
 @Injectable()
-export class JwtTokenIssuer implements TokenIssuer {
+export class JwtTokenIssuer implements TokenIssuer, RefreshTokenReader {
   private readonly accessSecret: string;
   private readonly refreshSecret: string;
 
@@ -57,6 +61,31 @@ export class JwtTokenIssuer implements TokenIssuer {
       })
     ]);
 
-    return { accessToken, refreshToken };
+    const decoded = this.jwt.decode(refreshToken);
+    if (!decoded || typeof decoded === 'string' || typeof decoded.exp !== 'number') {
+      throw new Error('Refresh token is missing an expiry');
+    }
+
+    return {
+      accessToken,
+      refreshToken,
+      refreshTokenExpiresAt: new Date(decoded.exp * 1000),
+    };
+  }
+
+  async read(token: string): Promise<RefreshTokenClaims | null> {
+    try {
+      const payload = await this.jwt.verifyAsync<RefreshTokenPayload & { exp?: number }>(
+        token,
+        { secret: this.refreshSecret },
+      );
+      if (payload.type !== 'refresh' || !payload.sub || typeof payload.exp !== 'number') {
+        return null;
+      }
+
+      return { userId: payload.sub, expiresAt: new Date(payload.exp * 1000) };
+    } catch {
+      return null;
+    }
   }
 }

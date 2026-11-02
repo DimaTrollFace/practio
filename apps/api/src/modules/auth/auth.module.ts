@@ -1,33 +1,91 @@
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
+import { TypeOrmModule } from '@nestjs/typeorm';
 import { UsersModule } from '../users/users.module';
 import { AuthController } from './adapters/in/http/auth.controller';
+import { RefreshSessionOrmEntity } from './adapters/out/persistence/refresh-session.orm-entity';
+import { TypeOrmRefreshSessionRepository } from './adapters/out/persistence/typeorm-refresh-session.repository';
 import { BcryptPasswordHasher } from './adapters/out/security/bcrypt-password-hasher';
 import { JwtTokenIssuer } from './adapters/out/security/jwt-token-issuer';
+import { Sha256TokenDigest } from './adapters/out/security/sha256-token-digest';
 import { UsersModuleUserLookup } from './adapters/out/users/users-module-user-lookup';
 import {
   PASSWORD_HASHER,
   PasswordHasher,
 } from './application/ports/out/password-hasher';
+import {
+  REFRESH_SESSION_REPOSITORY,
+  RefreshSessionRepository,
+} from './application/ports/out/refresh-session.repository';
+import {
+  REFRESH_TOKEN_READER,
+  RefreshTokenReader,
+} from './application/ports/out/refresh-token-reader';
+import { TOKEN_DIGEST, TokenDigest } from './application/ports/out/token-digest';
 import { TOKEN_ISSUER, TokenIssuer } from './application/ports/out/token-issuer';
 import { USER_LOOKUP, UserLookup } from './application/ports/out/user-lookup';
 import { LoginUseCase } from './application/use-cases/login.use-case';
+import { RotateRefreshTokenUseCase } from './application/use-cases/rotate-refresh-token.use-case';
 
 @Module({
-  imports: [UsersModule, JwtModule.register({})],
+  imports: [
+    UsersModule,
+    JwtModule.register({}),
+    TypeOrmModule.forFeature([RefreshSessionOrmEntity]),
+  ],
   controllers: [AuthController],
   providers: [
+    JwtTokenIssuer,
+    Sha256TokenDigest,
     { provide: USER_LOOKUP, useClass: UsersModuleUserLookup },
     { provide: PASSWORD_HASHER, useClass: BcryptPasswordHasher },
-    { provide: TOKEN_ISSUER, useClass: JwtTokenIssuer },
+    { provide: TOKEN_ISSUER, useExisting: JwtTokenIssuer },
+    { provide: REFRESH_TOKEN_READER, useExisting: JwtTokenIssuer },
+    { provide: TOKEN_DIGEST, useExisting: Sha256TokenDigest },
+    {
+      provide: REFRESH_SESSION_REPOSITORY,
+      useClass: TypeOrmRefreshSessionRepository,
+    },
     {
       provide: LoginUseCase,
       useFactory: (
         users: UserLookup,
         hasher: PasswordHasher,
         tokens: TokenIssuer,
-      ) => new LoginUseCase(users, hasher, tokens),
-      inject: [USER_LOOKUP, PASSWORD_HASHER, TOKEN_ISSUER],
+        digest: TokenDigest,
+        sessions: RefreshSessionRepository,
+      ) => new LoginUseCase(users, hasher, tokens, digest, sessions),
+      inject: [
+        USER_LOOKUP,
+        PASSWORD_HASHER,
+        TOKEN_ISSUER,
+        TOKEN_DIGEST,
+        REFRESH_SESSION_REPOSITORY,
+      ],
+    },
+    {
+      provide: RotateRefreshTokenUseCase,
+      useFactory: (
+        refreshTokens: RefreshTokenReader,
+        digest: TokenDigest,
+        sessions: RefreshSessionRepository,
+        users: UserLookup,
+        tokens: TokenIssuer,
+      ) =>
+        new RotateRefreshTokenUseCase(
+          refreshTokens,
+          digest,
+          sessions,
+          users,
+          tokens,
+        ),
+      inject: [
+        REFRESH_TOKEN_READER,
+        TOKEN_DIGEST,
+        REFRESH_SESSION_REPOSITORY,
+        USER_LOOKUP,
+        TOKEN_ISSUER,
+      ],
     },
   ],
 })

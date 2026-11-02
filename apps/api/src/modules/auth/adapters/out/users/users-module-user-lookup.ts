@@ -7,9 +7,18 @@ import { AuthUser } from '../../../domain/entities/auth-user';
 export class UsersModuleUserLookup implements UserLookup {
   constructor(private readonly usersService: UsersService) {}
 
-  async findByEmail(email: string): Promise<AuthUser | null> {
-    const user = await this.usersService.findByEmail(email);
+  findByEmail(email: string): Promise<AuthUser | null> {
+    return this.find((users) => users.findByEmail(email));
+  }
 
+  findById(id: string): Promise<AuthUser | null> {
+    return this.find((users) => users.findById(id));
+  }
+
+  private async find(
+    load: (users: UsersService) => Promise<AuthUser | null>,
+  ): Promise<AuthUser | null> {
+    const user = await load(this.usersService);
     if (!user) return null;
 
     return {

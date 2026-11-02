@@ -4,6 +4,7 @@ import {
   HttpCode,
   HttpStatus,
   Post,
+  Req,
   Res,
   UseFilters,
   UseGuards,
@@ -16,8 +17,10 @@ import {
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
-import type { Response } from 'express';
+import type { CookieOptions, Request, Response } from 'express';
+import { InvalidRefreshTokenError } from '../../../domain/errors/invalid-refresh-token.error';
 import { LoginUseCase } from '../../../application/use-cases/login.use-case';
+import { RotateRefreshTokenUseCase } from '../../../application/use-cases/rotate-refresh-token.use-case';
 import { REFRESH_TOKEN_TTL_SECONDS } from '../../out/security/jwt-token-issuer';
 import { AuthExceptionFilter } from './auth-exception.filter';
 import { LoginRequestDto } from './dto/login.request.dto';
@@ -32,6 +35,7 @@ const REFRESH_TOKEN_COOKIE = 'refreshToken';
 export class AuthController {
   constructor(
     private readonly loginUseCase: LoginUseCase,
+    private readonly rotateRefreshTokenUseCase: RotateRefreshTokenUseCase,
     private readonly config: ConfigService,
   ) {}
 
@@ -51,15 +55,45 @@ export class AuthController {
     @Res({ passthrough: true }) response: Response,
   ): Promise<LoginResponseDto> {
     const tokens = await this.loginUseCase.execute(body);
+    this.setRefreshCookie(response, tokens.refreshToken);
 
-    response.cookie(REFRESH_TOKEN_COOKIE, tokens.refreshToken, {
+    return { accessToken: tokens.accessToken };
+  }
+
+  @Post('refresh')
+  @HttpCode(HttpStatus.OK)
+  @ApiOkResponse({
+    type: LoginResponseDto,
+    description:
+      'New access token in the body. The refresh token cookie is rotated.',
+  })
+  @ApiUnauthorizedResponse({ description: 'Invalid refresh token' })
+  async refresh(
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<LoginResponseDto> {
+    const refreshToken = request.cookies[REFRESH_TOKEN_COOKIE];
+    if (typeof refreshToken !== 'string' || !refreshToken) {
+      throw new InvalidRefreshTokenError();
+    }
+
+    const tokens = await this.rotateRefreshTokenUseCase.execute(refreshToken);
+    this.setRefreshCookie(response, tokens.refreshToken);
+
+    return { accessToken: tokens.accessToken };
+  }
+
+  private setRefreshCookie(response: Response, refreshToken: string): void {
+    response.cookie(REFRESH_TOKEN_COOKIE, refreshToken, this.refreshCookieOptions());
+  }
+
+  private refreshCookieOptions(): CookieOptions {
+    return {
       httpOnly: true,
       secure: this.config.get('NODE_ENV') === 'production',
       sameSite: 'lax',
-      path: '/api/auth',
+      path: '/api/auth/refresh',
       maxAge: REFRESH_TOKEN_TTL_SECONDS * 1000,
-    });
-
-    return { accessToken: tokens.accessToken };
+    };
   }
 }
