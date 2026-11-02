@@ -13,4 +13,5 @@ export interface RefreshSessionRepository {
   findByTokenHash(tokenHash: string): Promise<RefreshSession | null>;
   rotate(currentId: string, next: NewRefreshSession): Promise<boolean>;
   revokeFamily(familyId: string): Promise<void>;
+  deleteExpired(before: Date): Promise<void>;
 }

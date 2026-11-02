@@ -3,6 +3,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { UsersModule } from '../users/users.module';
 import { AuthController } from './adapters/in/http/auth.controller';
+import { PurgeExpiredRefreshSessionsScheduler } from './adapters/in/schedule/purge-expired-refresh-sessions.scheduler';
 import { RefreshSessionOrmEntity } from './adapters/out/persistence/refresh-session.orm-entity';
 import { TypeOrmRefreshSessionRepository } from './adapters/out/persistence/typeorm-refresh-session.repository';
 import { BcryptPasswordHasher } from './adapters/out/security/bcrypt-password-hasher';
@@ -25,6 +26,7 @@ import { TOKEN_DIGEST, TokenDigest } from './application/ports/out/token-digest'
 import { TOKEN_ISSUER, TokenIssuer } from './application/ports/out/token-issuer';
 import { USER_LOOKUP, UserLookup } from './application/ports/out/user-lookup';
 import { LoginUseCase } from './application/use-cases/login.use-case';
+import { PurgeExpiredRefreshSessionsUseCase } from './application/use-cases/purge-expired-refresh-sessions.use-case';
 import { RotateRefreshTokenUseCase } from './application/use-cases/rotate-refresh-token.use-case';
 
 @Module({
@@ -35,6 +37,7 @@ import { RotateRefreshTokenUseCase } from './application/use-cases/rotate-refres
   ],
   controllers: [AuthController],
   providers: [
+    PurgeExpiredRefreshSessionsScheduler,
     JwtTokenIssuer,
     Sha256TokenDigest,
     { provide: USER_LOOKUP, useClass: UsersModuleUserLookup },
@@ -86,6 +89,12 @@ import { RotateRefreshTokenUseCase } from './application/use-cases/rotate-refres
         USER_LOOKUP,
         TOKEN_ISSUER,
       ],
+    },
+    {
+      provide: PurgeExpiredRefreshSessionsUseCase,
+      useFactory: (sessions: RefreshSessionRepository) =>
+        new PurgeExpiredRefreshSessionsUseCase(sessions),
+      inject: [REFRESH_SESSION_REPOSITORY],
     },
   ],
 })

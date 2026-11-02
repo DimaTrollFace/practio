@@ -8,6 +8,7 @@ import {
 
 @Entity({ name: 'refresh_sessions' })
 @Index(['familyId'])
+@Index(['expiresAt'])
 export class RefreshSessionOrmEntity {
   @PrimaryGeneratedColumn('uuid')
   id!: string;

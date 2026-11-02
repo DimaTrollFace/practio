@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { LessThan, Repository } from 'typeorm';
 import {
   NewRefreshSession,
   RefreshSessionRepository,
@@ -63,5 +63,9 @@ export class TypeOrmRefreshSessionRepository implements RefreshSessionRepository
 
   async revokeFamily(familyId: string): Promise<void> {
     await this.sessions.delete({ familyId });
+  }
+
+  async deleteExpired(before: Date): Promise<void> {
+    await this.sessions.delete({ expiresAt: LessThan(before) });
   }
 }

@@ -38,6 +38,7 @@ export class RotateRefreshTokenUseCase {
     }
 
     const user = await this.userLookup.findById(claims.userId);
+
     if (!user) {
       await this.sessions.revokeFamily(session.familyId);
       throw new InvalidRefreshTokenError();
@@ -50,6 +51,7 @@ export class RotateRefreshTokenUseCase {
       tokenHash: this.tokenDigest.hash(tokens.refreshToken),
       expiresAt: tokens.refreshTokenExpiresAt,
     });
+
     if (!rotated) throw new InvalidRefreshTokenError();
 
     return tokens;

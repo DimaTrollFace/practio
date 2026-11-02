@@ -1,5 +1,6 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerModule } from '@nestjs/throttler';
 import { AuthModule } from '../modules/auth/auth.module';
 import { DatabaseModule } from '../shared/database/database.module';
@@ -10,6 +11,7 @@ import { DatabaseModule } from '../shared/database/database.module';
       isGlobal: true,
       envFilePath: ['apps/api/.env', '.env'],
     }),
+    ScheduleModule.forRoot(),
     ThrottlerModule.forRoot({
       errorMessage: 'Too Many Requests',
       throttlers: [
