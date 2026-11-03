@@ -1,48 +1,148 @@
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { AuthUser } from '../../domain/entities/auth-user';
 import { InvalidCredentialsError } from '../../domain/errors/invalid-credentials.error';
 import { AuthTokens } from '../../domain/value-objects/auth-tokens';
 import { PasswordHasher } from '../ports/out/password-hasher';
-import { RefreshSessionRepository } from '../ports/out/refresh-session.repository';
+import {
+  NewRefreshSession,
+  RefreshSessionRepository,
+} from '../ports/out/refresh-session.repository';
 import { TokenDigest } from '../ports/out/token-digest';
 import { TokenIssuer } from '../ports/out/token-issuer';
 import { UserLookup } from '../ports/out/user-lookup';
 import { LoginUseCase } from './login.use-case';
 
-const user: AuthUser = {
-  id: 'user-1',
-  email: 'ada@example.com',
-  passwordHash: 'stored-hash',
-};
+const REFRESH_TOKEN_EXPIRES_AT = '2026-11-09T00:00:00.000Z';
 
-const tokens: AuthTokens = {
-  accessToken: 'access-token',
-  refreshToken: 'refresh-token',
-  refreshTokenExpiresAt: new Date('2026-11-09T00:00:00.000Z'),
-};
+function buildAuthUser(overrides: Partial<AuthUser> = {}): AuthUser {
+  return {
+    id: 'user-1',
+    email: 'ada@example.com',
+    passwordHash: 'stored-hash',
+    ...overrides,
+  };
+}
 
-function createUseCase(found: AuthUser | null, passwordMatches: boolean) {
-  const users: UserLookup = {
-    findByEmail: vi.fn().mockResolvedValue(found),
-    findById: vi.fn(),
+function buildAuthTokens(
+  user: AuthUser,
+  overrides: Partial<AuthTokens> = {},
+): AuthTokens {
+  return {
+    accessToken: `access:${user.id}`,
+    refreshToken: `refresh:${user.id}`,
+    refreshTokenExpiresAt: new Date(REFRESH_TOKEN_EXPIRES_AT),
+    ...overrides,
   };
-  const passwords: PasswordHasher = {
-    compare: vi.fn().mockResolvedValue(passwordMatches),
-  };
-  const issuer: TokenIssuer = {
-    issue: vi.fn().mockResolvedValue(tokens),
-  };
-  const digest: TokenDigest = {
-    hash: vi.fn().mockReturnValue('refresh-digest'),
-  };
-  const sessions: RefreshSessionRepository = {
-    save: vi.fn().mockResolvedValue(undefined),
-    findByTokenHash: vi.fn(),
-    findFamilyHead: vi.fn(),
-    rotate: vi.fn(),
-    revokeFamily: vi.fn(),
-    deleteExpired: vi.fn(),
-  };
+}
+
+class FakeUserLookup implements UserLookup {
+  readonly emailsLookedUp: string[] = [];
+
+  constructor(private readonly users: readonly AuthUser[]) {}
+
+  async findByEmail(email: string): Promise<AuthUser | null> {
+    this.emailsLookedUp.push(email);
+
+    const user = this.users.find((candidate) => candidate.email === email);
+    if (!user) return null;
+
+    return user;
+  }
+
+  async findById(id: string): Promise<AuthUser | null> {
+    const user = this.users.find((candidate) => candidate.id === id);
+    if (!user) return null;
+
+    return user;
+  }
+}
+
+class FakePasswordHasher implements PasswordHasher {
+  readonly comparisons: Array<{ password: string; hash: string }> = [];
+
+  constructor(
+    private readonly accepted: { password: string; hash: string } | null = null,
+    private readonly forceMatch = false,
+  ) {}
+
+  async compare(password: string, hash: string): Promise<boolean> {
+    this.comparisons.push({ password, hash });
+
+    if (this.forceMatch) return true;
+    if (!this.accepted) return false;
+
+    return password === this.accepted.password && hash === this.accepted.hash;
+  }
+}
+
+class FakeTokenIssuer implements TokenIssuer {
+  readonly issued: Array<{
+    user: AuthUser;
+    refreshTokenExpiresAt: Date | undefined;
+  }> = [];
+
+  async issue(
+    user: AuthUser,
+    refreshTokenExpiresAt?: Date,
+  ): Promise<AuthTokens> {
+    this.issued.push({ user, refreshTokenExpiresAt });
+
+    if (refreshTokenExpiresAt) {
+      return buildAuthTokens(user, { refreshTokenExpiresAt });
+    }
+
+    return buildAuthTokens(user);
+  }
+}
+
+class FakeTokenDigest implements TokenDigest {
+  hash(value: string): string {
+    return `token-digest:${value}`;
+  }
+}
+
+class FakeRefreshSessionRepository implements RefreshSessionRepository {
+  readonly saved: NewRefreshSession[] = [];
+  readonly revokedFamilyIds: string[] = [];
+
+  async save(session: NewRefreshSession): Promise<void> {
+    this.saved.push(session);
+  }
+
+  async findByTokenHash(): Promise<null> {
+    return null;
+  }
+
+  async findFamilyHead() {
+    return { active: null, previousId: null };
+  }
+
+  async rotate(): Promise<boolean> {
+    return false;
+  }
+
+  async revokeFamily(familyId: string): Promise<void> {
+    this.revokedFamilyIds.push(familyId);
+  }
+
+  async deleteExpired(): Promise<void> {
+    return;
+  }
+}
+
+function createLogin(options: {
+  users: readonly AuthUser[];
+  accepted?: { password: string; hash: string };
+  forcePasswordMatch?: boolean;
+}) {
+  const users = new FakeUserLookup(options.users);
+  const passwords = new FakePasswordHasher(
+    options.accepted ?? null,
+    options.forcePasswordMatch === true,
+  );
+  const issuer = new FakeTokenIssuer();
+  const digest = new FakeTokenDigest();
+  const sessions = new FakeRefreshSessionRepository();
 
   return {
     useCase: new LoginUseCase(users, passwords, issuer, digest, sessions),
@@ -56,57 +156,87 @@ function createUseCase(found: AuthUser | null, passwordMatches: boolean) {
 
 describe('LoginUseCase', () => {
   it('rejects a wrong password without issuing tokens', async () => {
-    const { useCase, passwords, issuer, sessions } = createUseCase(user, false);
+    const user = buildAuthUser();
+    const { useCase, users, passwords, issuer, sessions } = createLogin({
+      users: [user],
+      accepted: { password: 'secret', hash: user.passwordHash },
+    });
 
     await expect(
       useCase.execute({ email: user.email, password: 'wrong' }),
     ).rejects.toBeInstanceOf(InvalidCredentialsError);
 
-    expect(passwords.compare).toHaveBeenCalledWith('wrong', user.passwordHash);
-    expect(issuer.issue).not.toHaveBeenCalled();
-    expect(sessions.save).not.toHaveBeenCalled();
-    expect(sessions.revokeFamily).not.toHaveBeenCalled();
+    expect(users.emailsLookedUp).toEqual([user.email]);
+    expect(passwords.comparisons).toEqual([
+      { password: 'wrong', hash: user.passwordHash },
+    ]);
+    expect(issuer.issued).toEqual([]);
+    expect(sessions.saved).toEqual([]);
+    expect(sessions.revokedFamilyIds).toEqual([]);
   });
 
   it('rejects a missing user even when the password compare succeeds', async () => {
-    const { useCase, issuer, sessions } = createUseCase(null, true);
+    const email = 'missing@example.com';
+    const password = 'secret';
+    const { useCase, users, passwords, issuer, sessions } = createLogin({
+      users: [],
+      forcePasswordMatch: true,
+    });
 
     await expect(
-      useCase.execute({ email: 'missing@example.com', password: 'secret' }),
+      useCase.execute({ email, password }),
     ).rejects.toBeInstanceOf(InvalidCredentialsError);
 
-    expect(issuer.issue).not.toHaveBeenCalled();
-    expect(sessions.save).not.toHaveBeenCalled();
-    expect(sessions.revokeFamily).not.toHaveBeenCalled();
+    expect(users.emailsLookedUp).toEqual([email]);
+    expect(passwords.comparisons).toEqual([{ password, hash: '' }]);
+    expect(issuer.issued).toEqual([]);
+    expect(sessions.saved).toEqual([]);
+    expect(sessions.revokedFamilyIds).toEqual([]);
   });
 
   it('stores the refresh token digest and returns the issued tokens', async () => {
-    const { useCase, issuer, digest, sessions } = createUseCase(user, true);
+    const user = buildAuthUser();
+    const password = 'secret';
+    const { useCase, users, passwords, issuer, digest, sessions } = createLogin(
+      {
+        users: [user],
+        accepted: { password, hash: user.passwordHash },
+      },
+    );
 
-    await expect(
-      useCase.execute({ email: user.email, password: 'secret' }),
-    ).resolves.toEqual(tokens);
+    const tokens = await useCase.execute({ email: user.email, password });
 
-    expect(issuer.issue).toHaveBeenCalledWith(user);
-    expect(digest.hash).toHaveBeenCalledWith(tokens.refreshToken);
-    expect(sessions.save).toHaveBeenCalledWith({
-      userId: user.id,
-      tokenHash: 'refresh-digest',
-      expiresAt: tokens.refreshTokenExpiresAt,
-    });
-    expect(sessions.revokeFamily).not.toHaveBeenCalled();
+    expect(tokens).toEqual(buildAuthTokens(user));
+    expect(users.emailsLookedUp).toEqual([user.email]);
+    expect(passwords.comparisons).toEqual([
+      { password, hash: user.passwordHash },
+    ]);
+    expect(issuer.issued).toEqual([{ user, refreshTokenExpiresAt: undefined }]);
+    expect(sessions.saved).toEqual([
+      {
+        userId: user.id,
+        tokenHash: digest.hash(tokens.refreshToken),
+        expiresAt: tokens.refreshTokenExpiresAt,
+      },
+    ]);
+    expect(sessions.revokedFamilyIds).toEqual([]);
   });
 
   it('compares the password when the email is unknown, so a missing account is not faster than a wrong password', async () => {
-    const { useCase, passwords, issuer, sessions } = createUseCase(null, false);
+    const email = 'missing@example.com';
+    const password = 'secret';
+    const { useCase, users, passwords, issuer, sessions } = createLogin({
+      users: [],
+    });
 
     await expect(
-      useCase.execute({ email: 'missing@example.com', password: 'secret' }),
+      useCase.execute({ email, password }),
     ).rejects.toBeInstanceOf(InvalidCredentialsError);
 
-    expect(passwords.compare).toHaveBeenCalledWith('secret', '');
-    expect(issuer.issue).not.toHaveBeenCalled();
-    expect(sessions.save).not.toHaveBeenCalled();
-    expect(sessions.revokeFamily).not.toHaveBeenCalled();
+    expect(users.emailsLookedUp).toEqual([email]);
+    expect(passwords.comparisons).toEqual([{ password, hash: '' }]);
+    expect(issuer.issued).toEqual([]);
+    expect(sessions.saved).toEqual([]);
+    expect(sessions.revokedFamilyIds).toEqual([]);
   });
 });

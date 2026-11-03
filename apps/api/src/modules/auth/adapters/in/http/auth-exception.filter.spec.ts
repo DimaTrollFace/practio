@@ -1,35 +1,52 @@
 import { ArgumentsHost, HttpStatus } from '@nestjs/common';
-import { describe, expect, it, vi } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { InvalidCredentialsError } from '../../../domain/errors/invalid-credentials.error';
 import { InvalidRefreshTokenError } from '../../../domain/errors/invalid-refresh-token.error';
 import { AuthExceptionFilter } from './auth-exception.filter';
 
-function captureResponse() {
+function createHttpHost() {
+  const sent: { statusCode?: number; body?: unknown } = {};
   const response = {
-    status: vi.fn().mockReturnThis(),
-    json: vi.fn(),
+    status(statusCode: number) {
+      sent.statusCode = statusCode;
+      return this;
+    },
+    json(body: unknown) {
+      sent.body = body;
+      return this;
+    },
   };
   const host = {
     switchToHttp: () => ({ getResponse: () => response }),
   } as unknown as ArgumentsHost;
 
-  return { response, host };
+  return { host, sent };
 }
 
 describe('AuthExceptionFilter', () => {
-  it.each([
-    new InvalidCredentialsError(),
-    new InvalidRefreshTokenError(),
-  ])('maps $name to 401', (error) => {
+  it('maps invalid credentials to 401 with the credentials message', () => {
     const filter = new AuthExceptionFilter();
-    const { response, host } = captureResponse();
+    const { host, sent } = createHttpHost();
 
-    filter.catch(error, host);
+    filter.catch(new InvalidCredentialsError(), host);
 
-    expect(response.status).toHaveBeenCalledWith(HttpStatus.UNAUTHORIZED);
-    expect(response.json).toHaveBeenCalledWith({
+    expect(sent.statusCode).toBe(HttpStatus.UNAUTHORIZED);
+    expect(sent.body).toEqual({
       statusCode: HttpStatus.UNAUTHORIZED,
-      message: error.message,
+      message: 'Invalid credentials',
+    });
+  });
+
+  it('maps an invalid refresh token to 401 with the refresh-token message', () => {
+    const filter = new AuthExceptionFilter();
+    const { host, sent } = createHttpHost();
+
+    filter.catch(new InvalidRefreshTokenError(), host);
+
+    expect(sent.statusCode).toBe(HttpStatus.UNAUTHORIZED);
+    expect(sent.body).toEqual({
+      statusCode: HttpStatus.UNAUTHORIZED,
+      message: 'Invalid refresh token',
     });
   });
 });

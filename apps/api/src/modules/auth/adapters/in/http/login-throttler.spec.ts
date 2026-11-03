@@ -1,24 +1,42 @@
 import { describe, expect, it } from 'vitest';
 import { loginTracker } from './login-throttler';
 
+const clientIp = '203.0.113.5';
+const otherClientIp = '198.51.100.20';
+const normalizedEmail = 'ada@example.com';
+
 describe('loginTracker', () => {
   it('keys the limiter on a trimmed, lowercased email', () => {
-    expect(
-      loginTracker({ body: { email: '  Ada@Example.com  ' }, ip: '203.0.113.5' }),
-    ).toBe('ada@example.com');
+    const fromPaddedAddress = loginTracker({
+      body: { email: '  Ada@Example.com  ' },
+      ip: clientIp,
+    });
+    const fromOtherIp = loginTracker({
+      body: { email: normalizedEmail },
+      ip: otherClientIp,
+    });
+
+    expect(fromPaddedAddress).toBe(normalizedEmail);
+    expect(fromOtherIp).toBe(fromPaddedAddress);
   });
 
   it('falls back to the IP when the body has no email', () => {
-    expect(loginTracker({ body: {}, ip: '203.0.113.5' })).toBe('203.0.113.5');
-    expect(loginTracker({ body: { email: 42 }, ip: '203.0.113.5' })).toBe(
-      '203.0.113.5',
-    );
-    expect(loginTracker({ body: { email: '   ' }, ip: '203.0.113.5' })).toBe(
-      '203.0.113.5',
-    );
+    expect(loginTracker({ body: {}, ip: clientIp })).toBe(clientIp);
+  });
+
+  it('falls back to the IP when the email is not a string', () => {
+    expect(loginTracker({ body: { email: 42 }, ip: clientIp })).toBe(clientIp);
+  });
+
+  it('falls back to the IP when the email is blank', () => {
+    expect(loginTracker({ body: { email: '   ' }, ip: clientIp })).toBe(clientIp);
   });
 
   it('uses an empty key when neither an email nor an IP is present', () => {
     expect(loginTracker({ body: {} })).toBe('');
+  });
+
+  it('uses an empty key when the IP is not a string and there is no email', () => {
+    expect(loginTracker({ body: {}, ip: 42 })).toBe('');
   });
 });

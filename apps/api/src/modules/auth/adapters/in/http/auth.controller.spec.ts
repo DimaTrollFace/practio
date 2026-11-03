@@ -1,46 +1,64 @@
+import 'reflect-metadata';
+import { HttpStatus } from '@nestjs/common';
+import { HTTP_CODE_METADATA } from '@nestjs/common/constants';
 import { ConfigService } from '@nestjs/config';
+import { Test, type TestingModule } from '@nestjs/testing';
+import { ThrottlerGuard } from '@nestjs/throttler';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Request, Response } from 'express';
+import { InvalidCredentialsError } from '../../../domain/errors/invalid-credentials.error';
 import { InvalidRefreshTokenError } from '../../../domain/errors/invalid-refresh-token.error';
 import { AuthTokens } from '../../../domain/value-objects/auth-tokens';
-import { LoginUseCase } from '../../../application/use-cases/login.use-case';
+import {
+  LoginCommand,
+  LoginUseCase,
+} from '../../../application/use-cases/login.use-case';
 import { RotateRefreshTokenUseCase } from '../../../application/use-cases/rotate-refresh-token.use-case';
 import { AuthController } from './auth.controller';
 
-const issued: AuthTokens = {
-  accessToken: 'access-token',
-  refreshToken: 'refresh-token',
-  refreshTokenExpiresAt: new Date('2026-11-09T00:00:00.000Z'),
-};
+const NOW_MS = Date.parse('2026-11-02T12:00:00.000Z');
+const ISSUED_EXPIRES_MS = Date.parse('2026-11-09T00:00:00.000Z');
+const ROTATED_EXPIRES_MS = Date.parse('2026-11-16T00:00:00.000Z');
+const EXPIRED_MS = Date.parse('2026-11-01T00:00:00.000Z');
+const CURRENT_REFRESH_TOKEN = 'current-refresh';
 
-const rotated: AuthTokens = {
-  accessToken: 'new-access-token',
-  refreshToken: 'new-refresh-token',
-  refreshTokenExpiresAt: new Date('2026-11-16T00:00:00.000Z'),
-};
+let testingModule: TestingModule | undefined;
 
-const NOW = new Date('2026-11-02T12:00:00.000Z');
+function loginCommand(overrides: Partial<LoginCommand> = {}): LoginCommand {
+  return {
+    email: 'ada@example.com',
+    password: 'secret',
+    ...overrides,
+  };
+}
 
-function refreshCookieOptions(secure: boolean, expiresAt: Date) {
+function authTokens(overrides: Partial<AuthTokens> = {}): AuthTokens {
+  return {
+    accessToken: 'access-token',
+    refreshToken: 'refresh-token',
+    refreshTokenExpiresAt: new Date(ISSUED_EXPIRES_MS),
+    ...overrides,
+  };
+}
+
+function rotatedAuthTokens(): AuthTokens {
+  return authTokens({
+    accessToken: 'new-access-token',
+    refreshToken: 'new-refresh-token',
+    refreshTokenExpiresAt: new Date(ROTATED_EXPIRES_MS),
+  });
+}
+
+function expectedRefreshCookie(secure: boolean, expiresAt: Date) {
+  const remainingMs = expiresAt.getTime() - NOW_MS;
+
   return {
     httpOnly: true,
     secure,
     sameSite: 'lax' as const,
     path: '/api/auth/refresh',
-    maxAge: expiresAt.getTime() - NOW.getTime(),
+    maxAge: remainingMs > 0 ? remainingMs : 0,
   };
-}
-
-function createController(nodeEnv: string) {
-  const login = vi.fn().mockResolvedValue(issued);
-  const rotate = vi.fn().mockResolvedValue(rotated);
-  const controller = new AuthController(
-    { execute: login } as unknown as LoginUseCase,
-    { execute: rotate } as unknown as RotateRefreshTokenUseCase,
-    { get: () => nodeEnv } as unknown as ConfigService,
-  );
-
-  return { controller, login, rotate };
 }
 
 function cookieResponse() {
@@ -49,46 +67,122 @@ function cookieResponse() {
   return response as typeof response & Response;
 }
 
+function refreshRequest(cookies: Record<string, unknown>): Request {
+  return { cookies } as unknown as Request;
+}
+
+function declaredHttpStatus(handler: object): unknown {
+  return Reflect.getMetadata(HTTP_CODE_METADATA, handler);
+}
+
+async function createController(nodeEnv: string) {
+  const issued = authTokens();
+  const rotated = rotatedAuthTokens();
+  const login = vi.fn<(command: LoginCommand) => Promise<AuthTokens>>();
+  const rotate = vi.fn<(refreshToken: string) => Promise<AuthTokens>>();
+  login.mockResolvedValue(issued);
+  rotate.mockResolvedValue(rotated);
+
+  testingModule = await Test.createTestingModule({
+    controllers: [AuthController],
+    providers: [
+      { provide: LoginUseCase, useValue: { execute: login } },
+      { provide: RotateRefreshTokenUseCase, useValue: { execute: rotate } },
+      {
+        provide: ConfigService,
+        useValue: {
+          get: (key: string) => (key === 'NODE_ENV' ? nodeEnv : undefined),
+        },
+      },
+    ],
+  })
+    .overrideGuard(ThrottlerGuard)
+    .useValue({ canActivate: () => true })
+    .compile();
+
+  return {
+    controller: testingModule.get(AuthController),
+    login,
+    rotate,
+    issued,
+    rotated,
+  };
+}
+
 describe('AuthController', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] });
-    vi.setSystemTime(NOW);
+    vi.setSystemTime(NOW_MS);
   });
 
-  afterEach(() => {
+  afterEach(async () => {
     vi.useRealTimers();
+    await testingModule?.close();
+    testingModule = undefined;
   });
 
   it('returns the access token and sets the refresh token as a cookie', async () => {
-    const { controller, login } = createController('test');
+    const { controller, login, rotate, issued } =
+      await createController('test');
+    const command = loginCommand();
     const response = cookieResponse();
-    const body = { email: 'ada@example.com', password: 'secret' };
 
-    await expect(controller.login(body, response)).resolves.toEqual({
+    await expect(controller.login(command, response)).resolves.toEqual({
       accessToken: issued.accessToken,
     });
 
-    expect(login).toHaveBeenCalledWith(body);
+    expect(declaredHttpStatus(controller.login)).toBe(HttpStatus.OK);
+    expect(login).toHaveBeenCalledWith(command);
+    expect(rotate).not.toHaveBeenCalled();
     expect(response.cookie).toHaveBeenCalledWith(
       'refreshToken',
       issued.refreshToken,
-      refreshCookieOptions(false, issued.refreshTokenExpiresAt),
+      expectedRefreshCookie(false, issued.refreshTokenExpiresAt),
     );
   });
 
   it('marks the refresh cookie secure in production', async () => {
-    const { controller } = createController('production');
+    const { controller, issued } = await createController('production');
     const response = cookieResponse();
 
-    await controller.login(
-      { email: 'ada@example.com', password: 'secret' },
-      response,
-    );
+    await controller.login(loginCommand(), response);
 
     expect(response.cookie).toHaveBeenCalledWith(
       'refreshToken',
       issued.refreshToken,
-      refreshCookieOptions(true, issued.refreshTokenExpiresAt),
+      expectedRefreshCookie(true, issued.refreshTokenExpiresAt),
+    );
+  });
+
+  it('does not set a refresh cookie when login is rejected', async () => {
+    const { controller, login, rotate } = await createController('test');
+    const command = loginCommand();
+    const response = cookieResponse();
+    login.mockRejectedValue(new InvalidCredentialsError());
+
+    await expect(controller.login(command, response)).rejects.toBeInstanceOf(
+      InvalidCredentialsError,
+    );
+
+    expect(login).toHaveBeenCalledWith(command);
+    expect(rotate).not.toHaveBeenCalled();
+    expect(response.cookie).not.toHaveBeenCalled();
+  });
+
+  it('sets a zero maxAge when the refresh token has already expired', async () => {
+    const { controller, login } = await createController('test');
+    const issued = authTokens({
+      refreshTokenExpiresAt: new Date(EXPIRED_MS),
+    });
+    const response = cookieResponse();
+    login.mockResolvedValue(issued);
+
+    await controller.login(loginCommand(), response);
+
+    expect(response.cookie).toHaveBeenCalledWith(
+      'refreshToken',
+      issued.refreshToken,
+      expectedRefreshCookie(false, issued.refreshTokenExpiresAt),
     );
   });
 
@@ -99,34 +193,55 @@ describe('AuthController', () => {
   ])(
     'rejects refresh when the refresh cookie is %s',
     async (_label, cookies) => {
-      const { controller, rotate } = createController('test');
+      const { controller, login, rotate } = await createController('test');
       const response = cookieResponse();
 
       await expect(
-        controller.refresh({ cookies } as Request, response),
+        controller.refresh(refreshRequest(cookies), response),
       ).rejects.toBeInstanceOf(InvalidRefreshTokenError);
 
+      expect(login).not.toHaveBeenCalled();
       expect(rotate).not.toHaveBeenCalled();
       expect(response.cookie).not.toHaveBeenCalled();
     },
   );
 
   it('rotates the refresh cookie and returns the new access token', async () => {
-    const { controller, rotate } = createController('test');
+    const { controller, login, rotate, rotated } =
+      await createController('test');
     const response = cookieResponse();
 
     await expect(
       controller.refresh(
-        { cookies: { refreshToken: 'current-refresh' } } as Request,
+        refreshRequest({ refreshToken: CURRENT_REFRESH_TOKEN }),
         response,
       ),
     ).resolves.toEqual({ accessToken: rotated.accessToken });
 
-    expect(rotate).toHaveBeenCalledWith('current-refresh');
+    expect(declaredHttpStatus(controller.refresh)).toBe(HttpStatus.OK);
+    expect(login).not.toHaveBeenCalled();
+    expect(rotate).toHaveBeenCalledWith(CURRENT_REFRESH_TOKEN);
     expect(response.cookie).toHaveBeenCalledWith(
       'refreshToken',
       rotated.refreshToken,
-      refreshCookieOptions(false, rotated.refreshTokenExpiresAt),
+      expectedRefreshCookie(false, rotated.refreshTokenExpiresAt),
     );
+  });
+
+  it('does not replace the refresh cookie when rotation is rejected', async () => {
+    const { controller, login, rotate } = await createController('test');
+    const response = cookieResponse();
+    rotate.mockRejectedValue(new InvalidRefreshTokenError());
+
+    await expect(
+      controller.refresh(
+        refreshRequest({ refreshToken: CURRENT_REFRESH_TOKEN }),
+        response,
+      ),
+    ).rejects.toBeInstanceOf(InvalidRefreshTokenError);
+
+    expect(login).not.toHaveBeenCalled();
+    expect(rotate).toHaveBeenCalledWith(CURRENT_REFRESH_TOKEN);
+    expect(response.cookie).not.toHaveBeenCalled();
   });
 });

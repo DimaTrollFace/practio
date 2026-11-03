@@ -1,7 +1,16 @@
 import 'reflect-metadata';
 import { Client } from 'pg';
 import { DataSource, Repository } from 'typeorm';
-import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import {
+  afterAll,
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
 import { NewRefreshSession } from '../../../application/ports/out/refresh-session.repository';
 import { RefreshSession } from '../../../domain/entities/refresh-session';
 import { RefreshSessionOrmEntity } from './refresh-session.orm-entity';
@@ -10,8 +19,11 @@ import { TypeOrmRefreshSessionRepository } from './typeorm-refresh-session.repos
 // Separate from the app database so a truncate cannot wipe local sessions.
 const TEST_DATABASE = 'practio_test';
 const USER_ID = '11111111-1111-4111-8111-111111111111';
+const SECOND_USER_ID = '22222222-2222-4222-8222-222222222222';
+const THIRD_USER_ID = '33333333-3333-4333-8333-333333333333';
 const MISSING_ID = '00000000-0000-4000-8000-000000000000';
 const DEFAULT_EXPIRES_AT = new Date('2026-11-09T12:00:00.000Z');
+const LATER_EXPIRES_AT = new Date('2026-12-09T12:00:00.000Z');
 const UUID =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -114,6 +126,10 @@ describe('TypeOrmRefreshSessionRepository', () => {
     await rows.clear();
   });
 
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   function assertFound(
     session: RefreshSession | null,
   ): asserts session is RefreshSession {
@@ -129,6 +145,8 @@ describe('TypeOrmRefreshSessionRepository', () => {
 
   describe('save and findByTokenHash', () => {
     it('returns null when the token hash is unknown', async () => {
+      await repository.save(createSession());
+
       await expect(
         repository.findByTokenHash(createSession().tokenHash),
       ).resolves.toBeNull();
@@ -136,7 +154,7 @@ describe('TypeOrmRefreshSessionRepository', () => {
 
     it('stores each login in its own family', async () => {
       const first = createSession();
-      const second = createSession();
+      const second = createSession({ userId: SECOND_USER_ID });
       await repository.save(first);
       await repository.save(second);
 
@@ -144,12 +162,12 @@ describe('TypeOrmRefreshSessionRepository', () => {
       const storedSecond = await getSession(second.tokenHash);
 
       expect(storedFirst).toMatchObject({
-        userId: USER_ID,
+        userId: first.userId,
         expiresAt: first.expiresAt,
         revokedAt: null,
       });
       expect(storedSecond).toMatchObject({
-        userId: USER_ID,
+        userId: second.userId,
         expiresAt: second.expiresAt,
         revokedAt: null,
       });
@@ -160,42 +178,50 @@ describe('TypeOrmRefreshSessionRepository', () => {
     it('rejects a second session that reuses a token hash and keeps the first', async () => {
       const session = createSession();
       await repository.save(session);
+      const saved = await getSession(session.tokenHash);
 
       await expect(
-        repository.save(createSession({ tokenHash: session.tokenHash })),
+        repository.save(
+          createSession({
+            tokenHash: session.tokenHash,
+            userId: SECOND_USER_ID,
+            expiresAt: LATER_EXPIRES_AT,
+          }),
+        ),
       ).rejects.toMatchObject({
         driverError: { code: '23505' },
       });
-      expect(await getSession(session.tokenHash)).toMatchObject({
-        userId: session.userId,
-        expiresAt: session.expiresAt,
-      });
+      expect(await getSession(session.tokenHash)).toEqual(saved);
     });
   });
 
   describe('rotate', () => {
     it('revokes the current row and keeps its family on the next session', async () => {
       const current = createSession();
-      const next = createSession({ expiresAt: current.expiresAt });
+      const next = createSession({
+        userId: SECOND_USER_ID,
+        expiresAt: LATER_EXPIRES_AT,
+      });
       await repository.save(current);
       const saved = await getSession(current.tokenHash);
-      const startedAt = Date.now();
+      // rotate() assigns revokedAt with new Date(). Freeze that clock so the
+      // stored instant is exact, not a window around the wall clock.
+      const revokedAt = new Date('2026-11-03T15:00:00.000Z');
+      vi.useFakeTimers({ toFake: ['Date'] });
+      vi.setSystemTime(revokedAt);
 
-      await expect(repository.rotate(saved.id, next)).resolves.toBe(true);
-
-      const finishedAt = Date.now();
-      const previous = await getSession(current.tokenHash);
-      const successor = await getSession(next.tokenHash);
-      expect(previous.revokedAt).toBeInstanceOf(Date);
-      if (!(previous.revokedAt instanceof Date)) {
-        throw new Error('revokedAt was not a Date');
+      try {
+        await expect(repository.rotate(saved.id, next)).resolves.toBe(true);
+      } finally {
+        vi.useRealTimers();
       }
 
-      expect(previous.revokedAt.getTime()).toBeGreaterThanOrEqual(startedAt);
-      expect(previous.revokedAt.getTime()).toBeLessThanOrEqual(finishedAt);
+      const previous = await getSession(current.tokenHash);
+      const successor = await getSession(next.tokenHash);
+      expect(previous).toEqual({ ...saved, revokedAt });
       expect(successor).toMatchObject({
         userId: next.userId,
-        expiresAt: current.expiresAt,
+        expiresAt: next.expiresAt,
         familyId: saved.familyId,
         revokedAt: null,
       });
@@ -203,12 +229,17 @@ describe('TypeOrmRefreshSessionRepository', () => {
     });
 
     it('returns false for a missing row and does not insert the next session', async () => {
+      const kept = createSession();
+      await repository.save(kept);
+      const keptRow = await getSession(kept.tokenHash);
       const next = createSession();
 
       await expect(repository.rotate(MISSING_ID, next)).resolves.toBe(false);
+
       await expect(
         repository.findByTokenHash(next.tokenHash),
       ).resolves.toBeNull();
+      expect(await getSession(kept.tokenHash)).toEqual(keptRow);
     });
 
     it('returns false for an already revoked row and leaves both rows unchanged', async () => {
@@ -218,15 +249,13 @@ describe('TypeOrmRefreshSessionRepository', () => {
       await repository.save(current);
       const saved = await getSession(current.tokenHash);
       await repository.rotate(saved.id, next);
-      const revokedAt = (await getSession(current.tokenHash)).revokedAt;
+      const revoked = await getSession(current.tokenHash);
+      const successor = await getSession(next.tokenHash);
 
       await expect(repository.rotate(saved.id, extra)).resolves.toBe(false);
 
-      expect((await getSession(current.tokenHash)).revokedAt).toEqual(revokedAt);
-      expect(await getSession(next.tokenHash)).toMatchObject({
-        familyId: saved.familyId,
-        revokedAt: null,
-      });
+      expect(await getSession(current.tokenHash)).toEqual(revoked);
+      expect(await getSession(next.tokenHash)).toEqual(successor);
       await expect(
         repository.findByTokenHash(extra.tokenHash),
       ).resolves.toBeNull();
@@ -236,8 +265,14 @@ describe('TypeOrmRefreshSessionRepository', () => {
       const current = createSession();
       await repository.save(current);
       const saved = await getSession(current.tokenHash);
-      const nextA = createSession();
-      const nextB = createSession();
+      const nextA = createSession({
+        userId: SECOND_USER_ID,
+        expiresAt: new Date('2026-12-01T00:00:00.000Z'),
+      });
+      const nextB = createSession({
+        userId: THIRD_USER_ID,
+        expiresAt: new Date('2026-12-02T00:00:00.000Z'),
+      });
 
       const [rotatedA, rotatedB] = await Promise.all([
         repository.rotate(saved.id, nextA),
@@ -249,9 +284,11 @@ describe('TypeOrmRefreshSessionRepository', () => {
       const storedB = await repository.findByTokenHash(nextB.tokenHash);
       const winner = rotatedA ? storedA : storedB;
       const loser = rotatedA ? storedB : storedA;
+      const storedWinner = rotatedA ? nextA : nextB;
 
       expect(winner).toMatchObject({
-        userId: USER_ID,
+        userId: storedWinner.userId,
+        expiresAt: storedWinner.expiresAt,
         familyId: saved.familyId,
         revokedAt: null,
       });
@@ -296,13 +333,44 @@ describe('TypeOrmRefreshSessionRepository', () => {
         revokedAt: new Date('2026-11-02T00:00:00.000Z'),
       });
 
+      // A later revocation in another family must not become this head.
+      const outsider = createSession();
+      await repository.save(outsider);
+      const outsiderRow = await getSession(outsider.tokenHash);
+      await repository.rotate(outsiderRow.id, createSession());
+      await rows.update(outsiderRow.id, {
+        revokedAt: new Date('2026-11-04T00:00:00.000Z'),
+      });
+
       const head = await repository.findFamilyHead(saved.familyId);
 
       expect(head.active).toEqual(newest);
       expect(head.previousId).toBe(saved.id);
     });
 
+    it('returns the unrevoked session when a newer row in the family is revoked', async () => {
+      const first = createSession();
+      const second = createSession();
+      await repository.save(first);
+      const saved = await getSession(first.tokenHash);
+      await repository.rotate(saved.id, second);
+      const later = await getSession(second.tokenHash);
+
+      await rows.update(later.id, {
+        revokedAt: new Date('2026-11-03T00:00:00.000Z'),
+      });
+      await rows.update(saved.id, { revokedAt: null });
+      const active = await getSession(first.tokenHash);
+
+      await expect(repository.findFamilyHead(saved.familyId)).resolves.toEqual({
+        active,
+        previousId: later.id,
+      });
+    });
+
     it('returns an empty head when the family does not exist', async () => {
+      await repository.save(createSession());
+
       await expect(repository.findFamilyHead(MISSING_ID)).resolves.toEqual({
         active: null,
         previousId: null,

@@ -3,94 +3,362 @@ import { RefreshSession } from '../../domain/entities/refresh-session';
 import { AuthUser } from '../../domain/entities/auth-user';
 import { InvalidRefreshTokenError } from '../../domain/errors/invalid-refresh-token.error';
 import { AuthTokens } from '../../domain/value-objects/auth-tokens';
-import { RefreshSessionRepository } from '../ports/out/refresh-session.repository';
-import { RefreshTokenReader } from '../ports/out/refresh-token-reader';
+import {
+  NewRefreshSession,
+  RefreshFamilyHead,
+  RefreshSessionRepository,
+} from '../ports/out/refresh-session.repository';
+import { RefreshTokenClaims, RefreshTokenReader } from '../ports/out/refresh-token-reader';
 import { TokenDigest } from '../ports/out/token-digest';
 import { TokenIssuer } from '../ports/out/token-issuer';
 import { UserLookup } from '../ports/out/user-lookup';
 import { RotateRefreshTokenUseCase } from './rotate-refresh-token.use-case';
 
 const NOW = new Date('2026-11-02T12:00:00.000Z');
-const GRACE_MS = 10_000;
+const FAMILY_EXPIRES_AT = new Date('2026-11-09T12:00:00.000Z');
+// Distinct from the family deadline and from the issued token lifetime, so a test
+// can tell which clock the use case actually forwarded.
+const CLAIMS_EXPIRES_AT = new Date('2026-12-01T00:00:00.000Z');
+const ISSUED_REFRESH_EXPIRES_AT = new Date('2026-11-16T12:00:00.000Z');
+const GRACE_WINDOW_MS = 10_000;
+const PRESENTED_TOKEN = 'raw-token';
+const USER_ID = 'user-1';
+const FAMILY_ID = 'family-1';
 
-const user: AuthUser = {
-  id: 'user-1',
-  email: 'ada@example.com',
-  passwordHash: 'stored-hash',
-};
+function at(offsetMs: number): Date {
+  return new Date(NOW.getTime() + offsetMs);
+}
 
-const tokens: AuthTokens = {
-  accessToken: 'next-access',
-  refreshToken: 'next-refresh',
-  // Later than the family deadline, so a test can tell the two apart.
-  refreshTokenExpiresAt: new Date('2026-11-16T12:00:00.000Z'),
-};
+function digestToken(value: string): string {
+  return `digest:${value}`;
+}
 
-const session: RefreshSession = {
-  id: 'session-1',
-  userId: user.id,
-  expiresAt: new Date('2026-11-09T12:00:00.000Z'),
-  familyId: 'family-1',
-  revokedAt: null,
-};
-
-const activeSession: RefreshSession = {
-  id: 'session-2',
-  userId: user.id,
-  expiresAt: session.expiresAt,
-  familyId: session.familyId,
-  revokedAt: null,
-};
-
-function createUseCase(options?: {
-  claimsUserId?: string | null;
-  session?: RefreshSession | null;
-  user?: AuthUser | null;
-  rotated?: boolean;
-}) {
-  const claimsUserId = options?.claimsUserId === undefined ? user.id : options.claimsUserId;
-  const foundSession = options && 'session' in options ? options.session : session;
-  const foundUser = options && 'user' in options ? options.user : user;
-
-  const refreshTokens: RefreshTokenReader = {
-    read: vi.fn().mockResolvedValue(
-      claimsUserId === null
-        ? null
-        : { userId: claimsUserId, expiresAt: session.expiresAt },
-    ),
-  };
-  const digest: TokenDigest = {
-    hash: vi.fn((value: string) => `digest:${value}`),
-  };
-  const sessions: RefreshSessionRepository = {
-    save: vi.fn(),
-    findByTokenHash: vi.fn().mockResolvedValue(foundSession ?? null),
-    findFamilyHead: vi.fn().mockResolvedValue({ active: null, previousId: null }),
-    rotate: vi.fn().mockResolvedValue(options?.rotated ?? true),
-    revokeFamily: vi.fn().mockResolvedValue(undefined),
-    deleteExpired: vi.fn(),
-  };
-  const users: UserLookup = {
-    findByEmail: vi.fn(),
-    findById: vi.fn().mockResolvedValue(foundUser ?? null),
-  };
-  const issuer: TokenIssuer = {
-    issue: vi.fn().mockResolvedValue(tokens),
-  };
-
+function buildUser(overrides: Partial<AuthUser> = {}): AuthUser {
   return {
-    useCase: new RotateRefreshTokenUseCase(
-      refreshTokens,
-      digest,
-      sessions,
-      users,
-      issuer,
-    ),
-    refreshTokens,
-    digest,
+    id: USER_ID,
+    email: 'ada@example.com',
+    passwordHash: 'stored-hash',
+    ...overrides,
+  };
+}
+
+function buildTokens(overrides: Partial<AuthTokens> = {}): AuthTokens {
+  return {
+    accessToken: 'next-access',
+    refreshToken: 'next-refresh',
+    refreshTokenExpiresAt: new Date(ISSUED_REFRESH_EXPIRES_AT),
+    ...overrides,
+  };
+}
+
+function buildSession(overrides: Partial<RefreshSession> = {}): RefreshSession {
+  return {
+    id: 'session-1',
+    userId: USER_ID,
+    expiresAt: new Date(FAMILY_EXPIRES_AT),
+    familyId: FAMILY_ID,
+    revokedAt: null,
+    ...overrides,
+  };
+}
+
+interface StoredRefreshSession {
+  session: RefreshSession;
+  tokenHash: string;
+}
+
+function row(session: RefreshSession, token = PRESENTED_TOKEN): StoredRefreshSession {
+  return { session, tokenHash: digestToken(token) };
+}
+
+function bystanderRow(): StoredRefreshSession {
+  return row(
+    buildSession({
+      id: 'session-bystander',
+      userId: 'user-2',
+      familyId: 'family-2',
+    }),
+    'bystander-token',
+  );
+}
+
+interface LostRotation {
+  outcome: 'unchanged' | 'delete' | 'revoke';
+  revokedAt?: Date;
+  userId?: string;
+  successor?: StoredRefreshSession;
+}
+
+class FakeRefreshTokenReader implements RefreshTokenReader {
+  constructor(private readonly claims: RefreshTokenClaims | null) {}
+
+  async read(token: string): Promise<RefreshTokenClaims | null> {
+    if (token !== PRESENTED_TOKEN) return null;
+
+    return this.claims;
+  }
+}
+
+class FakeTokenDigest implements TokenDigest {
+  hash(value: string): string {
+    return digestToken(value);
+  }
+}
+
+class FakeUserLookup implements UserLookup {
+  constructor(private readonly user: AuthUser | null) {}
+
+  async findByEmail(): Promise<AuthUser | null> {
+    return null;
+  }
+
+  async findById(id: string): Promise<AuthUser | null> {
+    if (!this.user || this.user.id !== id) return null;
+
+    return this.user;
+  }
+}
+
+class FakeTokenIssuer implements TokenIssuer {
+  readonly issued: Array<{ user: AuthUser; refreshTokenExpiresAt?: Date }> = [];
+
+  constructor(private readonly tokens: AuthTokens) {}
+
+  async issue(user: AuthUser, refreshTokenExpiresAt?: Date): Promise<AuthTokens> {
+    this.issued.push({
+      user: { ...user },
+      refreshTokenExpiresAt: refreshTokenExpiresAt
+        ? new Date(refreshTokenExpiresAt)
+        : undefined,
+    });
+
+    return this.tokens;
+  }
+}
+
+class FakeRefreshSessionRepository implements RefreshSessionRepository {
+  readonly attemptedRotations: Array<{ currentId: string; next: NewRefreshSession }> = [];
+
+  private readonly byId = new Map<string, RefreshSession>();
+  private readonly tokenHashById = new Map<string, string>();
+  private readonly insertedAt = new Map<string, number>();
+  private readonly lostRotations = new Map<string, LostRotation>();
+  private insertOrder = 0;
+  private generated = 1;
+
+  constructor(stored: StoredRefreshSession[]) {
+    for (const entry of stored) {
+      this.insert(entry.session, entry.tokenHash);
+    }
+  }
+
+  failNextRotation(sessionId: string, script: LostRotation): void {
+    if (!this.byId.has(sessionId)) {
+      throw new Error(`No session ${sessionId} to lose a rotation`);
+    }
+
+    this.lostRotations.set(sessionId, script);
+  }
+
+  list(): RefreshSession[] {
+    return [...this.byId.values()]
+      .sort(
+        (left, right) =>
+          (this.insertedAt.get(left.id) ?? 0) - (this.insertedAt.get(right.id) ?? 0),
+      )
+      .map((session) => this.copy(session));
+  }
+
+  async save(): Promise<void> {
+    throw new Error('save is not used when rotating a refresh token');
+  }
+
+  async findByTokenHash(tokenHash: string): Promise<RefreshSession | null> {
+    const match = this.newest(
+      [...this.byId.values()].filter(
+        (session) => this.tokenHashById.get(session.id) === tokenHash,
+      ),
+    );
+    if (!match) return null;
+
+    return this.copy(match);
+  }
+
+  async findFamilyHead(familyId: string): Promise<RefreshFamilyHead> {
+    const family = [...this.byId.values()].filter((session) => session.familyId === familyId);
+    const active = this.newest(family.filter((session) => session.revokedAt === null));
+    const previous = this.latestRevoked(family.filter((session) => session.revokedAt !== null));
+
+    return {
+      active: active ? this.copy(active) : null,
+      previousId: previous?.id ?? null,
+    };
+  }
+
+  async rotate(currentId: string, next: NewRefreshSession): Promise<boolean> {
+    this.attemptedRotations.push({
+      currentId,
+      next: {
+        userId: next.userId,
+        tokenHash: next.tokenHash,
+        expiresAt: new Date(next.expiresAt),
+      },
+    });
+
+    const current = this.byId.get(currentId);
+    if (!current || current.revokedAt) return false;
+
+    const script = this.lostRotations.get(currentId);
+    if (script) {
+      this.lostRotations.delete(currentId);
+      this.applyLostRotation(current, script);
+      return false;
+    }
+
+    current.revokedAt = new Date();
+    const id = `session-rotated-${this.generated}`;
+    this.generated += 1;
+    this.insert(
+      buildSession({
+        id,
+        userId: next.userId,
+        expiresAt: new Date(next.expiresAt),
+        familyId: current.familyId,
+        revokedAt: null,
+      }),
+      next.tokenHash,
+    );
+
+    return true;
+  }
+
+  async revokeFamily(familyId: string): Promise<void> {
+    const ids = [...this.byId.values()]
+      .filter((session) => session.familyId === familyId)
+      .map((session) => session.id);
+
+    for (const id of ids) this.remove(id);
+  }
+
+  async deleteExpired(): Promise<void> {
+    throw new Error('deleteExpired is not used when rotating a refresh token');
+  }
+
+  private applyLostRotation(current: RefreshSession, script: LostRotation): void {
+    if (script.outcome === 'unchanged') return;
+
+    if (script.outcome === 'delete') {
+      this.remove(current.id);
+      return;
+    }
+
+    if (!script.revokedAt) {
+      throw new Error('A lost rotation that revokes the row needs revokedAt');
+    }
+
+    current.revokedAt = new Date(script.revokedAt);
+    if (script.userId) current.userId = script.userId;
+    if (!script.successor) return;
+
+    this.insert(script.successor.session, script.successor.tokenHash);
+  }
+
+  private insert(session: RefreshSession, tokenHash: string): void {
+    if (this.byId.has(session.id)) {
+      throw new Error(`Session ${session.id} is already stored`);
+    }
+
+    this.insertOrder += 1;
+    this.byId.set(session.id, this.copy(session));
+    this.tokenHashById.set(session.id, tokenHash);
+    this.insertedAt.set(session.id, this.insertOrder);
+  }
+
+  private remove(id: string): void {
+    this.byId.delete(id);
+    this.tokenHashById.delete(id);
+    this.insertedAt.delete(id);
+  }
+
+  private newest(sessions: RefreshSession[]): RefreshSession | undefined {
+    if (sessions.length === 0) return undefined;
+
+    return sessions.reduce((latest, session) => {
+      const latestOrder = this.insertedAt.get(latest.id) ?? 0;
+      const sessionOrder = this.insertedAt.get(session.id) ?? 0;
+      if (sessionOrder > latestOrder) return session;
+
+      return latest;
+    });
+  }
+
+  private latestRevoked(sessions: RefreshSession[]): RefreshSession | undefined {
+    if (sessions.length === 0) return undefined;
+
+    return sessions.reduce((latest, session) => {
+      const byRevoked =
+        (session.revokedAt?.getTime() ?? 0) - (latest.revokedAt?.getTime() ?? 0);
+      if (byRevoked > 0) return session;
+      if (byRevoked < 0) return latest;
+
+      const latestOrder = this.insertedAt.get(latest.id) ?? 0;
+      const sessionOrder = this.insertedAt.get(session.id) ?? 0;
+      if (sessionOrder > latestOrder) return session;
+
+      return latest;
+    });
+  }
+
+  private copy(session: RefreshSession): RefreshSession {
+    return {
+      id: session.id,
+      userId: session.userId,
+      expiresAt: new Date(session.expiresAt),
+      familyId: session.familyId,
+      revokedAt: session.revokedAt ? new Date(session.revokedAt) : null,
+    };
+  }
+}
+
+interface CreateOptions {
+  claims?: RefreshTokenClaims | null;
+  user?: AuthUser | null;
+  stored?: StoredRefreshSession[];
+  tokens?: AuthTokens;
+}
+
+function createUseCase(options: CreateOptions = {}) {
+  const user = 'user' in options ? (options.user ?? null) : buildUser();
+  const tokens = options.tokens ?? buildTokens();
+  const claims =
+    'claims' in options
+      ? (options.claims ?? null)
+      : {
+          userId: user?.id ?? USER_ID,
+          expiresAt: new Date(CLAIMS_EXPIRES_AT),
+        };
+  const stored = options.stored ?? [row(buildSession({ userId: user?.id ?? USER_ID }))];
+  const sessions = new FakeRefreshSessionRepository(stored);
+  const issuer = new FakeTokenIssuer(tokens);
+  const useCase = new RotateRefreshTokenUseCase(
+    new FakeRefreshTokenReader(claims),
+    new FakeTokenDigest(),
     sessions,
-    users,
+    new FakeUserLookup(user),
     issuer,
+  );
+
+  return { useCase, sessions, issuer, tokens, user };
+}
+
+function rotationOf(session: RefreshSession, user: AuthUser, refreshToken: string) {
+  return {
+    currentId: session.id,
+    next: {
+      userId: user.id,
+      tokenHash: digestToken(refreshToken),
+      expiresAt: session.expiresAt,
+    },
   };
 }
 
@@ -104,185 +372,389 @@ describe('RotateRefreshTokenUseCase', () => {
     vi.useRealTimers();
   });
 
-  it('rejects a token that cannot be read', async () => {
-    const { useCase, sessions } = createUseCase({ claimsUserId: null });
+  it('rejects an unreadable refresh token without rotating or revoking sessions', async () => {
+    const stored = [row(buildSession()), bystanderRow()];
+    const { useCase, sessions, issuer } = createUseCase({ claims: null, stored });
 
-    await expect(useCase.execute('raw-token')).rejects.toBeInstanceOf(
+    await expect(useCase.execute(PRESENTED_TOKEN)).rejects.toBeInstanceOf(
       InvalidRefreshTokenError,
     );
 
-    expect(sessions.findByTokenHash).not.toHaveBeenCalled();
-    expect(sessions.revokeFamily).not.toHaveBeenCalled();
+    expect(sessions.list()).toEqual(stored.map((entry) => entry.session));
+    expect(sessions.attemptedRotations).toEqual([]);
+    expect(issuer.issued).toEqual([]);
   });
 
-  it('rejects a token with no stored session', async () => {
-    const { useCase, sessions, digest, refreshTokens } = createUseCase({ session: null });
+  it('rejects a token with no stored session without revoking another family', async () => {
+    const stored = [bystanderRow()];
+    const { useCase, sessions, issuer } = createUseCase({ stored });
 
-    await expect(useCase.execute('raw-token')).rejects.toBeInstanceOf(
+    await expect(useCase.execute(PRESENTED_TOKEN)).rejects.toBeInstanceOf(
       InvalidRefreshTokenError,
     );
 
-    expect(refreshTokens.read).toHaveBeenCalledWith('raw-token');
-    expect(digest.hash).toHaveBeenCalledWith('raw-token');
-    expect(sessions.findByTokenHash).toHaveBeenCalledWith('digest:raw-token');
-    expect(sessions.revokeFamily).not.toHaveBeenCalled();
+    expect(sessions.list()).toEqual(stored.map((entry) => entry.session));
+    expect(sessions.attemptedRotations).toEqual([]);
+    expect(issuer.issued).toEqual([]);
   });
 
-  it('rejects a session that belongs to another user', async () => {
-    const { useCase, sessions, users } = createUseCase({
-      session: { ...session, userId: 'other-user' },
+  it('rejects a session that belongs to another user without revoking that family', async () => {
+    const user = buildUser();
+    const session = buildSession({ userId: 'other-user' });
+    const stored = [row(session), bystanderRow()];
+    const { useCase, sessions, issuer } = createUseCase({ user, stored });
+
+    await expect(useCase.execute(PRESENTED_TOKEN)).rejects.toBeInstanceOf(
+      InvalidRefreshTokenError,
+    );
+
+    expect(sessions.list()).toEqual(stored.map((entry) => entry.session));
+    expect(sessions.attemptedRotations).toEqual([]);
+    expect(issuer.issued).toEqual([]);
+  });
+
+  it('rejects a session with less than a second left without revoking, even when the account is gone', async () => {
+    const session = buildSession({ expiresAt: at(999) });
+    const stored = [row(session), bystanderRow()];
+    const { useCase, sessions, issuer } = createUseCase({ user: null, stored });
+
+    await expect(useCase.execute(PRESENTED_TOKEN)).rejects.toBeInstanceOf(
+      InvalidRefreshTokenError,
+    );
+
+    expect(sessions.list()).toEqual(stored.map((entry) => entry.session));
+    expect(sessions.attemptedRotations).toEqual([]);
+    expect(issuer.issued).toEqual([]);
+  });
+
+  it('rejects an expired session without revoking, even when the account is gone', async () => {
+    const session = buildSession({ expiresAt: at(0) });
+    const stored = [row(session), bystanderRow()];
+    const { useCase, sessions, issuer } = createUseCase({ user: null, stored });
+
+    await expect(useCase.execute(PRESENTED_TOKEN)).rejects.toBeInstanceOf(
+      InvalidRefreshTokenError,
+    );
+
+    expect(sessions.list()).toEqual(stored.map((entry) => entry.session));
+    expect(sessions.attemptedRotations).toEqual([]);
+    expect(issuer.issued).toEqual([]);
+  });
+
+  it('issues a new pair when exactly one second of family lifetime remains', async () => {
+    const user = buildUser();
+    const tokens = buildTokens();
+    const session = buildSession({ expiresAt: at(1_000) });
+    const { useCase, sessions, issuer } = createUseCase({
+      user,
+      tokens,
+      stored: [row(session)],
     });
 
-    await expect(useCase.execute('raw-token')).rejects.toBeInstanceOf(
-      InvalidRefreshTokenError,
-    );
+    await expect(useCase.execute(PRESENTED_TOKEN)).resolves.toEqual(tokens);
 
-    expect(users.findById).not.toHaveBeenCalled();
-    expect(sessions.revokeFamily).not.toHaveBeenCalled();
-  });
-
-  it('rejects a session with less than a second of family lifetime left', async () => {
-    const { useCase, sessions, users, issuer } = createUseCase({
-      session: { ...session, expiresAt: new Date(NOW.getTime() + 999) },
+    expect(issuer.issued).toEqual([{ user, refreshTokenExpiresAt: session.expiresAt }]);
+    expect(sessions.attemptedRotations).toEqual([
+      rotationOf(session, user, tokens.refreshToken),
+    ]);
+    await expect(sessions.findFamilyHead(session.familyId)).resolves.toMatchObject({
+      previousId: session.id,
+      active: {
+        userId: user.id,
+        expiresAt: session.expiresAt,
+        familyId: session.familyId,
+        revokedAt: null,
+      },
     });
-
-    await expect(useCase.execute('raw-token')).rejects.toBeInstanceOf(
-      InvalidRefreshTokenError,
-    );
-
-    expect(users.findById).not.toHaveBeenCalled();
-    expect(issuer.issue).not.toHaveBeenCalled();
-    expect(sessions.revokeFamily).not.toHaveBeenCalled();
-  });
-
-  it('rejects an expired session without revoking the family', async () => {
-    const { useCase, sessions, users } = createUseCase({
-      session: { ...session, expiresAt: NOW },
-    });
-
-    await expect(useCase.execute('raw-token')).rejects.toBeInstanceOf(
-      InvalidRefreshTokenError,
-    );
-
-    expect(sessions.findByTokenHash).toHaveBeenCalled();
-    expect(users.findById).not.toHaveBeenCalled();
-    expect(sessions.revokeFamily).not.toHaveBeenCalled();
   });
 
   it('revokes the family when the account no longer exists', async () => {
-    const { useCase, sessions, issuer } = createUseCase({ user: null });
+    const session = buildSession();
+    const bystander = bystanderRow();
+    const { useCase, sessions, issuer } = createUseCase({
+      user: null,
+      stored: [row(session), bystander],
+    });
 
-    await expect(useCase.execute('raw-token')).rejects.toBeInstanceOf(
+    await expect(useCase.execute(PRESENTED_TOKEN)).rejects.toBeInstanceOf(
       InvalidRefreshTokenError,
     );
 
-    expect(sessions.revokeFamily).toHaveBeenCalledWith(session.familyId);
-    expect(issuer.issue).not.toHaveBeenCalled();
+    expect(sessions.list()).toEqual([bystander.session]);
+    expect(sessions.attemptedRotations).toEqual([]);
+    expect(issuer.issued).toEqual([]);
+  });
+
+  it('returns new tokens and rotates the stored session at the family deadline', async () => {
+    const user = buildUser();
+    const tokens = buildTokens();
+    const session = buildSession();
+    const { useCase, sessions, issuer } = createUseCase({
+      user,
+      tokens,
+      stored: [row(session)],
+    });
+
+    await expect(useCase.execute(PRESENTED_TOKEN)).resolves.toEqual(tokens);
+
+    expect(issuer.issued).toEqual([{ user, refreshTokenExpiresAt: session.expiresAt }]);
+    expect(sessions.attemptedRotations).toEqual([
+      rotationOf(session, user, tokens.refreshToken),
+    ]);
+
+    const head = await sessions.findFamilyHead(session.familyId);
+    expect(head.previousId).toBe(session.id);
+    expect(head.active).toMatchObject({
+      userId: user.id,
+      expiresAt: session.expiresAt,
+      familyId: session.familyId,
+      revokedAt: null,
+    });
+    await expect(
+      sessions.findByTokenHash(digestToken(tokens.refreshToken)),
+    ).resolves.toEqual(head.active);
+    await expect(sessions.findByTokenHash(digestToken(PRESENTED_TOKEN))).resolves.toMatchObject({
+      id: session.id,
+      revokedAt: NOW,
+    });
+  });
+
+  it('issues a new pair for the immediate predecessor at the grace deadline', async () => {
+    const user = buildUser();
+    const tokens = buildTokens();
+    const presented = buildSession({ revokedAt: at(-GRACE_WINDOW_MS) });
+    const active = buildSession({ id: 'session-2' });
+    const { useCase, sessions, issuer } = createUseCase({
+      user,
+      tokens,
+      stored: [row(presented), row(active, 'active-token')],
+    });
+
+    await expect(useCase.execute(PRESENTED_TOKEN)).resolves.toEqual(tokens);
+
+    expect(issuer.issued).toEqual([{ user, refreshTokenExpiresAt: active.expiresAt }]);
+    expect(sessions.attemptedRotations).toEqual([
+      rotationOf(active, user, tokens.refreshToken),
+    ]);
+    await expect(sessions.findFamilyHead(presented.familyId)).resolves.toMatchObject({
+      previousId: active.id,
+      active: {
+        userId: user.id,
+        expiresAt: active.expiresAt,
+        familyId: active.familyId,
+        revokedAt: null,
+      },
+    });
+    await expect(sessions.findByTokenHash(digestToken(PRESENTED_TOKEN))).resolves.toMatchObject({
+      id: presented.id,
+      revokedAt: presented.revokedAt,
+    });
   });
 
   it('issues a new pair when a lost race leaves this token as the immediate predecessor', async () => {
-    const { useCase, sessions, issuer } = createUseCase();
-    sessions.findByTokenHash
-      .mockResolvedValueOnce(session)
-      .mockResolvedValueOnce({ ...session, revokedAt: NOW });
-    sessions.findFamilyHead.mockResolvedValue({
-      active: activeSession,
-      previousId: session.id,
+    const user = buildUser();
+    const tokens = buildTokens();
+    const presented = buildSession();
+    const successor = buildSession({ id: 'session-2' });
+    const { useCase, sessions, issuer } = createUseCase({
+      user,
+      tokens,
+      stored: [row(presented)],
     });
-    sessions.rotate.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
-
-    await expect(useCase.execute('raw-token')).resolves.toEqual(tokens);
-
-    expect(sessions.revokeFamily).not.toHaveBeenCalled();
-    expect(issuer.issue).toHaveBeenCalledWith(user, activeSession.expiresAt);
-    expect(sessions.rotate).toHaveBeenLastCalledWith(activeSession.id, {
-      userId: user.id,
-      tokenHash: `digest:${tokens.refreshToken}`,
-      expiresAt: activeSession.expiresAt,
+    sessions.failNextRotation(presented.id, {
+      outcome: 'revoke',
+      revokedAt: at(0),
+      successor: row(successor, 'successor-token'),
     });
+
+    await expect(useCase.execute(PRESENTED_TOKEN)).resolves.toEqual(tokens);
+
+    expect(issuer.issued).toEqual([
+      { user, refreshTokenExpiresAt: presented.expiresAt },
+      { user, refreshTokenExpiresAt: successor.expiresAt },
+    ]);
+    expect(sessions.attemptedRotations).toEqual([
+      rotationOf(presented, user, tokens.refreshToken),
+      rotationOf(successor, user, tokens.refreshToken),
+    ]);
+    await expect(sessions.findFamilyHead(presented.familyId)).resolves.toMatchObject({
+      previousId: successor.id,
+      active: {
+        userId: user.id,
+        expiresAt: successor.expiresAt,
+        familyId: successor.familyId,
+        revokedAt: null,
+      },
+    });
+    expect(
+      sessions.list().filter((session) => session.familyId === presented.familyId),
+    ).toHaveLength(3);
   });
 
-  it('rejects a lost rotation race without revoking the family', async () => {
-    const { useCase, sessions } = createUseCase({ rotated: false });
+  it('rejects a lost rotation that leaves the session active without revoking the family', async () => {
+    const user = buildUser();
+    const tokens = buildTokens();
+    const session = buildSession();
+    const stored = [row(session), bystanderRow()];
+    const { useCase, sessions, issuer } = createUseCase({ user, tokens, stored });
+    sessions.failNextRotation(session.id, { outcome: 'unchanged' });
 
-    await expect(useCase.execute('raw-token')).rejects.toBeInstanceOf(
+    await expect(useCase.execute(PRESENTED_TOKEN)).rejects.toBeInstanceOf(
       InvalidRefreshTokenError,
     );
 
-    expect(sessions.rotate).toHaveBeenCalled();
-    expect(sessions.revokeFamily).not.toHaveBeenCalled();
+    expect(sessions.attemptedRotations).toEqual([
+      rotationOf(session, user, tokens.refreshToken),
+    ]);
+    expect(issuer.issued).toEqual([{ user, refreshTokenExpiresAt: session.expiresAt }]);
+    expect(sessions.list()).toEqual(stored.map((entry) => entry.session));
   });
 
-  it('issues a new pair for the immediate predecessor inside the grace window', async () => {
+  it('rejects a lost rotation that removes the session without revoking the family', async () => {
+    const user = buildUser();
+    const tokens = buildTokens();
+    const session = buildSession();
+    const sibling = buildSession({ id: 'session-2' });
     const { useCase, sessions, issuer } = createUseCase({
-      session: { ...session, revokedAt: new Date(NOW.getTime() - GRACE_MS) },
+      user,
+      tokens,
+      stored: [row(session), row(sibling, 'sibling-token')],
     });
-    sessions.findFamilyHead.mockResolvedValue({
-      active: activeSession,
-      previousId: session.id,
+    sessions.failNextRotation(session.id, { outcome: 'delete' });
+
+    await expect(useCase.execute(PRESENTED_TOKEN)).rejects.toBeInstanceOf(
+      InvalidRefreshTokenError,
+    );
+
+    expect(sessions.attemptedRotations).toEqual([
+      rotationOf(session, user, tokens.refreshToken),
+    ]);
+    expect(sessions.list()).toEqual([sibling]);
+    expect(issuer.issued).toEqual([{ user, refreshTokenExpiresAt: session.expiresAt }]);
+  });
+
+  it('rejects a lost rotation that reassigns the session without revoking the family', async () => {
+    const user = buildUser();
+    const tokens = buildTokens();
+    const presented = buildSession();
+    const successor = buildSession({ id: 'session-2' });
+    const { useCase, sessions, issuer } = createUseCase({
+      user,
+      tokens,
+      stored: [row(presented)],
+    });
+    sessions.failNextRotation(presented.id, {
+      outcome: 'revoke',
+      revokedAt: at(0),
+      userId: 'other-user',
+      successor: row(successor, 'successor-token'),
     });
 
-    await expect(useCase.execute('raw-token')).resolves.toEqual(tokens);
+    await expect(useCase.execute(PRESENTED_TOKEN)).rejects.toBeInstanceOf(
+      InvalidRefreshTokenError,
+    );
 
-    expect(sessions.revokeFamily).not.toHaveBeenCalled();
-    expect(issuer.issue).toHaveBeenCalledWith(user, activeSession.expiresAt);
-    expect(sessions.rotate).toHaveBeenCalledWith(activeSession.id, {
-      userId: user.id,
-      tokenHash: `digest:${tokens.refreshToken}`,
-      expiresAt: activeSession.expiresAt,
-    });
+    expect(sessions.attemptedRotations).toEqual([
+      rotationOf(presented, user, tokens.refreshToken),
+    ]);
+    await expect(sessions.findByTokenHash(digestToken('successor-token'))).resolves.toEqual(
+      successor,
+    );
+    expect(issuer.issued).toEqual([{ user, refreshTokenExpiresAt: presented.expiresAt }]);
   });
 
   it('revokes the family when an older token is reused inside the grace window', async () => {
+    const presented = buildSession({ id: 'session-1', revokedAt: at(-1_000) });
+    const previous = buildSession({ id: 'session-2', revokedAt: at(-1) });
+    const active = buildSession({ id: 'session-3' });
+    const bystander = bystanderRow();
     const { useCase, sessions, issuer } = createUseCase({
-      session: { ...session, revokedAt: new Date(NOW.getTime() - 1_000) },
-    });
-    sessions.findFamilyHead.mockResolvedValue({
-      active: activeSession,
-      previousId: 'session-newer',
+      stored: [
+        row(presented),
+        row(previous, 'previous-token'),
+        row(active, 'active-token'),
+        bystander,
+      ],
     });
 
-    await expect(useCase.execute('raw-token')).rejects.toBeInstanceOf(
+    await expect(useCase.execute(PRESENTED_TOKEN)).rejects.toBeInstanceOf(
       InvalidRefreshTokenError,
     );
 
-    expect(sessions.revokeFamily).toHaveBeenCalledWith(session.familyId);
-    expect(issuer.issue).not.toHaveBeenCalled();
+    expect(sessions.list()).toEqual([bystander.session]);
+    expect(sessions.attemptedRotations).toEqual([]);
+    expect(issuer.issued).toEqual([]);
   });
 
   it('revokes the family when the immediate predecessor is reused after the grace window', async () => {
+    const presented = buildSession({ revokedAt: at(-GRACE_WINDOW_MS - 1) });
+    const active = buildSession({ id: 'session-2' });
+    const bystander = bystanderRow();
     const { useCase, sessions, issuer } = createUseCase({
-      session: {
-        ...session,
-        revokedAt: new Date(NOW.getTime() - GRACE_MS - 1),
-      },
-    });
-    sessions.findFamilyHead.mockResolvedValue({
-      active: activeSession,
-      previousId: session.id,
+      stored: [row(presented), row(active, 'active-token'), bystander],
     });
 
-    await expect(useCase.execute('raw-token')).rejects.toBeInstanceOf(
+    await expect(useCase.execute(PRESENTED_TOKEN)).rejects.toBeInstanceOf(
       InvalidRefreshTokenError,
     );
 
-    expect(sessions.revokeFamily).toHaveBeenCalledWith(session.familyId);
-    expect(issuer.issue).not.toHaveBeenCalled();
+    expect(sessions.list()).toEqual([bystander.session]);
+    expect(sessions.attemptedRotations).toEqual([]);
+    expect(issuer.issued).toEqual([]);
   });
 
-  it('returns new tokens and rotates the stored session', async () => {
-    const { useCase, digest, sessions, users, issuer } = createUseCase();
-
-    await expect(useCase.execute('raw-token')).resolves.toEqual(tokens);
-
-    expect(users.findById).toHaveBeenCalledWith(user.id);
-    expect(issuer.issue).toHaveBeenCalledWith(user, session.expiresAt);
-    expect(digest.hash).toHaveBeenCalledWith(tokens.refreshToken);
-    expect(sessions.rotate).toHaveBeenCalledWith(session.id, {
-      userId: user.id,
-      tokenHash: `digest:${tokens.refreshToken}`,
-      expiresAt: session.expiresAt,
+  it('revokes the family when a reused predecessor has no active successor', async () => {
+    const presented = buildSession({ revokedAt: at(-1_000) });
+    const bystander = bystanderRow();
+    const { useCase, sessions, issuer } = createUseCase({
+      stored: [row(presented), bystander],
     });
-    expect(sessions.revokeFamily).not.toHaveBeenCalled();
+
+    await expect(useCase.execute(PRESENTED_TOKEN)).rejects.toBeInstanceOf(
+      InvalidRefreshTokenError,
+    );
+
+    expect(sessions.list()).toEqual([bystander.session]);
+    expect(sessions.attemptedRotations).toEqual([]);
+    expect(issuer.issued).toEqual([]);
+  });
+
+  it('rejects a grace reuse that loses the rotation race without revoking the family', async () => {
+    const user = buildUser();
+    const tokens = buildTokens();
+    const presented = buildSession({ revokedAt: at(-1_000) });
+    const active = buildSession({ id: 'session-2' });
+    const { useCase, sessions, issuer } = createUseCase({
+      user,
+      tokens,
+      stored: [row(presented), row(active, 'active-token')],
+    });
+    sessions.failNextRotation(active.id, { outcome: 'unchanged' });
+
+    await expect(useCase.execute(PRESENTED_TOKEN)).rejects.toBeInstanceOf(
+      InvalidRefreshTokenError,
+    );
+
+    expect(sessions.attemptedRotations).toEqual([
+      rotationOf(active, user, tokens.refreshToken),
+    ]);
+    expect(issuer.issued).toEqual([{ user, refreshTokenExpiresAt: active.expiresAt }]);
+    expect(sessions.list()).toEqual([presented, active]);
+  });
+
+  it('rejects a grace reuse when the active session has less than a second left without revoking the family', async () => {
+    const presented = buildSession({ revokedAt: at(-1_000) });
+    const active = buildSession({ id: 'session-2', expiresAt: at(999) });
+    const { useCase, sessions, issuer } = createUseCase({
+      stored: [row(presented), row(active, 'active-token')],
+    });
+
+    await expect(useCase.execute(PRESENTED_TOKEN)).rejects.toBeInstanceOf(
+      InvalidRefreshTokenError,
+    );
+
+    expect(sessions.list()).toEqual([presented, active]);
+    expect(sessions.attemptedRotations).toEqual([]);
+    expect(issuer.issued).toEqual([]);
   });
 });
