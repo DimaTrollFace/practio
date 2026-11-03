@@ -1,3 +1,4 @@
+import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
@@ -57,6 +58,10 @@ export class JwtTokenIssuer implements TokenIssuer, RefreshTokenReader {
       this.jwt.signAsync(refreshPayload, {
         secret: this.refreshSecret,
         expiresIn: this.refreshExpiresIn(refreshTokenExpiresAt),
+        // iat is whole seconds. Two refreshes in that second share sub and exp,
+        // so without a unique id they are the same token and the second insert
+        // hits the unique token hash.
+        jwtid: randomUUID(),
       }),
     ]);
 

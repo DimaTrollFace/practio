@@ -75,9 +75,23 @@ describe('JwtTokenIssuer', () => {
     expect(claimsOf(tokens.refreshToken)).toEqual({
       sub: user.id,
       type: 'refresh',
+      jti: expect.any(String),
       iat: expect.any(Number),
       exp: expect.any(Number),
     });
+  });
+
+  it('issues a different refresh token when two are signed in the same second', async () => {
+    freezeTime();
+    const issuer = createIssuer();
+    const user = createUser();
+    const deadline = new Date('2026-11-06T12:00:00.000Z');
+
+    const first = await issuer.issue(user, deadline);
+    const second = await issuer.issue(user, deadline);
+
+    expect(second.refreshToken).not.toBe(first.refreshToken);
+    expect(second.refreshTokenExpiresAt).toEqual(first.refreshTokenExpiresAt);
   });
 
   it('signs the access token with the access secret', async () => {
