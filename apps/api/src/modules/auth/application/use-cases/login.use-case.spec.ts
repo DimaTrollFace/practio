@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest';
 import { AuthUser } from '../../domain/entities/auth-user';
+import { RefreshSession } from '../../domain/entities/refresh-session';
 import { InvalidCredentialsError } from '../../domain/errors/invalid-credentials.error';
 import { AuthTokens } from '../../domain/value-objects/auth-tokens';
 import { PasswordHasher } from '../ports/out/password-hasher';
@@ -19,6 +20,14 @@ const tokens: AuthTokens = {
   accessToken: 'access-token',
   refreshToken: 'refresh-token',
   refreshTokenExpiresAt: new Date('2026-11-09T00:00:00.000Z'),
+};
+
+const presentedSession: RefreshSession = {
+  id: 'session-1',
+  userId: user.id,
+  expiresAt: tokens.refreshTokenExpiresAt,
+  familyId: 'family-1',
+  revokedAt: new Date('2026-11-02T12:00:00.000Z'),
 };
 
 function createUseCase(found: AuthUser | null, passwordMatches: boolean) {
@@ -58,10 +67,16 @@ describe('LoginUseCase', () => {
     const { useCase, passwords, issuer, sessions } = createUseCase(user, false);
 
     await expect(
-      useCase.execute({ email: user.email, password: 'wrong' }),
+      useCase.execute({
+        email: user.email,
+        password: 'wrong',
+        refreshToken: 'old-token',
+      }),
     ).rejects.toBeInstanceOf(InvalidCredentialsError);
 
     expect(passwords.compare).toHaveBeenCalledWith('wrong', user.passwordHash);
+    expect(sessions.findByTokenHash).not.toHaveBeenCalled();
+    expect(sessions.revokeFamily).not.toHaveBeenCalled();
     expect(issuer.issue).not.toHaveBeenCalled();
     expect(sessions.save).not.toHaveBeenCalled();
   });
@@ -86,11 +101,67 @@ describe('LoginUseCase', () => {
 
     expect(issuer.issue).toHaveBeenCalledWith(user);
     expect(digest.hash).toHaveBeenCalledWith(tokens.refreshToken);
+    expect(sessions.revokeFamily).not.toHaveBeenCalled();
     expect(sessions.save).toHaveBeenCalledWith({
       userId: user.id,
       tokenHash: 'refresh-digest',
       expiresAt: tokens.refreshTokenExpiresAt,
     });
+  });
+
+  it('revokes the presented family before starting a new one', async () => {
+    const { useCase, digest, sessions } = createUseCase(user, true);
+    sessions.findByTokenHash.mockResolvedValue(presentedSession);
+
+    await expect(
+      useCase.execute({
+        email: user.email,
+        password: 'secret',
+        refreshToken: 'old-token',
+      }),
+    ).resolves.toEqual(tokens);
+
+    expect(digest.hash).toHaveBeenCalledWith('old-token');
+    expect(sessions.findByTokenHash).toHaveBeenCalledWith('refresh-digest');
+    expect(sessions.revokeFamily).toHaveBeenCalledWith(presentedSession.familyId);
+    expect(sessions.revokeFamily.mock.invocationCallOrder[0]).toBeLessThan(
+      sessions.save.mock.invocationCallOrder[0],
+    );
+  });
+
+  it('leaves another user`s family in place', async () => {
+    const { useCase, sessions } = createUseCase(user, true);
+    sessions.findByTokenHash.mockResolvedValue({
+      ...presentedSession,
+      userId: 'other-user',
+    });
+
+    await expect(
+      useCase.execute({
+        email: user.email,
+        password: 'secret',
+        refreshToken: 'old-token',
+      }),
+    ).resolves.toEqual(tokens);
+
+    expect(sessions.revokeFamily).not.toHaveBeenCalled();
+    expect(sessions.save).toHaveBeenCalled();
+  });
+
+  it('logs in when the presented refresh token is unknown', async () => {
+    const { useCase, sessions } = createUseCase(user, true);
+    sessions.findByTokenHash.mockResolvedValue(null);
+
+    await expect(
+      useCase.execute({
+        email: user.email,
+        password: 'secret',
+        refreshToken: 'missing-token',
+      }),
+    ).resolves.toEqual(tokens);
+
+    expect(sessions.revokeFamily).not.toHaveBeenCalled();
+    expect(sessions.save).toHaveBeenCalled();
   });
 
   it('compares the password when the email is unknown, so a missing account is not faster than a wrong password', async () => {

@@ -51,10 +51,15 @@ export class AuthController {
   @ApiTooManyRequestsResponse({ description: 'Too Many Requests' })
   async login(
     @Body() body: LoginRequestDto,
+    @Req() request: Request,
     // passthrough leaves the returned body to Nest; this handler only sets the cookie.
     @Res({ passthrough: true }) response: Response,
   ): Promise<LoginResponseDto> {
-    const tokens = await this.loginUseCase.execute(body);
+    const refreshToken = request.cookies[REFRESH_TOKEN_COOKIE];
+    const tokens = await this.loginUseCase.execute({
+      ...body,
+      ...(typeof refreshToken === 'string' && refreshToken ? { refreshToken } : {}),
+    });
     this.setRefreshCookie(response, tokens.refreshToken, tokens.refreshTokenExpiresAt);
 
     return { accessToken: tokens.accessToken };
@@ -100,8 +105,9 @@ export class AuthController {
       httpOnly: true,
       secure: this.config.get('NODE_ENV') === 'production',
       sameSite: 'lax',
-      // Browser sends the cookie only to POST /api/auth/refresh.
-      path: '/api/auth/refresh',
+      // Login reads the cookie to revoke this browser's family. Other API routes
+      // stay outside this path.
+      path: '/api/auth',
       maxAge: Math.max(0, expiresAt.getTime() - Date.now()),
     };
   }
