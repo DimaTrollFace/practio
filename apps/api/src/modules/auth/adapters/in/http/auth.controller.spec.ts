@@ -26,7 +26,7 @@ function refreshCookieOptions(secure: boolean, expiresAt: Date) {
     httpOnly: true,
     secure,
     sameSite: 'lax' as const,
-    path: '/api/auth',
+    path: '/api/auth/refresh',
     maxAge: expiresAt.getTime() - NOW.getTime(),
   };
 }
@@ -64,9 +64,7 @@ describe('AuthController', () => {
     const response = cookieResponse();
     const body = { email: 'ada@example.com', password: 'secret' };
 
-    await expect(
-      controller.login(body, { cookies: {} } as Request, response),
-    ).resolves.toEqual({
+    await expect(controller.login(body, response)).resolves.toEqual({
       accessToken: issued.accessToken,
     });
 
@@ -84,7 +82,6 @@ describe('AuthController', () => {
 
     await controller.login(
       { email: 'ada@example.com', password: 'secret' },
-      { cookies: {} } as Request,
       response,
     );
 
@@ -113,20 +110,6 @@ describe('AuthController', () => {
       expect(response.cookie).not.toHaveBeenCalled();
     },
   );
-
-  it('passes this browser`s refresh cookie into login', async () => {
-    const { controller, login } = createController('test');
-    const response = cookieResponse();
-    const body = { email: 'ada@example.com', password: 'secret' };
-
-    await controller.login(
-      body,
-      { cookies: { refreshToken: 'old-token' } } as Request,
-      response,
-    );
-
-    expect(login).toHaveBeenCalledWith({ ...body, refreshToken: 'old-token' });
-  });
 
   it('rotates the refresh cookie and returns the new access token', async () => {
     const { controller, rotate } = createController('test');

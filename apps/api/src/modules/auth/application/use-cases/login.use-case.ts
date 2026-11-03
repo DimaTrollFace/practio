@@ -9,9 +9,6 @@ import { UserLookup } from '../ports/out/user-lookup';
 export interface LoginCommand {
   email: string;
   password: string;
-  // The refresh cookie this browser still holds. Logging in replaces that
-  // family, including one an attacker won in a rotation race.
-  refreshToken?: string;
 }
 
 export class LoginUseCase {
@@ -33,8 +30,6 @@ export class LoginUseCase {
 
     if (!isPasswordValid || !user) throw new InvalidCredentialsError();
 
-    await this.revokePresentedFamily(user.id, command.refreshToken);
-
     const tokens = await this.tokenIssuer.issue(user);
 
     await this.refreshSessions.save({
@@ -44,19 +39,5 @@ export class LoginUseCase {
     });
 
     return tokens;
-  }
-
-  private async revokePresentedFamily(
-    userId: string,
-    refreshToken?: string,
-  ): Promise<void> {
-    if (!refreshToken) return;
-
-    const session = await this.refreshSessions.findByTokenHash(
-      this.tokenDigest.hash(refreshToken),
-    );
-    if (!session || session.userId !== userId) return;
-
-    await this.refreshSessions.revokeFamily(session.familyId);
   }
 }
