@@ -21,7 +21,6 @@ import type { CookieOptions, Request, Response } from 'express';
 import { InvalidRefreshTokenError } from '../../../domain/errors/invalid-refresh-token.error';
 import { LoginUseCase } from '../../../application/use-cases/login.use-case';
 import { RotateRefreshTokenUseCase } from '../../../application/use-cases/rotate-refresh-token.use-case';
-import { REFRESH_TOKEN_TTL_SECONDS } from '../../out/security/jwt-token-issuer';
 import { AuthExceptionFilter } from './auth-exception.filter';
 import { LoginRequestDto } from './dto/login.request.dto';
 import { LoginResponseDto } from './dto/login.response.dto';
@@ -56,7 +55,7 @@ export class AuthController {
     @Res({ passthrough: true }) response: Response,
   ): Promise<LoginResponseDto> {
     const tokens = await this.loginUseCase.execute(body);
-    this.setRefreshCookie(response, tokens.refreshToken);
+    this.setRefreshCookie(response, tokens.refreshToken, tokens.refreshTokenExpiresAt);
 
     return { accessToken: tokens.accessToken };
   }
@@ -79,23 +78,31 @@ export class AuthController {
     }
 
     const tokens = await this.rotateRefreshTokenUseCase.execute(refreshToken);
-    this.setRefreshCookie(response, tokens.refreshToken);
+    this.setRefreshCookie(response, tokens.refreshToken, tokens.refreshTokenExpiresAt);
 
     return { accessToken: tokens.accessToken };
   }
 
-  private setRefreshCookie(response: Response, refreshToken: string): void {
-    response.cookie(REFRESH_TOKEN_COOKIE, refreshToken, this.refreshCookieOptions());
+  private setRefreshCookie(
+    response: Response,
+    refreshToken: string,
+    expiresAt: Date,
+  ): void {
+    response.cookie(
+      REFRESH_TOKEN_COOKIE,
+      refreshToken,
+      this.refreshCookieOptions(expiresAt),
+    );
   }
 
-  private refreshCookieOptions(): CookieOptions {
+  private refreshCookieOptions(expiresAt: Date): CookieOptions {
     return {
       httpOnly: true,
       secure: this.config.get('NODE_ENV') === 'production',
       sameSite: 'lax',
       // Browser sends the cookie only to POST /api/auth/refresh.
       path: '/api/auth/refresh',
-      maxAge: REFRESH_TOKEN_TTL_SECONDS * 1000,
+      maxAge: Math.max(0, expiresAt.getTime() - Date.now()),
     };
   }
 }

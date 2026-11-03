@@ -35,7 +35,9 @@ export class RotateRefreshTokenUseCase {
 
     if (session.revokedAt) return this.rejectReusedToken(session);
 
-    if (session.expiresAt.getTime() <= Date.now()) {
+    // JWT exp is whole seconds, so the last partial second cannot be signed
+    // inside the family deadline.
+    if (session.expiresAt.getTime() - Date.now() < 1000) {
       throw new InvalidRefreshTokenError();
     }
 
@@ -47,12 +49,14 @@ export class RotateRefreshTokenUseCase {
       throw new InvalidRefreshTokenError();
     }
 
-    const tokens = await this.tokenIssuer.issue(user);
+    // Keep the deadline chosen at login. A new 7-day JWT would let a stolen
+    // session live as long as it keeps rotating.
+    const tokens = await this.tokenIssuer.issue(user, session.expiresAt);
 
     const rotated = await this.sessions.rotate(session.id, {
       userId: user.id,
       tokenHash: this.tokenDigest.hash(tokens.refreshToken),
-      expiresAt: tokens.refreshTokenExpiresAt,
+      expiresAt: session.expiresAt,
     });
 
     // False means another request already rotated this session. That race is not reuse.

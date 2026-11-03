@@ -22,7 +22,8 @@ const user: AuthUser = {
 const tokens: AuthTokens = {
   accessToken: 'next-access',
   refreshToken: 'next-refresh',
-  refreshTokenExpiresAt: new Date('2026-11-09T12:00:00.000Z'),
+  // Later than the family deadline, so a test can tell the two apart.
+  refreshTokenExpiresAt: new Date('2026-11-16T12:00:00.000Z'),
 };
 
 const session: RefreshSession = {
@@ -131,6 +132,20 @@ describe('RotateRefreshTokenUseCase', () => {
     expect(sessions.revokeFamily).not.toHaveBeenCalled();
   });
 
+  it('rejects a session with less than a second of family lifetime left', async () => {
+    const { useCase, sessions, users, issuer } = createUseCase({
+      session: { ...session, expiresAt: new Date(NOW.getTime() + 999) },
+    });
+
+    await expect(useCase.execute('raw-token')).rejects.toBeInstanceOf(
+      InvalidRefreshTokenError,
+    );
+
+    expect(users.findById).not.toHaveBeenCalled();
+    expect(issuer.issue).not.toHaveBeenCalled();
+    expect(sessions.revokeFamily).not.toHaveBeenCalled();
+  });
+
   it('rejects an expired session without revoking the family', async () => {
     const { useCase, sessions, users } = createUseCase({
       session: { ...session, expiresAt: NOW },
@@ -202,12 +217,12 @@ describe('RotateRefreshTokenUseCase', () => {
     await expect(useCase.execute('raw-token')).resolves.toEqual(tokens);
 
     expect(users.findById).toHaveBeenCalledWith(user.id);
-    expect(issuer.issue).toHaveBeenCalledWith(user);
+    expect(issuer.issue).toHaveBeenCalledWith(user, session.expiresAt);
     expect(digest.hash).toHaveBeenCalledWith(tokens.refreshToken);
     expect(sessions.rotate).toHaveBeenCalledWith(session.id, {
       userId: user.id,
       tokenHash: `digest:${tokens.refreshToken}`,
-      expiresAt: tokens.refreshTokenExpiresAt,
+      expiresAt: session.expiresAt,
     });
     expect(sessions.revokeFamily).not.toHaveBeenCalled();
   });

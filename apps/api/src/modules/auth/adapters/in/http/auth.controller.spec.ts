@@ -1,11 +1,10 @@
 import { ConfigService } from '@nestjs/config';
-import { describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Request, Response } from 'express';
 import { InvalidRefreshTokenError } from '../../../domain/errors/invalid-refresh-token.error';
 import { AuthTokens } from '../../../domain/value-objects/auth-tokens';
 import { LoginUseCase } from '../../../application/use-cases/login.use-case';
 import { RotateRefreshTokenUseCase } from '../../../application/use-cases/rotate-refresh-token.use-case';
-import { REFRESH_TOKEN_TTL_SECONDS } from '../../out/security/jwt-token-issuer';
 import { AuthController } from './auth.controller';
 
 const issued: AuthTokens = {
@@ -20,13 +19,15 @@ const rotated: AuthTokens = {
   refreshTokenExpiresAt: new Date('2026-11-16T00:00:00.000Z'),
 };
 
-function refreshCookieOptions(secure: boolean) {
+const NOW = new Date('2026-11-02T12:00:00.000Z');
+
+function refreshCookieOptions(secure: boolean, expiresAt: Date) {
   return {
     httpOnly: true,
     secure,
     sameSite: 'lax' as const,
     path: '/api/auth/refresh',
-    maxAge: REFRESH_TOKEN_TTL_SECONDS * 1000,
+    maxAge: expiresAt.getTime() - NOW.getTime(),
   };
 }
 
@@ -49,6 +50,15 @@ function cookieResponse() {
 }
 
 describe('AuthController', () => {
+  beforeEach(() => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(NOW);
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it('returns the access token and sets the refresh token as a cookie', async () => {
     const { controller, login } = createController('test');
     const response = cookieResponse();
@@ -62,7 +72,7 @@ describe('AuthController', () => {
     expect(response.cookie).toHaveBeenCalledWith(
       'refreshToken',
       issued.refreshToken,
-      refreshCookieOptions(false),
+      refreshCookieOptions(false, issued.refreshTokenExpiresAt),
     );
   });
 
@@ -78,7 +88,7 @@ describe('AuthController', () => {
     expect(response.cookie).toHaveBeenCalledWith(
       'refreshToken',
       issued.refreshToken,
-      refreshCookieOptions(true),
+      refreshCookieOptions(true, issued.refreshTokenExpiresAt),
     );
   });
 
@@ -116,7 +126,7 @@ describe('AuthController', () => {
     expect(response.cookie).toHaveBeenCalledWith(
       'refreshToken',
       rotated.refreshToken,
-      refreshCookieOptions(false),
+      refreshCookieOptions(false, rotated.refreshTokenExpiresAt),
     );
   });
 });

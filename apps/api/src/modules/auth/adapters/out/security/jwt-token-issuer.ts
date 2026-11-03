@@ -36,8 +36,7 @@ export class JwtTokenIssuer implements TokenIssuer, RefreshTokenReader {
     this.refreshSecret = config.getOrThrow('JWT_REFRESH_SECRET');
   }
 
-  async issue(user: AuthUser): Promise<AuthTokens> {
-
+  async issue(user: AuthUser, refreshTokenExpiresAt?: Date): Promise<AuthTokens> {
     const accessPayload: AccessTokenPayload = {
       sub: user.id,
       email: user.email,
@@ -57,8 +56,8 @@ export class JwtTokenIssuer implements TokenIssuer, RefreshTokenReader {
 
       this.jwt.signAsync(refreshPayload, {
         secret: this.refreshSecret,
-        expiresIn: REFRESH_TOKEN_TTL_SECONDS,
-      })
+        expiresIn: this.refreshExpiresIn(refreshTokenExpiresAt),
+      }),
     ]);
 
     const decoded = this.jwt.decode(refreshToken);
@@ -71,6 +70,19 @@ export class JwtTokenIssuer implements TokenIssuer, RefreshTokenReader {
       refreshToken,
       refreshTokenExpiresAt: new Date(decoded.exp * 1000),
     };
+  }
+
+  // A family deadline is an absolute instant. JWT exp is whole seconds, so a
+  // remainder under one second cannot be signed without outliving that instant.
+  private refreshExpiresIn(refreshTokenExpiresAt?: Date): number {
+    if (!refreshTokenExpiresAt) return REFRESH_TOKEN_TTL_SECONDS;
+
+    const expiresIn = Math.floor((refreshTokenExpiresAt.getTime() - Date.now()) / 1000);
+    if (expiresIn < 1) {
+      throw new Error('Refresh token expiry is not in the future');
+    }
+
+    return expiresIn;
   }
 
   async read(token: string): Promise<RefreshTokenClaims | null> {

@@ -1,7 +1,7 @@
 import { JwtService } from '@nestjs/jwt';
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AuthUser } from '../../../domain/entities/auth-user';
-import { JwtTokenIssuer } from './jwt-token-issuer';
+import { JwtTokenIssuer, REFRESH_TOKEN_TTL_SECONDS } from './jwt-token-issuer';
 
 const ACCESS_SECRET = 'access-secret';
 const REFRESH_SECRET = 'refresh-secret';
@@ -24,6 +24,10 @@ function createIssuer(): JwtTokenIssuer {
 
 describe('JwtTokenIssuer', () => {
   const jwt = new JwtService();
+
+  afterEach(() => {
+    vi.useRealTimers();
+  });
 
   it('issues an access token and a refresh token with separate secrets', async () => {
     const tokens = await createIssuer().issue(user);
@@ -51,6 +55,31 @@ describe('JwtTokenIssuer', () => {
     expect(tokens.refreshTokenExpiresAt).toEqual(
       new Date((refresh as { exp: number }).exp * 1000),
     );
+    expect((refresh as { exp: number }).exp).toBeGreaterThan(
+      Math.floor(Date.now() / 1000) + REFRESH_TOKEN_TTL_SECONDS - 2,
+    );
+  });
+
+  it('caps the refresh token at a family deadline', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    const now = new Date('2026-11-02T12:00:00.000Z');
+    const deadline = new Date('2026-11-06T12:00:00.000Z');
+    vi.setSystemTime(now);
+
+    const tokens = await createIssuer().issue(user, deadline);
+    const refresh = jwt.decode(tokens.refreshToken) as { exp: number };
+
+    expect(refresh.exp).toBe(deadline.getTime() / 1000);
+    expect(tokens.refreshTokenExpiresAt).toEqual(deadline);
+  });
+
+  it('rejects a family deadline that is less than a second away', async () => {
+    vi.useFakeTimers({ toFake: ['Date'] });
+    vi.setSystemTime(new Date('2026-11-02T12:00:00.000Z'));
+
+    await expect(
+      createIssuer().issue(user, new Date('2026-11-02T12:00:00.400Z')),
+    ).rejects.toThrow('Refresh token expiry is not in the future');
   });
 
   it('reads a valid refresh token', async () => {
