@@ -222,6 +222,21 @@ describe('LoginUseCase', () => {
     expect(sessions.revokedFamilyIds).toEqual([]);
   });
 
+  it('looks up a trimmed, lowercased email', async () => {
+    const user = buildAuthUser();
+    const password = 'secret';
+    const { useCase, users } = createLogin({
+      users: [user],
+      accepted: { password, hash: user.passwordHash },
+    });
+
+    await expect(
+      useCase.execute({ email: '  Ada@Example.com  ', password }),
+    ).resolves.toEqual(buildAuthTokens(user));
+
+    expect(users.emailsLookedUp).toEqual([user.email]);
+  });
+
   it('compares the password when the email is unknown, so a missing account is not faster than a wrong password', async () => {
     const email = 'missing@example.com';
     const password = 'secret';

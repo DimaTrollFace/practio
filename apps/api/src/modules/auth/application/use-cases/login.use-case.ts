@@ -1,3 +1,4 @@
+import { normalizeEmail } from '../../../../shared/normalize-email';
 import { InvalidCredentialsError } from '../../domain/errors/invalid-credentials.error';
 import { AuthTokens } from '../../domain/value-objects/auth-tokens';
 import { PasswordHasher } from '../ports/out/password-hasher';
@@ -21,7 +22,9 @@ export class LoginUseCase {
   ) {}
 
   async execute(command: LoginCommand): Promise<AuthTokens> {
-    const user = await this.userLookup.findByEmail(command.email);
+    const user = await this.userLookup.findByEmail(
+      normalizeEmail(command.email),
+    );
 
     const isPasswordValid = await this.passwordHasher.compare(
       command.password,

@@ -1,6 +1,8 @@
+import { normalizeEmail } from '../../../../../shared/normalize-email';
 
 // The email limiter keys on the address. A body without one is keyed by IP
-// so those requests do not share a single bucket.
+// so those requests do not share a single bucket. The guard runs before the
+// validation pipe, so this cannot rely on the DTO transform.
 export function loginTracker(req: Record<string, any>): string {
   const email = req.body?.email;
 
@@ -8,7 +10,7 @@ export function loginTracker(req: Record<string, any>): string {
     return requestIp(req);
   }
 
-  const normalized = email.trim().toLowerCase();
+  const normalized = normalizeEmail(email);
 
   if (!normalized) {
     return requestIp(req);
