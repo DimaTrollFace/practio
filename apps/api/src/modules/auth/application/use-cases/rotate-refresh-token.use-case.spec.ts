@@ -34,6 +34,14 @@ const session: RefreshSession = {
   revokedAt: null,
 };
 
+const activeSession: RefreshSession = {
+  id: 'session-2',
+  userId: user.id,
+  expiresAt: session.expiresAt,
+  familyId: session.familyId,
+  revokedAt: null,
+};
+
 function createUseCase(options?: {
   claimsUserId?: string | null;
   session?: RefreshSession | null;
@@ -57,6 +65,7 @@ function createUseCase(options?: {
   const sessions: RefreshSessionRepository = {
     save: vi.fn(),
     findByTokenHash: vi.fn().mockResolvedValue(foundSession ?? null),
+    findFamilyHead: vi.fn().mockResolvedValue({ active: null, previousId: null }),
     rotate: vi.fn().mockResolvedValue(options?.rotated ?? true),
     revokeFamily: vi.fn().mockResolvedValue(undefined),
     deleteExpired: vi.fn(),
@@ -171,6 +180,28 @@ describe('RotateRefreshTokenUseCase', () => {
     expect(issuer.issue).not.toHaveBeenCalled();
   });
 
+  it('issues a new pair when a lost race leaves this token as the immediate predecessor', async () => {
+    const { useCase, sessions, issuer } = createUseCase();
+    sessions.findByTokenHash
+      .mockResolvedValueOnce(session)
+      .mockResolvedValueOnce({ ...session, revokedAt: NOW });
+    sessions.findFamilyHead.mockResolvedValue({
+      active: activeSession,
+      previousId: session.id,
+    });
+    sessions.rotate.mockResolvedValueOnce(false).mockResolvedValueOnce(true);
+
+    await expect(useCase.execute('raw-token')).resolves.toEqual(tokens);
+
+    expect(sessions.revokeFamily).not.toHaveBeenCalled();
+    expect(issuer.issue).toHaveBeenCalledWith(user, activeSession.expiresAt);
+    expect(sessions.rotate).toHaveBeenLastCalledWith(activeSession.id, {
+      userId: user.id,
+      tokenHash: `digest:${tokens.refreshToken}`,
+      expiresAt: activeSession.expiresAt,
+    });
+  });
+
   it('rejects a lost rotation race without revoking the family', async () => {
     const { useCase, sessions } = createUseCase({ rotated: false });
 
@@ -182,25 +213,53 @@ describe('RotateRefreshTokenUseCase', () => {
     expect(sessions.revokeFamily).not.toHaveBeenCalled();
   });
 
-  it('rejects reuse inside the grace window and keeps the family', async () => {
+  it('issues a new pair for the immediate predecessor inside the grace window', async () => {
     const { useCase, sessions, issuer } = createUseCase({
       session: { ...session, revokedAt: new Date(NOW.getTime() - GRACE_MS) },
+    });
+    sessions.findFamilyHead.mockResolvedValue({
+      active: activeSession,
+      previousId: session.id,
+    });
+
+    await expect(useCase.execute('raw-token')).resolves.toEqual(tokens);
+
+    expect(sessions.revokeFamily).not.toHaveBeenCalled();
+    expect(issuer.issue).toHaveBeenCalledWith(user, activeSession.expiresAt);
+    expect(sessions.rotate).toHaveBeenCalledWith(activeSession.id, {
+      userId: user.id,
+      tokenHash: `digest:${tokens.refreshToken}`,
+      expiresAt: activeSession.expiresAt,
+    });
+  });
+
+  it('revokes the family when an older token is reused inside the grace window', async () => {
+    const { useCase, sessions, issuer } = createUseCase({
+      session: { ...session, revokedAt: new Date(NOW.getTime() - 1_000) },
+    });
+    sessions.findFamilyHead.mockResolvedValue({
+      active: activeSession,
+      previousId: 'session-newer',
     });
 
     await expect(useCase.execute('raw-token')).rejects.toBeInstanceOf(
       InvalidRefreshTokenError,
     );
 
-    expect(sessions.revokeFamily).not.toHaveBeenCalled();
+    expect(sessions.revokeFamily).toHaveBeenCalledWith(session.familyId);
     expect(issuer.issue).not.toHaveBeenCalled();
   });
 
-  it('revokes the family when a revoked token is reused after the grace window', async () => {
+  it('revokes the family when the immediate predecessor is reused after the grace window', async () => {
     const { useCase, sessions, issuer } = createUseCase({
       session: {
         ...session,
         revokedAt: new Date(NOW.getTime() - GRACE_MS - 1),
       },
+    });
+    sessions.findFamilyHead.mockResolvedValue({
+      active: activeSession,
+      previousId: session.id,
     });
 
     await expect(useCase.execute('raw-token')).rejects.toBeInstanceOf(

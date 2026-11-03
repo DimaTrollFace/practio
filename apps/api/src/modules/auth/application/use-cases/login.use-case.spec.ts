@@ -38,6 +38,7 @@ function createUseCase(found: AuthUser | null, passwordMatches: boolean) {
   const sessions: RefreshSessionRepository = {
     save: vi.fn().mockResolvedValue(undefined),
     findByTokenHash: vi.fn(),
+    findFamilyHead: vi.fn(),
     rotate: vi.fn(),
     revokeFamily: vi.fn(),
     deleteExpired: vi.fn(),

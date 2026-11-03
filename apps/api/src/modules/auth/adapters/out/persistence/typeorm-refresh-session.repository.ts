@@ -1,9 +1,10 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { LessThan, Repository } from 'typeorm';
+import { IsNull, LessThan, Not, Repository } from 'typeorm';
 import {
   NewRefreshSession,
+  RefreshFamilyHead,
   RefreshSessionRepository,
 } from '../../../application/ports/out/refresh-session.repository';
 import { RefreshSession } from '../../../domain/entities/refresh-session';
@@ -29,6 +30,28 @@ export class TypeOrmRefreshSessionRepository implements RefreshSessionRepository
     const session = await this.sessions.findOneBy({ tokenHash });
     if (!session) return null;
 
+    return this.toSession(session);
+  }
+
+  async findFamilyHead(familyId: string): Promise<RefreshFamilyHead> {
+    const [active, previous] = await Promise.all([
+      this.sessions.findOne({
+        where: { familyId, revokedAt: IsNull() },
+        order: { createdAt: 'DESC' },
+      }),
+      this.sessions.findOne({
+        where: { familyId, revokedAt: Not(IsNull()) },
+        order: { revokedAt: 'DESC' },
+      }),
+    ]);
+
+    return {
+      active: active ? this.toSession(active) : null,
+      previousId: previous?.id ?? null,
+    };
+  }
+
+  private toSession(session: RefreshSessionOrmEntity): RefreshSession {
     return {
       id: session.id,
       userId: session.userId,

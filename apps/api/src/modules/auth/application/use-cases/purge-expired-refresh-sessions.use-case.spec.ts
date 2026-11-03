@@ -7,6 +7,7 @@ describe('PurgeExpiredRefreshSessionsUseCase', () => {
     const sessions: RefreshSessionRepository = {
       save: vi.fn(),
       findByTokenHash: vi.fn(),
+      findFamilyHead: vi.fn(),
       rotate: vi.fn(),
       revokeFamily: vi.fn(),
       deleteExpired: vi.fn(),

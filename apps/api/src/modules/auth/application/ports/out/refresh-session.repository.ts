@@ -8,9 +8,17 @@ export interface NewRefreshSession {
   expiresAt: Date;
 }
 
+export interface RefreshFamilyHead {
+  active: RefreshSession | null;
+  // The session revoked most recently. That is the only token eligible for
+  // another exchange inside the reuse window.
+  previousId: string | null;
+}
+
 export interface RefreshSessionRepository {
   save(session: NewRefreshSession): Promise<void>;
   findByTokenHash(tokenHash: string): Promise<RefreshSession | null>;
+  findFamilyHead(familyId: string): Promise<RefreshFamilyHead>;
   rotate(currentId: string, next: NewRefreshSession): Promise<boolean>;
   revokeFamily(familyId: string): Promise<void>;
   deleteExpired(before: Date): Promise<void>;

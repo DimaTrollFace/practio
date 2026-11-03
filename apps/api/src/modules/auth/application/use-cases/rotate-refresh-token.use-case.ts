@@ -7,8 +7,9 @@ import { TokenDigest } from '../ports/out/token-digest';
 import { TokenIssuer } from '../ports/out/token-issuer';
 import { UserLookup } from '../ports/out/user-lookup';
 
-// Two refreshes can present the same token at once. Inside this window the
-// loser is rejected and the family stays. After it, reuse revokes the family.
+// Only the token just replaced can be exchanged again inside this window. A new
+// pair is issued and the family stays. After the window, or for any older
+// token, reuse revokes the family.
 const REUSE_GRACE_MS = 10_000;
 
 export class RotateRefreshTokenUseCase {
@@ -33,44 +34,66 @@ export class RotateRefreshTokenUseCase {
       throw new InvalidRefreshTokenError();
     }
 
-    if (session.revokedAt) return this.rejectReusedToken(session);
+    if (session.revokedAt) return this.reuseRevokedSession(session);
 
-    // JWT exp is whole seconds, so the last partial second cannot be signed
-    // inside the family deadline.
-    if (session.expiresAt.getTime() - Date.now() < 1000) {
+    const tokens = await this.rotateSession(session);
+    if (tokens) return tokens;
+
+    // The row was revoked while this request waited on the lock. It is now the
+    // token just replaced, so the grace rules apply to this same presentation.
+    const current = await this.sessions.findByTokenHash(
+      this.tokenDigest.hash(refreshToken),
+    );
+    if (!current?.revokedAt || current.userId !== claims.userId) {
       throw new InvalidRefreshTokenError();
     }
 
-    const user = await this.userLookup.findById(claims.userId);
+    return this.reuseRevokedSession(current);
+  }
 
-    if (!user) {
-      // The account is gone, so every session from this login goes with it.
+  private async reuseRevokedSession(session: RefreshSession): Promise<AuthTokens> {
+    const revokedAt = session.revokedAt?.getTime() ?? 0;
+    const withinGrace = Date.now() - revokedAt <= REUSE_GRACE_MS;
+    const head = await this.sessions.findFamilyHead(session.familyId);
+    const active = head.active;
+    if (!withinGrace || head.previousId !== session.id || !active) {
       await this.sessions.revokeFamily(session.familyId);
       throw new InvalidRefreshTokenError();
     }
 
-    // Keep the deadline chosen at login. A new 7-day JWT would let a stolen
-    // session live as long as it keeps rotating.
-    const tokens = await this.tokenIssuer.issue(user, session.expiresAt);
-
-    const rotated = await this.sessions.rotate(session.id, {
-      userId: user.id,
-      tokenHash: this.tokenDigest.hash(tokens.refreshToken),
-      expiresAt: session.expiresAt,
-    });
-
-    // False means another request already rotated this session. That race is not reuse.
-    if (!rotated) throw new InvalidRefreshTokenError();
+    const tokens = await this.rotateSession(active);
+    if (!tokens) throw new InvalidRefreshTokenError();
 
     return tokens;
   }
 
-  private async rejectReusedToken(session: RefreshSession): Promise<never> {
-    const revokedAt = session.revokedAt?.getTime() ?? 0;
-    if (Date.now() - revokedAt > REUSE_GRACE_MS) {
-      await this.sessions.revokeFamily(session.familyId);
+  // Returns null when another request rotated this row first. The caller decides
+  // whether that race is a grace reuse. A missing account still revokes the family.
+  private async rotateSession(current: RefreshSession): Promise<AuthTokens | null> {
+    // JWT exp is whole seconds, so the last partial second cannot be signed
+    // inside the family deadline.
+    if (current.expiresAt.getTime() - Date.now() < 1000) {
+      throw new InvalidRefreshTokenError();
     }
 
-    throw new InvalidRefreshTokenError();
+    const user = await this.userLookup.findById(current.userId);
+
+    if (!user) {
+      // The account is gone, so every session from this login goes with it.
+      await this.sessions.revokeFamily(current.familyId);
+      throw new InvalidRefreshTokenError();
+    }
+
+    // Keep the deadline chosen at login. A new JWT would let a stolen
+    // session live as long as it keeps rotating.
+    const tokens = await this.tokenIssuer.issue(user, current.expiresAt);
+    const rotated = await this.sessions.rotate(current.id, {
+      userId: user.id,
+      tokenHash: this.tokenDigest.hash(tokens.refreshToken),
+      expiresAt: current.expiresAt,
+    });
+    if (!rotated) return null;
+
+    return tokens;
   }
 }
