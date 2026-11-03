@@ -106,12 +106,13 @@ describe('RotateRefreshTokenUseCase', () => {
   });
 
   it('rejects a token with no stored session', async () => {
-    const { useCase, sessions, digest } = createUseCase({ session: null });
+    const { useCase, sessions, digest, refreshTokens } = createUseCase({ session: null });
 
     await expect(useCase.execute('raw-token')).rejects.toBeInstanceOf(
       InvalidRefreshTokenError,
     );
 
+    expect(refreshTokens.read).toHaveBeenCalledWith('raw-token');
     expect(digest.hash).toHaveBeenCalledWith('raw-token');
     expect(sessions.findByTokenHash).toHaveBeenCalledWith('digest:raw-token');
     expect(sessions.revokeFamily).not.toHaveBeenCalled();
@@ -139,6 +140,7 @@ describe('RotateRefreshTokenUseCase', () => {
       InvalidRefreshTokenError,
     );
 
+    expect(sessions.findByTokenHash).toHaveBeenCalled();
     expect(users.findById).not.toHaveBeenCalled();
     expect(sessions.revokeFamily).not.toHaveBeenCalled();
   });
