@@ -1,0 +1,53 @@
+{
+  "version": 1,
+  "skills": {
+    "api-testing": {
+      "source": "petrkindlmann/qa-skills",
+      "sourceType": "github",
+      "skillPath": "skills/api-testing/SKILL.md",
+      "computedHash": "1b55d338c91dcc87da20a0997743972ef31a44c2fd83d3921d992853232dabc7"
+    },
+    "database-testing": {
+      "source": "petrkindlmann/qa-skills",
+      "sourceType": "github",
+      "skillPath": "skills/database-testing/SKILL.md",
+      "computedHash": "7ab372dca296bb3634659f3f13b8d4158af38692c9ee0bd6206cb83aebf084a5"
+    },
+    "playwright-automation": {
+      "source": "petrkindlmann/qa-skills",
+      "sourceType": "github",
+      "skillPath": "skills/playwright-automation/SKILL.md",
+      "computedHash": "c4fd82e15ea4097d72ba834808e76110053d5c807ee45ba7896376fb3d84d0be"
+    },
+    "qa-project-context": {
+      "source": "petrkindlmann/qa-skills",
+      "sourceType": "github",
+      "skillPath": "skills/qa-project-context/SKILL.md",
+      "computedHash": "61406224ec96704835eea522f7703cf0430146919f344589e890c1cac5659d64"
+    },
+    "service-virtualization": {
+      "source": "petrkindlmann/qa-skills",
+      "sourceType": "github",
+      "skillPath": "skills/service-virtualization/SKILL.md",
+      "computedHash": "d364cee8056aeefe027dc5a85fcc7e81d391dceaf7819cf2b4ad89201a51f2e9"
+    },
+    "test-data-management": {
+      "source": "petrkindlmann/qa-skills",
+      "sourceType": "github",
+      "skillPath": "skills/test-data-management/SKILL.md",
+      "computedHash": "cac9cf087cae4916a6dc3cd7bd3f362498215f229348595037da18bd9d88becc"
+    },
+    "test-environments": {
+      "source": "petrkindlmann/qa-skills",
+      "sourceType": "github",
+      "skillPath": "skills/test-environments/SKILL.md",
+      "computedHash": "775090c700e24411c1597a1bb5e41b4b8be152323c813c82fa318c7684ddb831"
+    },
+    "unit-testing": {
+      "source": "petrkindlmann/qa-skills",
+      "sourceType": "github",
+      "skillPath": "skills/unit-testing/SKILL.md",
+      "computedHash": "13925a07032b5266737864092d31dae4b1a7c63a58ad462eb8921f6658676ae1"
+    }
+  }
+}

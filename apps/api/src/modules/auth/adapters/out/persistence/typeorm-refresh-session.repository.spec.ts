@@ -1,14 +1,19 @@
 import 'reflect-metadata';
-import { randomBytes, randomUUID } from 'node:crypto';
 import { Client } from 'pg';
 import { DataSource, Repository } from 'typeorm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { NewRefreshSession } from '../../../application/ports/out/refresh-session.repository';
+import { RefreshSession } from '../../../domain/entities/refresh-session';
 import { RefreshSessionOrmEntity } from './refresh-session.orm-entity';
 import { TypeOrmRefreshSessionRepository } from './typeorm-refresh-session.repository';
 
 // Separate from the app database so a truncate cannot wipe local sessions.
 const TEST_DATABASE = 'practio_test';
+const USER_ID = '11111111-1111-4111-8111-111111111111';
+const MISSING_ID = '00000000-0000-4000-8000-000000000000';
+const DEFAULT_EXPIRES_AT = new Date('2026-11-09T12:00:00.000Z');
+const UUID =
+  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const connection = {
   host: process.env.DB_HOST ?? 'localhost',
@@ -17,37 +22,58 @@ const connection = {
   password: process.env.DB_PASSWORD ?? 'practio',
 };
 
+let sequence = 0;
+
 function createSession(
-  expiresAt = new Date('2026-11-09T12:00:00.000Z'),
+  overrides: Partial<NewRefreshSession> = {},
 ): NewRefreshSession {
+  sequence += 1;
+
   return {
-    userId: randomUUID(),
-    tokenHash: randomBytes(32).toString('hex'),
-    expiresAt,
+    userId: USER_ID,
+    tokenHash: sequence.toString(16).padStart(64, '0'),
+    expiresAt: DEFAULT_EXPIRES_AT,
+    ...overrides,
   };
+}
+
+function quoteIdent(name: string): string {
+  if (!/^[a-z_][a-z0-9_]*$/.test(name)) {
+    throw new Error(`Refusing to create a database named ${name}`);
+  }
+
+  return `"${name}"`;
+}
+
+async function withClient(
+  database: string,
+  run: (client: Client) => Promise<void>,
+): Promise<void> {
+  const client = new Client({ ...connection, database });
+  await client.connect();
+  try {
+    await run(client);
+  } finally {
+    await client.end();
+  }
 }
 
 // PrimaryGeneratedColumn('uuid') defaults to uuid_generate_v4(), same as the app
 // database. A newly created database does not have that extension yet.
 async function ensureTestDatabase(): Promise<void> {
-  const admin = new Client({
-    ...connection,
-    database: process.env.DB_NAME ?? 'practio',
-  });
-  await admin.connect();
-  const existing = await admin.query(
-    'SELECT 1 FROM pg_database WHERE datname = $1',
-    [TEST_DATABASE],
-  );
-  if (existing.rowCount === 0) {
-    await admin.query(`CREATE DATABASE ${TEST_DATABASE}`);
-  }
-  await admin.end();
+  await withClient(process.env.DB_NAME ?? 'practio', async (admin) => {
+    const existing = await admin.query(
+      'SELECT 1 FROM pg_database WHERE datname = $1',
+      [TEST_DATABASE],
+    );
+    if (existing.rowCount !== 0) return;
 
-  const test = new Client({ ...connection, database: TEST_DATABASE });
-  await test.connect();
-  await test.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
-  await test.end();
+    await admin.query(`CREATE DATABASE ${quoteIdent(TEST_DATABASE)}`);
+  });
+
+  await withClient(TEST_DATABASE, async (test) => {
+    await test.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
+  });
 }
 
 describe('TypeOrmRefreshSessionRepository', () => {
@@ -65,6 +91,8 @@ describe('TypeOrmRefreshSessionRepository', () => {
       password: connection.password,
       database: TEST_DATABASE,
       entities: [RefreshSessionOrmEntity],
+      // The API has no migration files, so this suite applies the entity schema
+      // itself. It never connects to the app database.
       synchronize: true,
       logging: false,
     });
@@ -79,187 +107,293 @@ describe('TypeOrmRefreshSessionRepository', () => {
     await dataSource.destroy();
   });
 
+  // rotate() commits its own transaction, so an outer rollback would not undo
+  // it. Truncate between tests instead. Tests in this file share one table.
   beforeEach(async () => {
+    sequence = 0;
     await rows.clear();
   });
 
-  async function getSession(tokenHash: string) {
+  function assertFound(
+    session: RefreshSession | null,
+  ): asserts session is RefreshSession {
+    expect(session).not.toBeNull();
+  }
+
+  async function getSession(tokenHash: string): Promise<RefreshSession> {
     const found = await repository.findByTokenHash(tokenHash);
-    if (!found) throw new Error(`missing session for ${tokenHash}`);
+    assertFound(found);
 
     return found;
   }
 
-  it('returns null when the token hash is unknown', async () => {
-    await expect(
-      repository.findByTokenHash(createSession().tokenHash),
-    ).resolves.toBeNull();
-  });
-
-  it('stores a login as its own family', async () => {
-    const first = createSession();
-    const second = createSession();
-    await repository.save(first);
-    await repository.save(second);
-
-    const storedFirst = await getSession(first.tokenHash);
-    const storedSecond = await getSession(second.tokenHash);
-
-    expect(storedFirst).toMatchObject({
-      userId: first.userId,
-      expiresAt: first.expiresAt,
-      revokedAt: null,
-    });
-    expect(storedFirst.familyId).toMatch(
-      /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i,
-    );
-    expect(storedSecond.familyId).not.toBe(storedFirst.familyId);
-  });
-
-  it('revokes the current row and keeps its family on the next session', async () => {
-    const current = createSession();
-    const next = createSession(current.expiresAt);
-    await repository.save(current);
-    const saved = await getSession(current.tokenHash);
-
-    await expect(repository.rotate(saved.id, next)).resolves.toBe(true);
-
-    const previous = await getSession(current.tokenHash);
-    const successor = await getSession(next.tokenHash);
-    expect(previous.revokedAt).toBeInstanceOf(Date);
-    expect(successor).toMatchObject({
-      userId: next.userId,
-      expiresAt: current.expiresAt,
-      familyId: saved.familyId,
-      revokedAt: null,
-    });
-    expect(successor.id).not.toBe(saved.id);
-  });
-
-  it('returns false for a missing row and does not insert the next session', async () => {
-    const next = createSession();
-
-    await expect(repository.rotate(randomUUID(), next)).resolves.toBe(false);
-    await expect(
-      repository.findByTokenHash(next.tokenHash),
-    ).resolves.toBeNull();
-  });
-
-  it('returns false for an already revoked row and leaves it unchanged', async () => {
-    const current = createSession();
-    const next = createSession();
-    const extra = createSession();
-    await repository.save(current);
-    const saved = await getSession(current.tokenHash);
-    await repository.rotate(saved.id, next);
-    const revokedAt = (await getSession(current.tokenHash)).revokedAt;
-
-    await expect(repository.rotate(saved.id, extra)).resolves.toBe(false);
-
-    expect((await getSession(current.tokenHash)).revokedAt).toEqual(revokedAt);
-    await expect(
-      repository.findByTokenHash(extra.tokenHash),
-    ).resolves.toBeNull();
-  });
-
-  it('lets only one of two concurrent rotations insert the next session', async () => {
-    const current = createSession();
-    await repository.save(current);
-    const saved = await getSession(current.tokenHash);
-    const nextA = createSession();
-    const nextB = createSession();
-
-    const results = await Promise.all([
-      repository.rotate(saved.id, nextA),
-      repository.rotate(saved.id, nextB),
-    ]);
-
-    expect(results.filter((rotated) => rotated)).toHaveLength(1);
-    const family = await rows.findBy({ familyId: saved.familyId });
-    expect(family).toHaveLength(2);
-    expect(family.filter((row) => row.revokedAt === null)).toHaveLength(1);
-  });
-
-  it('points the family head at the active session and the most recently revoked one', async () => {
-    const first = createSession();
-    const second = createSession();
-    const third = createSession();
-    await repository.save(first);
-    const saved = await getSession(first.tokenHash);
-    await repository.rotate(saved.id, second);
-    const middle = await getSession(second.tokenHash);
-    await repository.rotate(middle.id, third);
-    const newest = await getSession(third.tokenHash);
-
-    // The earlier row is revoked later, so insertion order cannot decide the head.
-    await rows.update(saved.id, {
-      revokedAt: new Date('2026-11-03T00:00:00.000Z'),
-    });
-    await rows.update(middle.id, {
-      revokedAt: new Date('2026-11-02T00:00:00.000Z'),
+  describe('save and findByTokenHash', () => {
+    it('returns null when the token hash is unknown', async () => {
+      await expect(
+        repository.findByTokenHash(createSession().tokenHash),
+      ).resolves.toBeNull();
     });
 
-    const head = await repository.findFamilyHead(saved.familyId);
+    it('stores each login in its own family', async () => {
+      const first = createSession();
+      const second = createSession();
+      await repository.save(first);
+      await repository.save(second);
 
-    expect(head.active).toMatchObject({ id: newest.id, revokedAt: null });
-    expect(head.previousId).toBe(saved.id);
-  });
+      const storedFirst = await getSession(first.tokenHash);
+      const storedSecond = await getSession(second.tokenHash);
 
-  it('returns an empty head when the family does not exist', async () => {
-    await expect(repository.findFamilyHead(randomUUID())).resolves.toEqual({
-      active: null,
-      previousId: null,
+      expect(storedFirst).toMatchObject({
+        userId: USER_ID,
+        expiresAt: first.expiresAt,
+        revokedAt: null,
+      });
+      expect(storedSecond).toMatchObject({
+        userId: USER_ID,
+        expiresAt: second.expiresAt,
+        revokedAt: null,
+      });
+      expect(storedFirst.familyId).toMatch(UUID);
+      expect(storedSecond.familyId).not.toBe(storedFirst.familyId);
+    });
+
+    it('rejects a second session that reuses a token hash and keeps the first', async () => {
+      const session = createSession();
+      await repository.save(session);
+
+      await expect(
+        repository.save(createSession({ tokenHash: session.tokenHash })),
+      ).rejects.toMatchObject({
+        driverError: { code: '23505' },
+      });
+      expect(await getSession(session.tokenHash)).toMatchObject({
+        userId: session.userId,
+        expiresAt: session.expiresAt,
+      });
     });
   });
 
-  it('deletes every session in one family and leaves the others', async () => {
-    const kept = createSession();
-    const dropped = createSession();
-    const successor = createSession();
-    await repository.save(kept);
-    await repository.save(dropped);
-    const keptRow = await getSession(kept.tokenHash);
-    const droppedRow = await getSession(dropped.tokenHash);
-    await repository.rotate(droppedRow.id, successor);
+  describe('rotate', () => {
+    it('revokes the current row and keeps its family on the next session', async () => {
+      const current = createSession();
+      const next = createSession({ expiresAt: current.expiresAt });
+      await repository.save(current);
+      const saved = await getSession(current.tokenHash);
+      const startedAt = Date.now();
 
-    await repository.revokeFamily(droppedRow.familyId);
+      await expect(repository.rotate(saved.id, next)).resolves.toBe(true);
 
-    await expect(
-      repository.findByTokenHash(dropped.tokenHash),
-    ).resolves.toBeNull();
-    await expect(
-      repository.findByTokenHash(successor.tokenHash),
-    ).resolves.toBeNull();
-    await expect(
-      repository.findByTokenHash(kept.tokenHash),
-    ).resolves.toMatchObject({
-      id: keptRow.id,
-      familyId: keptRow.familyId,
+      const finishedAt = Date.now();
+      const previous = await getSession(current.tokenHash);
+      const successor = await getSession(next.tokenHash);
+      expect(previous.revokedAt).toBeInstanceOf(Date);
+      if (!(previous.revokedAt instanceof Date)) {
+        throw new Error('revokedAt was not a Date');
+      }
+
+      expect(previous.revokedAt.getTime()).toBeGreaterThanOrEqual(startedAt);
+      expect(previous.revokedAt.getTime()).toBeLessThanOrEqual(finishedAt);
+      expect(successor).toMatchObject({
+        userId: next.userId,
+        expiresAt: current.expiresAt,
+        familyId: saved.familyId,
+        revokedAt: null,
+      });
+      expect(successor.id).not.toBe(saved.id);
+    });
+
+    it('returns false for a missing row and does not insert the next session', async () => {
+      const next = createSession();
+
+      await expect(repository.rotate(MISSING_ID, next)).resolves.toBe(false);
+      await expect(
+        repository.findByTokenHash(next.tokenHash),
+      ).resolves.toBeNull();
+    });
+
+    it('returns false for an already revoked row and leaves both rows unchanged', async () => {
+      const current = createSession();
+      const next = createSession();
+      const extra = createSession();
+      await repository.save(current);
+      const saved = await getSession(current.tokenHash);
+      await repository.rotate(saved.id, next);
+      const revokedAt = (await getSession(current.tokenHash)).revokedAt;
+
+      await expect(repository.rotate(saved.id, extra)).resolves.toBe(false);
+
+      expect((await getSession(current.tokenHash)).revokedAt).toEqual(revokedAt);
+      expect(await getSession(next.tokenHash)).toMatchObject({
+        familyId: saved.familyId,
+        revokedAt: null,
+      });
+      await expect(
+        repository.findByTokenHash(extra.tokenHash),
+      ).resolves.toBeNull();
+    });
+
+    it('lets only one of two concurrent rotations insert the next session', async () => {
+      const current = createSession();
+      await repository.save(current);
+      const saved = await getSession(current.tokenHash);
+      const nextA = createSession();
+      const nextB = createSession();
+
+      const [rotatedA, rotatedB] = await Promise.all([
+        repository.rotate(saved.id, nextA),
+        repository.rotate(saved.id, nextB),
+      ]);
+
+      expect([rotatedA, rotatedB].filter(Boolean)).toHaveLength(1);
+      const storedA = await repository.findByTokenHash(nextA.tokenHash);
+      const storedB = await repository.findByTokenHash(nextB.tokenHash);
+      const winner = rotatedA ? storedA : storedB;
+      const loser = rotatedA ? storedB : storedA;
+
+      expect(winner).toMatchObject({
+        userId: USER_ID,
+        familyId: saved.familyId,
+        revokedAt: null,
+      });
+      expect(loser).toBeNull();
+      expect(await getSession(current.tokenHash)).toMatchObject({
+        id: saved.id,
+        revokedAt: expect.any(Date),
+      });
     });
   });
 
-  it('deletes rows that expired before the cutoff, including revoked ones', async () => {
-    const cutoff = new Date('2026-11-09T00:00:00.000Z');
-    const expired = createSession(new Date('2026-11-01T00:00:00.000Z'));
-    const exact = createSession(cutoff);
-    const current = createSession(new Date('2026-11-02T00:00:00.000Z'));
-    const successor = createSession(new Date('2026-11-16T00:00:00.000Z'));
-    await repository.save(expired);
-    await repository.save(exact);
-    await repository.save(current);
-    await repository.rotate((await getSession(current.tokenHash)).id, successor);
+  describe('findFamilyHead', () => {
+    it('returns the login when nothing in the family is revoked', async () => {
+      const session = createSession();
+      await repository.save(session);
+      const saved = await getSession(session.tokenHash);
 
-    await repository.deleteExpired(cutoff);
+      await expect(repository.findFamilyHead(saved.familyId)).resolves.toEqual({
+        active: saved,
+        previousId: null,
+      });
+    });
 
-    await expect(
-      repository.findByTokenHash(expired.tokenHash),
-    ).resolves.toBeNull();
-    await expect(
-      repository.findByTokenHash(current.tokenHash),
-    ).resolves.toBeNull();
-    expect(await getSession(exact.tokenHash)).toMatchObject({ expiresAt: cutoff });
-    expect(await getSession(successor.tokenHash)).toMatchObject({
-      expiresAt: successor.expiresAt,
+    it('points the head at the active session and the most recently revoked one', async () => {
+      const first = createSession();
+      const second = createSession();
+      const third = createSession();
+      await repository.save(first);
+      const saved = await getSession(first.tokenHash);
+      await repository.rotate(saved.id, second);
+      const middle = await getSession(second.tokenHash);
+      await repository.rotate(middle.id, third);
+      const newest = await getSession(third.tokenHash);
+
+      // rotate() stamps revokedAt with the current time, so insertion order
+      // would pick the middle row. Set the column directly to prove the head
+      // follows revokedAt instead.
+      await rows.update(saved.id, {
+        revokedAt: new Date('2026-11-03T00:00:00.000Z'),
+      });
+      await rows.update(middle.id, {
+        revokedAt: new Date('2026-11-02T00:00:00.000Z'),
+      });
+
+      const head = await repository.findFamilyHead(saved.familyId);
+
+      expect(head.active).toEqual(newest);
+      expect(head.previousId).toBe(saved.id);
+    });
+
+    it('returns an empty head when the family does not exist', async () => {
+      await expect(repository.findFamilyHead(MISSING_ID)).resolves.toEqual({
+        active: null,
+        previousId: null,
+      });
+    });
+  });
+
+  describe('revokeFamily', () => {
+    it('deletes every session in one family and leaves the others', async () => {
+      const kept = createSession();
+      const dropped = createSession();
+      const successor = createSession();
+      await repository.save(kept);
+      await repository.save(dropped);
+      const keptRow = await getSession(kept.tokenHash);
+      const droppedRow = await getSession(dropped.tokenHash);
+      await repository.rotate(droppedRow.id, successor);
+
+      await repository.revokeFamily(droppedRow.familyId);
+
+      await expect(
+        repository.findByTokenHash(dropped.tokenHash),
+      ).resolves.toBeNull();
+      await expect(
+        repository.findByTokenHash(successor.tokenHash),
+      ).resolves.toBeNull();
+      await expect(
+        repository.findFamilyHead(droppedRow.familyId),
+      ).resolves.toEqual({
+        active: null,
+        previousId: null,
+      });
+      expect(await getSession(kept.tokenHash)).toEqual(keptRow);
+    });
+  });
+
+  describe('deleteExpired', () => {
+    it('keeps a row whose expiry equals the cutoff', async () => {
+      const cutoff = new Date('2026-11-09T00:00:00.000Z');
+      const earlier = createSession({
+        expiresAt: new Date('2026-11-08T23:59:59.999Z'),
+      });
+      const boundary = createSession({ expiresAt: cutoff });
+      await repository.save(earlier);
+      await repository.save(boundary);
+
+      await repository.deleteExpired(cutoff);
+
+      await expect(
+        repository.findByTokenHash(earlier.tokenHash),
+      ).resolves.toBeNull();
+      expect(await getSession(boundary.tokenHash)).toMatchObject({
+        expiresAt: cutoff,
+      });
+    });
+
+    it('deletes expired rows whether or not they are revoked, and keeps later ones', async () => {
+      const cutoff = new Date('2026-11-09T00:00:00.000Z');
+      const before = new Date('2026-11-01T00:00:00.000Z');
+      const after = new Date('2026-11-16T00:00:00.000Z');
+      const expiredCurrent = createSession({ expiresAt: before });
+      const expiredNext = createSession({ expiresAt: before });
+      const liveCurrent = createSession({ expiresAt: after });
+      const liveNext = createSession({ expiresAt: after });
+      await repository.save(expiredCurrent);
+      await repository.save(liveCurrent);
+      await repository.rotate(
+        (await getSession(expiredCurrent.tokenHash)).id,
+        expiredNext,
+      );
+      await repository.rotate(
+        (await getSession(liveCurrent.tokenHash)).id,
+        liveNext,
+      );
+
+      await repository.deleteExpired(cutoff);
+
+      await expect(
+        repository.findByTokenHash(expiredCurrent.tokenHash),
+      ).resolves.toBeNull();
+      await expect(
+        repository.findByTokenHash(expiredNext.tokenHash),
+      ).resolves.toBeNull();
+      expect(await getSession(liveCurrent.tokenHash)).toMatchObject({
+        revokedAt: expect.any(Date),
+        expiresAt: after,
+      });
+      expect(await getSession(liveNext.tokenHash)).toMatchObject({
+        revokedAt: null,
+        expiresAt: after,
+      });
     });
   });
 });
