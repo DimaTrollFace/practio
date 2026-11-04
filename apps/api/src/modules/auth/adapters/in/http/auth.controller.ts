@@ -11,6 +11,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
+  ApiNoContentResponse,
   ApiOkResponse,
   ApiTags,
   ApiTooManyRequestsResponse,
@@ -20,6 +21,7 @@ import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import type { CookieOptions, Request, Response } from 'express';
 import { InvalidRefreshTokenError } from '../../../domain/errors/invalid-refresh-token.error';
 import { LoginUseCase } from '../../../application/use-cases/login.use-case';
+import { LogoutUseCase } from '../../../application/use-cases/logout.use-case';
 import { RotateRefreshTokenUseCase } from '../../../application/use-cases/rotate-refresh-token.use-case';
 import { AuthExceptionFilter } from './auth-exception.filter';
 import { LoginRequestDto } from './dto/login.request.dto';
@@ -35,6 +37,7 @@ export class AuthController {
   constructor(
     private readonly loginUseCase: LoginUseCase,
     private readonly rotateRefreshTokenUseCase: RotateRefreshTokenUseCase,
+    private readonly logoutUseCase: LogoutUseCase,
     private readonly config: ConfigService,
   ) {}
 
@@ -83,6 +86,22 @@ export class AuthController {
     return { accessToken: tokens.accessToken };
   }
 
+  @Post('logout')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @ApiNoContentResponse({
+    description: 'Refresh session revoked and the refresh token cookie cleared.',
+  })
+  async logout(
+    @Req() request: Request,
+    @Res({ passthrough: true }) response: Response,
+  ): Promise<void> {
+    const refreshToken = request.cookies[REFRESH_TOKEN_COOKIE];
+    await this.logoutUseCase.execute(
+      typeof refreshToken === 'string' && refreshToken ? refreshToken : undefined,
+    );
+    this.clearRefreshCookie(response);
+  }
+
   private setRefreshCookie(
     response: Response,
     refreshToken: string,
@@ -95,14 +114,24 @@ export class AuthController {
     );
   }
 
+  private clearRefreshCookie(response: Response): void {
+    response.clearCookie(REFRESH_TOKEN_COOKIE, this.refreshCookieBaseOptions());
+  }
+
   private refreshCookieOptions(expiresAt: Date): CookieOptions {
+    return {
+      ...this.refreshCookieBaseOptions(),
+      maxAge: Math.max(0, expiresAt.getTime() - Date.now()),
+    };
+  }
+
+  private refreshCookieBaseOptions(): CookieOptions {
     return {
       httpOnly: true,
       secure: this.config.get('NODE_ENV') === 'production',
       sameSite: 'lax',
-      // Browser sends the cookie only to POST /api/auth/refresh.
-      path: '/api/auth/refresh',
-      maxAge: Math.max(0, expiresAt.getTime() - Date.now()),
+      // Browser sends the cookie to /api/auth, including refresh and logout.
+      path: '/api/auth',
     };
   }
 }

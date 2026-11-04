@@ -26,6 +26,7 @@ import { TOKEN_DIGEST, TokenDigest } from './application/ports/out/token-digest'
 import { TOKEN_ISSUER, TokenIssuer } from './application/ports/out/token-issuer';
 import { USER_LOOKUP, UserLookup } from './application/ports/out/user-lookup';
 import { LoginUseCase } from './application/use-cases/login.use-case';
+import { LogoutUseCase } from './application/use-cases/logout.use-case';
 import { PurgeExpiredRefreshSessionsUseCase } from './application/use-cases/purge-expired-refresh-sessions.use-case';
 import { RotateRefreshTokenUseCase } from './application/use-cases/rotate-refresh-token.use-case';
 
@@ -65,6 +66,15 @@ import { RotateRefreshTokenUseCase } from './application/use-cases/rotate-refres
         TOKEN_DIGEST,
         REFRESH_SESSION_REPOSITORY,
       ],
+    },
+    {
+      provide: LogoutUseCase,
+      useFactory: (
+        refreshTokens: RefreshTokenReader,
+        digest: TokenDigest,
+        sessions: RefreshSessionRepository,
+      ) => new LogoutUseCase(refreshTokens, digest, sessions),
+      inject: [REFRESH_TOKEN_READER, TOKEN_DIGEST, REFRESH_SESSION_REPOSITORY],
     },
     {
       provide: RotateRefreshTokenUseCase,
