@@ -4,6 +4,7 @@
   "license": "MIT",
   "scripts": {
     "start:dev": "npx nx run @practio/web:serve",
+    "test": "npx nx run-many -t test --exclude=@practio/api-e2e",
     "db:up": "docker compose up -d --wait postgres",
     "db:down": "docker compose down",
     "db:logs": "docker compose logs -f postgres"
