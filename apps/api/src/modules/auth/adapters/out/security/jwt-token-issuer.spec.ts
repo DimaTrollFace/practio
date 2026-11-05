@@ -257,4 +257,70 @@ describe('JwtTokenIssuer', () => {
 
     await expect(createIssuer().read(refreshToken)).resolves.toBeNull();
   });
+
+  it('reads the user id and email from a valid access token', async () => {
+    const user = createUser();
+    const { accessToken } = await createIssuer().issue(user);
+
+    await expect(createIssuer().readAccess(accessToken)).resolves.toEqual({
+      userId: user.id,
+      email: user.email,
+    });
+  });
+
+  it('returns null when reading a refresh token as an access token', async () => {
+    const { refreshToken } = await createIssuer().issue(createUser());
+
+    await expect(createIssuer().readAccess(refreshToken)).resolves.toBeNull();
+  });
+
+  it('returns null when an access token was signed with the refresh secret', async () => {
+    const user = createUser();
+    const token = await jwt.signAsync(
+      { sub: user.id, email: user.email, type: 'access' },
+      { secret: REFRESH_SECRET, expiresIn: 60 },
+    );
+
+    await expect(createIssuer().readAccess(token)).resolves.toBeNull();
+  });
+
+  it('returns null when a token signed with the access secret is not an access token', async () => {
+    const user = createUser();
+    const token = await jwt.signAsync(
+      { sub: user.id, email: user.email, type: 'refresh' },
+      { secret: ACCESS_SECRET, expiresIn: 60 },
+    );
+
+    await expect(createIssuer().readAccess(token)).resolves.toBeNull();
+  });
+
+  it('returns null when the access token has no subject', async () => {
+    const token = await jwt.signAsync(
+      { email: 'ada@example.com', type: 'access' },
+      { secret: ACCESS_SECRET, expiresIn: 60 },
+    );
+
+    await expect(createIssuer().readAccess(token)).resolves.toBeNull();
+  });
+
+  it('returns null when the access token has no email', async () => {
+    const token = await jwt.signAsync(
+      { sub: 'user-1', type: 'access' },
+      { secret: ACCESS_SECRET, expiresIn: 60 },
+    );
+
+    await expect(createIssuer().readAccess(token)).resolves.toBeNull();
+  });
+
+  it('returns null for a malformed access token', async () => {
+    await expect(createIssuer().readAccess('not-a-jwt')).resolves.toBeNull();
+  });
+
+  it('returns null for an expired access token', async () => {
+    freezeTime();
+    const { accessToken } = await createIssuer().issue(createUser());
+    vi.setSystemTime(new Date(NOW.getTime() + FIVE_MINUTES_IN_SECONDS * 1000));
+
+    await expect(createIssuer().readAccess(accessToken)).resolves.toBeNull();
+  });
 });

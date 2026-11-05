@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { UsersModule } from '../users/users.module';
+import { AccessTokenGuard } from './adapters/in/http/access-token.guard';
 import { AuthController } from './adapters/in/http/auth.controller';
 import { PurgeExpiredRefreshSessionsScheduler } from './adapters/in/schedule/purge-expired-refresh-sessions.scheduler';
 import { RefreshSessionOrmEntity } from './adapters/out/persistence/refresh-session.orm-entity';
@@ -10,6 +11,7 @@ import { BcryptPasswordHasher } from './adapters/out/security/bcrypt-password-ha
 import { JwtTokenIssuer } from './adapters/out/security/jwt-token-issuer';
 import { Sha256TokenDigest } from './adapters/out/security/sha256-token-digest';
 import { UsersModuleUserLookup } from './adapters/out/users/users-module-user-lookup';
+import { ACCESS_TOKEN_READER } from './application/ports/out/access-token-reader';
 import {
   PASSWORD_HASHER,
   PasswordHasher,
@@ -41,10 +43,12 @@ import { RotateRefreshTokenUseCase } from './application/use-cases/rotate-refres
     PurgeExpiredRefreshSessionsScheduler,
     JwtTokenIssuer,
     Sha256TokenDigest,
+    AccessTokenGuard,
     { provide: USER_LOOKUP, useClass: UsersModuleUserLookup },
     { provide: PASSWORD_HASHER, useClass: BcryptPasswordHasher },
     { provide: TOKEN_ISSUER, useExisting: JwtTokenIssuer },
     { provide: REFRESH_TOKEN_READER, useExisting: JwtTokenIssuer },
+    { provide: ACCESS_TOKEN_READER, useExisting: JwtTokenIssuer },
     { provide: TOKEN_DIGEST, useExisting: Sha256TokenDigest },
     {
       provide: REFRESH_SESSION_REPOSITORY,
@@ -107,5 +111,10 @@ import { RotateRefreshTokenUseCase } from './application/use-cases/rotate-refres
       inject: [REFRESH_SESSION_REPOSITORY],
     },
   ],
+  exports: [AccessTokenGuard],
 })
 export class AuthModule {}
+
+export { AccessTokenGuard };
+export { CurrentUser } from './adapters/in/http/current-user.decorator';
+export type { AccessTokenClaims } from './application/ports/out/access-token-reader';

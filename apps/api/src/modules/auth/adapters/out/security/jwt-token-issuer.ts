@@ -3,6 +3,10 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import {
+  AccessTokenClaims,
+  AccessTokenReader,
+} from '../../../application/ports/out/access-token-reader';
+import {
   RefreshTokenClaims,
   RefreshTokenReader,
 } from '../../../application/ports/out/refresh-token-reader';
@@ -25,7 +29,7 @@ interface RefreshTokenPayload {
 }
 
 @Injectable()
-export class JwtTokenIssuer implements TokenIssuer, RefreshTokenReader {
+export class JwtTokenIssuer implements TokenIssuer, RefreshTokenReader, AccessTokenReader {
   private readonly accessSecret: string;
   private readonly refreshSecret: string;
 
@@ -101,6 +105,22 @@ export class JwtTokenIssuer implements TokenIssuer, RefreshTokenReader {
       }
 
       return { userId: payload.sub, expiresAt: new Date(payload.exp * 1000) };
+    } catch {
+      // Expired or malformed tokens are indistinguishable from a missing one.
+      return null;
+    }
+  }
+
+  async readAccess(token: string): Promise<AccessTokenClaims | null> {
+    try {
+      const payload = await this.jwt.verifyAsync<AccessTokenPayload>(token, {
+        secret: this.accessSecret,
+      });
+      if (payload.type !== 'access' || !payload.sub || !payload.email) {
+        return null;
+      }
+
+      return { userId: payload.sub, email: payload.email };
     } catch {
       // Expired or malformed tokens are indistinguishable from a missing one.
       return null;
