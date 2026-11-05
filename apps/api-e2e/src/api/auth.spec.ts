@@ -1,0 +1,219 @@
+import { randomUUID } from 'node:crypto';
+import {
+  type AuthHttpResponse,
+  currentUser,
+  login,
+  logout,
+  refresh,
+} from '../support/auth-http';
+import { deleteSeededUser, seedUser } from '../support/seed-user';
+
+describe('auth session', () => {
+  it('logs in, reads the current user, refreshes, and logs out', async () => {
+    const user = await seedUser();
+
+    try {
+      const loggedIn = await login(user.email, user.password);
+
+      expect(loggedIn.status).toBe(200);
+      const accessToken = expectAccessToken(loggedIn.body);
+      expect(loggedIn.refreshToken).toEqual(expect.any(String));
+      expectRefreshCookie(loggedIn.refreshCookieHeader);
+
+      const me = await currentUser({ accessToken });
+
+      expect(me.status).toBe(200);
+      expect(me.body).toEqual({ id: user.id, email: user.email });
+
+      const rotated = await refresh(loggedIn.refreshToken);
+
+      expect(rotated.status).toBe(200);
+      const refreshedAccessToken = expectAccessToken(rotated.body);
+      // The access token has no unique id, so a refresh in the same second can
+      // repeat it. The new refresh cookie is the rotation this test locks in.
+      expect(rotated.refreshToken).toEqual(expect.any(String));
+      expect(rotated.refreshToken).not.toBe(loggedIn.refreshToken);
+      expectRefreshCookie(rotated.refreshCookieHeader);
+
+      const meAfterRefresh = await currentUser({
+        accessToken: refreshedAccessToken,
+      });
+
+      expect(meAfterRefresh.status).toBe(200);
+      expect(meAfterRefresh.body).toEqual({ id: user.id, email: user.email });
+
+      const ended = await logout(rotated.refreshToken);
+
+      expect(ended.status).toBe(204);
+      expect(ended.refreshCookieHeader).toEqual(expect.any(String));
+      expect(ended.refreshToken).toBeUndefined();
+
+      const reused = await refresh(rotated.refreshToken);
+
+      expect(reused.status).toBe(401);
+      expect(reused.body).toEqual({
+        statusCode: 401,
+        message: 'Invalid refresh token',
+      });
+
+      const meAfterLogout = await currentUser({
+        accessToken: refreshedAccessToken,
+      });
+
+      expect(meAfterLogout.status).toBe(200);
+      expect(meAfterLogout.body).toEqual({ id: user.id, email: user.email });
+    } finally {
+      await deleteSeededUser(user.id);
+    }
+  });
+});
+
+// Login allows 5 attempts per email and 20 per IP every 15 minutes.
+// This file uses 12 login calls. A 400 still counts: the guard runs first.
+describe('rejected auth requests', () => {
+  it('rejects a wrong password without setting a cookie', async () => {
+    const user = await seedUser();
+
+    try {
+      const response = await login(user.email, 'wrong-password');
+
+      expectInvalidCredentials(response);
+    } finally {
+      await deleteSeededUser(user.id);
+    }
+  });
+
+  it('rejects an unknown email the same way', async () => {
+    const response = await login(
+      `missing-${randomUUID()}@example.com`,
+      'secret',
+    );
+
+    expectInvalidCredentials(response);
+  });
+
+  it('rejects a login body whose email is not an address', async () => {
+    const response = await login('not-an-email', 'secret');
+
+    expect(response.status).toBe(400);
+    expect(response.body).toEqual({
+      message: ['email must be an email'],
+      error: 'Bad Request',
+      statusCode: 400,
+    });
+    expect(response.refreshCookieHeader).toBeUndefined();
+  });
+
+  it('logs in when the email has different case and surrounding spaces', async () => {
+    const user = await seedUser();
+
+    try {
+      const loggedIn = await login(
+        ` ${user.email.toUpperCase()} `,
+        user.password,
+      );
+
+      expect(loggedIn.status).toBe(200);
+      const accessToken = expectAccessToken(loggedIn.body);
+      const me = await currentUser({ accessToken });
+
+      expect(me.status).toBe(200);
+      expect(me.body).toEqual({ id: user.id, email: user.email });
+    } finally {
+      await deleteSeededUser(user.id);
+    }
+  });
+
+  it.each([
+    ['no header', {}],
+    ['a non-Bearer scheme', { authorization: 'Token abc' }],
+    ['a garbage bearer token', { authorization: 'Bearer not-a-jwt' }],
+  ])('rejects GET /me with %s', async (_label, options) => {
+    const response = await currentUser(options);
+
+    expectUnauthorized(response);
+  });
+
+  it('rejects GET /me when only the refresh cookie is sent', async () => {
+    const user = await seedUser();
+
+    try {
+      const loggedIn = await login(user.email, user.password);
+
+      expect(loggedIn.status).toBe(200);
+      const response = await currentUser({
+        refreshToken: loggedIn.refreshToken,
+      });
+
+      expectUnauthorized(response);
+    } finally {
+      await deleteSeededUser(user.id);
+    }
+  });
+
+  it('rejects refresh when the refresh cookie is missing', async () => {
+    const response = await refresh();
+
+    expect(response.status).toBe(401);
+    expect(response.body).toEqual({
+      statusCode: 401,
+      message: 'Invalid refresh token',
+    });
+  });
+
+  it('logs out when the refresh cookie is missing', async () => {
+    const response = await logout();
+
+    expect(response.status).toBe(204);
+  });
+
+  it('rejects the sixth login for one email', async () => {
+    const email = `limited-${randomUUID()}@example.com`;
+
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const response = await login(email, 'wrong-password');
+
+      expect(response.status).toBe(401);
+    }
+
+    const blocked = await login(email, 'wrong-password');
+
+    expect(blocked.status).toBe(429);
+    expect(blocked.body).toEqual({
+      statusCode: 429,
+      message: 'Too Many Requests',
+    });
+  });
+});
+
+function expectAccessToken(body: unknown): string {
+  expect(body).toEqual({ accessToken: expect.any(String) });
+
+  const { accessToken } = body as { accessToken: string };
+  expect(accessToken.split('.')).toHaveLength(3);
+  return accessToken;
+}
+
+function expectInvalidCredentials(response: AuthHttpResponse): void {
+  expect(response.status).toBe(401);
+  expect(response.body).toEqual({
+    statusCode: 401,
+    message: 'Invalid credentials',
+  });
+  expect(response.refreshCookieHeader).toBeUndefined();
+}
+
+function expectUnauthorized(response: AuthHttpResponse): void {
+  expect(response.status).toBe(401);
+  expect(response.body).toEqual({
+    message: 'Unauthorized',
+    statusCode: 401,
+  });
+}
+
+function expectRefreshCookie(header: string | undefined): void {
+  expect(header).toEqual(expect.any(String));
+  expect(header).toContain('HttpOnly');
+  expect(header).toContain('Path=/api/auth');
+  expect(header).toContain('SameSite=Lax');
+}
