@@ -26,6 +26,7 @@ async function bootstrap() {
     .setTitle('Practio API')
     .setDescription('HTTP API for Practio')
     .setVersion('1.0')
+    .addBearerAuth()
     .build();
   SwaggerModule.setup(
     'docs',

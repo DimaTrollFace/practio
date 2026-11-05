@@ -27,6 +27,7 @@ import {
 import { TOKEN_DIGEST, TokenDigest } from './application/ports/out/token-digest';
 import { TOKEN_ISSUER, TokenIssuer } from './application/ports/out/token-issuer';
 import { USER_LOOKUP, UserLookup } from './application/ports/out/user-lookup';
+import { GetCurrentUserUseCase } from './application/use-cases/get-current-user.use-case';
 import { LoginUseCase } from './application/use-cases/login.use-case';
 import { LogoutUseCase } from './application/use-cases/logout.use-case';
 import { PurgeExpiredRefreshSessionsUseCase } from './application/use-cases/purge-expired-refresh-sessions.use-case';
@@ -53,6 +54,11 @@ import { RotateRefreshTokenUseCase } from './application/use-cases/rotate-refres
     {
       provide: REFRESH_SESSION_REPOSITORY,
       useClass: TypeOrmRefreshSessionRepository,
+    },
+    {
+      provide: GetCurrentUserUseCase,
+      useFactory: (users: UserLookup) => new GetCurrentUserUseCase(users),
+      inject: [USER_LOOKUP],
     },
     {
       provide: LoginUseCase,

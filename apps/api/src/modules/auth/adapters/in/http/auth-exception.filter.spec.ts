@@ -2,6 +2,7 @@ import { ArgumentsHost, HttpStatus } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
 import { InvalidCredentialsError } from '../../../domain/errors/invalid-credentials.error';
 import { InvalidRefreshTokenError } from '../../../domain/errors/invalid-refresh-token.error';
+import { UserNotFoundError } from '../../../domain/errors/user-not-found.error';
 import { AuthExceptionFilter } from './auth-exception.filter';
 
 function createHttpHost() {
@@ -47,6 +48,19 @@ describe('AuthExceptionFilter', () => {
     expect(sent.body).toEqual({
       statusCode: HttpStatus.UNAUTHORIZED,
       message: 'Invalid refresh token',
+    });
+  });
+
+  it('maps a missing account to 401 with the user-not-found message', () => {
+    const filter = new AuthExceptionFilter();
+    const { host, sent } = createHttpHost();
+
+    filter.catch(new UserNotFoundError(), host);
+
+    expect(sent.statusCode).toBe(HttpStatus.UNAUTHORIZED);
+    expect(sent.body).toEqual({
+      statusCode: HttpStatus.UNAUTHORIZED,
+      message: 'User not found',
     });
   });
 });

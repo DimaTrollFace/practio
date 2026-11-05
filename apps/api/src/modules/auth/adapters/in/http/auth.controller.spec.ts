@@ -6,15 +6,22 @@ import { Test, type TestingModule } from '@nestjs/testing';
 import { ThrottlerGuard } from '@nestjs/throttler';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Request, Response } from 'express';
-import { InvalidCredentialsError } from '../../../domain/errors/invalid-credentials.error';
-import { InvalidRefreshTokenError } from '../../../domain/errors/invalid-refresh-token.error';
-import { AuthTokens } from '../../../domain/value-objects/auth-tokens';
+import { AccessTokenClaims } from '../../../application/ports/out/access-token-reader';
+import {
+  CurrentUser,
+  GetCurrentUserUseCase,
+} from '../../../application/use-cases/get-current-user.use-case';
 import {
   LoginCommand,
   LoginUseCase,
 } from '../../../application/use-cases/login.use-case';
 import { LogoutUseCase } from '../../../application/use-cases/logout.use-case';
 import { RotateRefreshTokenUseCase } from '../../../application/use-cases/rotate-refresh-token.use-case';
+import { InvalidCredentialsError } from '../../../domain/errors/invalid-credentials.error';
+import { InvalidRefreshTokenError } from '../../../domain/errors/invalid-refresh-token.error';
+import { UserNotFoundError } from '../../../domain/errors/user-not-found.error';
+import { AuthTokens } from '../../../domain/value-objects/auth-tokens';
+import { AccessTokenGuard } from './access-token.guard';
 import { AuthController } from './auth.controller';
 
 const NOW_MS = Date.parse('2026-11-02T12:00:00.000Z');
@@ -88,9 +95,14 @@ async function createController(nodeEnv: string) {
   const login = vi.fn<(command: LoginCommand) => Promise<AuthTokens>>();
   const rotate = vi.fn<(refreshToken: string) => Promise<AuthTokens>>();
   const logout = vi.fn<(refreshToken: string | undefined) => Promise<void>>();
+  const getCurrentUser = vi.fn<(userId: string) => Promise<CurrentUser>>();
   login.mockResolvedValue(issued);
   rotate.mockResolvedValue(rotated);
   logout.mockResolvedValue(undefined);
+  getCurrentUser.mockResolvedValue({
+    id: 'user-1',
+    email: 'ada@example.com',
+  });
 
   testingModule = await Test.createTestingModule({
     controllers: [AuthController],
@@ -98,6 +110,7 @@ async function createController(nodeEnv: string) {
       { provide: LoginUseCase, useValue: { execute: login } },
       { provide: RotateRefreshTokenUseCase, useValue: { execute: rotate } },
       { provide: LogoutUseCase, useValue: { execute: logout } },
+      { provide: GetCurrentUserUseCase, useValue: { execute: getCurrentUser } },
       {
         provide: ConfigService,
         useValue: {
@@ -108,6 +121,8 @@ async function createController(nodeEnv: string) {
   })
     .overrideGuard(ThrottlerGuard)
     .useValue({ canActivate: () => true })
+    .overrideGuard(AccessTokenGuard)
+    .useValue({ canActivate: () => true })
     .compile();
 
   return {
@@ -115,8 +130,19 @@ async function createController(nodeEnv: string) {
     login,
     rotate,
     logout,
+    getCurrentUser,
     issued,
     rotated,
+  };
+}
+
+function accessTokenClaims(
+  overrides: Partial<AccessTokenClaims> = {},
+): AccessTokenClaims {
+  return {
+    userId: 'user-1',
+    email: 'stale@example.com',
+    ...overrides,
   };
 }
 
@@ -130,6 +156,37 @@ describe('AuthController', () => {
     vi.useRealTimers();
     await testingModule?.close();
     testingModule = undefined;
+  });
+
+  it('returns the account stored for the access-token id', async () => {
+    const { controller, login, rotate, logout, getCurrentUser } =
+      await createController('test');
+    const currentUser = { id: 'user-1', email: 'ada@example.com' };
+    getCurrentUser.mockResolvedValue(currentUser);
+
+    await expect(controller.me(accessTokenClaims())).resolves.toEqual(
+      currentUser,
+    );
+
+    expect(getCurrentUser).toHaveBeenCalledWith('user-1');
+    expect(login).not.toHaveBeenCalled();
+    expect(rotate).not.toHaveBeenCalled();
+    expect(logout).not.toHaveBeenCalled();
+  });
+
+  it('propagates a missing account from the current-user lookup', async () => {
+    const { controller, login, rotate, logout, getCurrentUser } =
+      await createController('test');
+    getCurrentUser.mockRejectedValue(new UserNotFoundError());
+
+    await expect(controller.me(accessTokenClaims())).rejects.toBeInstanceOf(
+      UserNotFoundError,
+    );
+
+    expect(getCurrentUser).toHaveBeenCalledWith('user-1');
+    expect(login).not.toHaveBeenCalled();
+    expect(rotate).not.toHaveBeenCalled();
+    expect(logout).not.toHaveBeenCalled();
   });
 
   it('returns the access token and sets the refresh token as a cookie', async () => {

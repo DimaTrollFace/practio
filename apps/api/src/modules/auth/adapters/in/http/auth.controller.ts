@@ -1,6 +1,7 @@
 import {
   Body,
   Controller,
+  Get,
   HttpCode,
   HttpStatus,
   Post,
@@ -11,6 +12,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
+  ApiBearerAuth,
   ApiNoContentResponse,
   ApiOkResponse,
   ApiTags,
@@ -19,11 +21,16 @@ import {
 } from '@nestjs/swagger';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import type { CookieOptions, Request, Response } from 'express';
-import { InvalidRefreshTokenError } from '../../../domain/errors/invalid-refresh-token.error';
+import { AccessTokenClaims } from '../../../application/ports/out/access-token-reader';
+import { GetCurrentUserUseCase } from '../../../application/use-cases/get-current-user.use-case';
 import { LoginUseCase } from '../../../application/use-cases/login.use-case';
 import { LogoutUseCase } from '../../../application/use-cases/logout.use-case';
 import { RotateRefreshTokenUseCase } from '../../../application/use-cases/rotate-refresh-token.use-case';
+import { InvalidRefreshTokenError } from '../../../domain/errors/invalid-refresh-token.error';
+import { AccessTokenGuard } from './access-token.guard';
 import { AuthExceptionFilter } from './auth-exception.filter';
+import { CurrentUser } from './current-user.decorator';
+import { CurrentUserResponseDto } from './dto/current-user.response.dto';
 import { LoginRequestDto } from './dto/login.request.dto';
 import { LoginResponseDto } from './dto/login.response.dto';
 import { loginTracker } from './login-throttler';
@@ -38,8 +45,26 @@ export class AuthController {
     private readonly loginUseCase: LoginUseCase,
     private readonly rotateRefreshTokenUseCase: RotateRefreshTokenUseCase,
     private readonly logoutUseCase: LogoutUseCase,
+    private readonly getCurrentUserUseCase: GetCurrentUserUseCase,
     private readonly config: ConfigService,
   ) {}
+
+  @Get('me')
+  @UseGuards(AccessTokenGuard)
+  @ApiBearerAuth()
+  @ApiOkResponse({
+    type: CurrentUserResponseDto,
+    description: 'The account stored for the access token.',
+  })
+  @ApiUnauthorizedResponse({
+    description:
+      'Missing or invalid access token, or the account no longer exists.',
+  })
+  me(
+    @CurrentUser() claims: AccessTokenClaims,
+  ): Promise<CurrentUserResponseDto> {
+    return this.getCurrentUserUseCase.execute(claims.userId);
+  }
 
   @Post('login')
   @HttpCode(HttpStatus.OK)
