@@ -21,7 +21,7 @@ import {
 } from '@nestjs/swagger';
 import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import type { CookieOptions, Request, Response } from 'express';
-import { AccessTokenClaims } from '../../../application/ports/out/access-token-reader';
+import type { AccessTokenClaims } from '../../../application/ports/out/access-token-reader';
 import { GetCurrentUserUseCase } from '../../../application/use-cases/get-current-user.use-case';
 import { LoginUseCase } from '../../../application/use-cases/login.use-case';
 import { LogoutUseCase } from '../../../application/use-cases/logout.use-case';
