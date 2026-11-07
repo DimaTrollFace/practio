@@ -1,8 +1,6 @@
-import axios, { type AxiosResponse } from 'axios';
-
 const REFRESH_COOKIE = 'refreshToken';
 
-// What one auth call returned. The refresh token stays here because axios does
+// What one auth call returned. The refresh token stays here because fetch does
 // not store cookies, and the tests send it back themselves.
 export interface AuthHttpResponse {
   status: number;
@@ -15,12 +13,7 @@ export async function login(
   email: string,
   password: string,
 ): Promise<AuthHttpResponse> {
-  const response = await axios.post(
-    '/api/auth/login',
-    { email, password },
-    { validateStatus: () => true },
-  );
-  return toResponse(response);
+  return post('/api/auth/login', { email, password });
 }
 
 // authorization replaces the Bearer header, so a test can send a bad scheme.
@@ -41,14 +34,13 @@ export async function currentUser(
     headers.Cookie = `${REFRESH_COOKIE}=${options.refreshToken}`;
   }
 
-  const response = await axios.get('/api/auth/me', {
-    headers,
-    validateStatus: () => true,
-  });
+  const response = await fetch(apiUrl('/api/auth/me'), { headers });
   return toResponse(response);
 }
 
-export async function refresh(refreshToken?: string): Promise<AuthHttpResponse> {
+export async function refresh(
+  refreshToken?: string,
+): Promise<AuthHttpResponse> {
   return post('/api/auth/refresh', undefined, refreshToken);
 }
 
@@ -56,42 +48,52 @@ export async function logout(refreshToken?: string): Promise<AuthHttpResponse> {
   return post('/api/auth/logout', undefined, refreshToken);
 }
 
+function apiUrl(path: string): string {
+  const host = process.env.HOST ?? 'localhost';
+  const port = process.env.PORT ?? '3000';
+  return `http://${host}:${port}${path}`;
+}
+
 async function post(
-  url: string,
+  path: string,
   body: unknown,
   refreshToken?: string,
 ): Promise<AuthHttpResponse> {
-  const response = await axios.post(url, body, {
-    headers: refreshToken
-      ? { Cookie: `${REFRESH_COOKIE}=${refreshToken}` }
-      : undefined,
-    validateStatus: () => true,
+  const headers: Record<string, string> = {};
+  if (body !== undefined) {
+    headers['Content-Type'] = 'application/json';
+  }
+  if (refreshToken) {
+    headers.Cookie = `${REFRESH_COOKIE}=${refreshToken}`;
+  }
+
+  const response = await fetch(apiUrl(path), {
+    method: 'POST',
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
   });
   return toResponse(response);
 }
 
-function toResponse(response: AxiosResponse): AuthHttpResponse {
-  const refreshCookieHeader = setCookieLines(response).find((line) =>
-    line.startsWith(`${REFRESH_COOKIE}=`),
-  );
+async function toResponse(response: Response): Promise<AuthHttpResponse> {
+  const refreshCookieHeader = response.headers
+    .getSetCookie()
+    .find((line) => line.startsWith(`${REFRESH_COOKIE}=`));
 
   return {
     status: response.status,
-    body: response.data,
+    body: await readBody(response),
     refreshCookieHeader,
     refreshToken: readRefreshToken(refreshCookieHeader),
   };
 }
 
-function setCookieLines(response: AxiosResponse): string[] {
-  if (typeof response.headers.getSetCookie === 'function') {
-    return response.headers.getSetCookie();
-  }
+// Logout answers 204 with an empty body. Anything else is JSON.
+async function readBody(response: Response): Promise<unknown> {
+  const text = await response.text();
+  if (!text) return undefined;
 
-  const raw = response.headers['set-cookie'];
-  if (Array.isArray(raw)) return raw.map(String);
-  if (typeof raw === 'string') return [raw];
-  return [];
+  return JSON.parse(text) as unknown;
 }
 
 // An empty value is a cleared cookie. Logout sends one, and it is not a token.

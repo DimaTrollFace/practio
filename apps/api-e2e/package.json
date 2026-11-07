@@ -17,10 +17,7 @@
     ],
     "targets": {
       "e2e": {
-        "command": "jest --passWithNoTests",
-        "outputs": [
-          "{projectRoot}/test-output/jest/coverage"
-        ],
+        "command": "vitest run --config vitest.e2e.config.mts",
         "dependsOn": [
           "@practio/api:build",
           "@practio/api:serve"
