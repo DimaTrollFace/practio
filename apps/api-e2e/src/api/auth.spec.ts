@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { Cookie } from 'tough-cookie';
 import {
   type AuthHttpResponse,
   currentUser,
@@ -45,7 +46,7 @@ describe('auth session', () => {
       const ended = await logout(rotated.refreshToken);
 
       expect(ended.status).toBe(204);
-      expect(ended.refreshCookieHeader).toEqual(expect.any(String));
+      expectClearedRefreshCookie(ended.refreshCookieHeader);
       expect(ended.refreshToken).toBeUndefined();
 
       const reused = await refresh(rotated.refreshToken);
@@ -211,9 +212,38 @@ function expectUnauthorized(response: AuthHttpResponse): void {
   });
 }
 
+// These attributes are what a browser enforces. secure stays off outside production.
+const REFRESH_COOKIE = {
+  key: 'refreshToken',
+  httpOnly: true,
+  secure: false,
+  path: '/api/auth',
+  sameSite: 'lax',
+};
+
 function expectRefreshCookie(header: string | undefined): void {
-  expect(header).toEqual(expect.any(String));
-  expect(header).toContain('HttpOnly');
-  expect(header).toContain('Path=/api/auth');
-  expect(header).toContain('SameSite=Lax');
+  const cookie = parseRefreshCookie(header);
+
+  expect(cookie).toMatchObject(REFRESH_COOKIE);
+  expect(cookie.value).toEqual(expect.any(String));
+  expect(cookie.value).not.toBe('');
+  expect(cookie.maxAge).toBeGreaterThan(0);
+}
+
+function expectClearedRefreshCookie(header: string | undefined): void {
+  const cookie = parseRefreshCookie(header);
+
+  expect(cookie).toMatchObject({ ...REFRESH_COOKIE, value: '' });
+  expect(cookie.maxAge).toBeNull();
+  expect(cookie.expires).toBeInstanceOf(Date);
+  if (!(cookie.expires instanceof Date)) return;
+
+  expect(cookie.expires.getTime()).toBeLessThan(Date.now());
+}
+
+function parseRefreshCookie(header: string | undefined): Cookie {
+  const cookie = header ? Cookie.parse(header) : undefined;
+  expect(cookie).toBeInstanceOf(Cookie);
+
+  return cookie as Cookie;
 }
