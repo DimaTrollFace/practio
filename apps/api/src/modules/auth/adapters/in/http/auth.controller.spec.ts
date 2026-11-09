@@ -66,11 +66,16 @@ function refreshCookieBase(secure: boolean) {
   };
 }
 
-function expectedRefreshCookie(secure: boolean, expiresAt: Date) {
-  const remainingMs = expiresAt.getTime() - NOW_MS;
+interface ExpectedRefreshCookieInput {
+  secure: boolean;
+  expiresAt: Date;
+}
+
+function expectedRefreshCookie(input: ExpectedRefreshCookieInput) {
+  const remainingMs = input.expiresAt.getTime() - NOW_MS;
 
   return {
-    ...refreshCookieBase(secure),
+    ...refreshCookieBase(input.secure),
     maxAge: remainingMs > 0 ? remainingMs : 0,
   };
 }
@@ -207,7 +212,10 @@ describe('AuthController', () => {
     expect(response.cookie).toHaveBeenCalledWith(
       'refreshToken',
       issued.refreshToken,
-      expectedRefreshCookie(false, issued.refreshTokenExpiresAt),
+      expectedRefreshCookie({
+        secure: false,
+        expiresAt: issued.refreshTokenExpiresAt,
+      }),
     );
   });
 
@@ -220,7 +228,10 @@ describe('AuthController', () => {
     expect(response.cookie).toHaveBeenCalledWith(
       'refreshToken',
       issued.refreshToken,
-      expectedRefreshCookie(true, issued.refreshTokenExpiresAt),
+      expectedRefreshCookie({
+        secure: true,
+        expiresAt: issued.refreshTokenExpiresAt,
+      }),
     );
   });
 
@@ -255,7 +266,10 @@ describe('AuthController', () => {
     expect(response.cookie).toHaveBeenCalledWith(
       'refreshToken',
       issued.refreshToken,
-      expectedRefreshCookie(false, issued.refreshTokenExpiresAt),
+      expectedRefreshCookie({
+        secure: false,
+        expiresAt: issued.refreshTokenExpiresAt,
+      }),
     );
   });
 
@@ -302,7 +316,10 @@ describe('AuthController', () => {
     expect(response.cookie).toHaveBeenCalledWith(
       'refreshToken',
       rotated.refreshToken,
-      expectedRefreshCookie(false, rotated.refreshTokenExpiresAt),
+      expectedRefreshCookie({
+        secure: false,
+        expiresAt: rotated.refreshTokenExpiresAt,
+      }),
     );
   });
 

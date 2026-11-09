@@ -33,7 +33,7 @@ export class LoginUseCase {
 
     if (!isPasswordValid || !user) throw new InvalidCredentialsError();
 
-    const tokens = await this.tokenIssuer.issue(user);
+    const tokens = await this.tokenIssuer.issue({ user });
 
     await this.refreshSessions.save({
       userId: user.id,

@@ -8,7 +8,7 @@ import {
   RefreshSessionRepository,
 } from '../ports/out/refresh-session.repository';
 import { TokenDigest } from '../ports/out/token-digest';
-import { TokenIssuer } from '../ports/out/token-issuer';
+import { IssueTokensInput, TokenIssuer } from '../ports/out/token-issuer';
 import { UserLookup } from '../ports/out/user-lookup';
 import { LoginUseCase } from './login.use-case';
 
@@ -57,21 +57,26 @@ class FakeUserLookup implements UserLookup {
   }
 }
 
+interface FakePasswordHasherOptions {
+  accepted?: { password: string; hash: string };
+  forceMatch?: boolean;
+}
+
 class FakePasswordHasher implements PasswordHasher {
   readonly comparisons: Array<{ password: string; hash: string }> = [];
 
-  constructor(
-    private readonly accepted: { password: string; hash: string } | null = null,
-    private readonly forceMatch = false,
-  ) {}
+  constructor(private readonly options: FakePasswordHasherOptions = {}) {}
 
   async compare(password: string, hash: string): Promise<boolean> {
     this.comparisons.push({ password, hash });
 
-    if (this.forceMatch) return true;
-    if (!this.accepted) return false;
+    if (this.options.forceMatch) return true;
+    if (!this.options.accepted) return false;
 
-    return password === this.accepted.password && hash === this.accepted.hash;
+    return (
+      password === this.options.accepted.password &&
+      hash === this.options.accepted.hash
+    );
   }
 }
 
@@ -81,17 +86,17 @@ class FakeTokenIssuer implements TokenIssuer {
     refreshTokenExpiresAt: Date | undefined;
   }> = [];
 
-  async issue(
-    user: AuthUser,
-    refreshTokenExpiresAt?: Date,
-  ): Promise<AuthTokens> {
-    this.issued.push({ user, refreshTokenExpiresAt });
+  async issue(input: IssueTokensInput): Promise<AuthTokens> {
+    this.issued.push({
+      user: input.user,
+      refreshTokenExpiresAt: input.refreshTokenExpiresAt,
+    });
 
-    if (refreshTokenExpiresAt) {
-      return buildAuthTokens(user, { refreshTokenExpiresAt });
-    }
+    if (!input.refreshTokenExpiresAt) return buildAuthTokens(input.user);
 
-    return buildAuthTokens(user);
+    return buildAuthTokens(input.user, {
+      refreshTokenExpiresAt: input.refreshTokenExpiresAt,
+    });
   }
 }
 
@@ -136,10 +141,10 @@ function createLogin(options: {
   forcePasswordMatch?: boolean;
 }) {
   const users = new FakeUserLookup(options.users);
-  const passwords = new FakePasswordHasher(
-    options.accepted ?? null,
-    options.forcePasswordMatch === true,
-  );
+  const passwords = new FakePasswordHasher({
+    accepted: options.accepted,
+    forceMatch: options.forcePasswordMatch,
+  });
   const issuer = new FakeTokenIssuer();
   const digest = new FakeTokenDigest();
   const sessions = new FakeRefreshSessionRepository();

@@ -33,9 +33,9 @@ function stubRefreshSessions(
         const cutoff = before.getTime();
 
         for (let index = sessions.length - 1; index >= 0; index -= 1) {
-          if (sessions[index].expiresAt.getTime() < cutoff) {
-            sessions.splice(index, 1);
-          }
+          if (sessions[index].expiresAt.getTime() >= cutoff) continue;
+
+          sessions.splice(index, 1);
         }
       },
     },

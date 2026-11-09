@@ -7,10 +7,11 @@ import {
   NewRefreshSession,
   RefreshFamilyHead,
   RefreshSessionRepository,
+  RotateRefreshSessionInput,
 } from '../ports/out/refresh-session.repository';
 import { RefreshTokenClaims, RefreshTokenReader } from '../ports/out/refresh-token-reader';
 import { TokenDigest } from '../ports/out/token-digest';
-import { TokenIssuer } from '../ports/out/token-issuer';
+import { IssueTokensInput, TokenIssuer } from '../ports/out/token-issuer';
 import { UserLookup } from '../ports/out/user-lookup';
 import { RotateRefreshTokenUseCase } from './rotate-refresh-token.use-case';
 
@@ -67,19 +68,27 @@ interface StoredRefreshSession {
   tokenHash: string;
 }
 
-function row(session: RefreshSession, token = PRESENTED_TOKEN): StoredRefreshSession {
-  return { session, tokenHash: digestToken(token) };
+interface RefreshSessionRowInput {
+  session: RefreshSession;
+  token?: string;
+}
+
+function row(input: RefreshSessionRowInput): StoredRefreshSession {
+  return {
+    session: input.session,
+    tokenHash: digestToken(input.token ?? PRESENTED_TOKEN),
+  };
 }
 
 function bystanderRow(): StoredRefreshSession {
-  return row(
-    buildSession({
+  return row({
+    session: buildSession({
       id: 'session-bystander',
       userId: 'user-2',
       familyId: 'family-2',
     }),
-    'bystander-token',
-  );
+    token: 'bystander-token',
+  });
 }
 
 interface LostRotation {
@@ -124,11 +133,11 @@ class FakeTokenIssuer implements TokenIssuer {
 
   constructor(private readonly tokens: AuthTokens) {}
 
-  async issue(user: AuthUser, refreshTokenExpiresAt?: Date): Promise<AuthTokens> {
+  async issue(input: IssueTokensInput): Promise<AuthTokens> {
     this.issued.push({
-      user: { ...user },
-      refreshTokenExpiresAt: refreshTokenExpiresAt
-        ? new Date(refreshTokenExpiresAt)
+      user: { ...input.user },
+      refreshTokenExpiresAt: input.refreshTokenExpiresAt
+        ? new Date(input.refreshTokenExpiresAt)
         : undefined,
     });
 
@@ -137,7 +146,10 @@ class FakeTokenIssuer implements TokenIssuer {
 }
 
 class FakeRefreshSessionRepository implements RefreshSessionRepository {
-  readonly attemptedRotations: Array<{ currentId: string; next: NewRefreshSession }> = [];
+  readonly attemptedRotations: Array<{
+    currentId: string;
+    successor: NewRefreshSession;
+  }> = [];
 
   private readonly byId = new Map<string, RefreshSession>();
   private readonly tokenHashById = new Map<string, string>();
@@ -148,7 +160,7 @@ class FakeRefreshSessionRepository implements RefreshSessionRepository {
 
   constructor(stored: StoredRefreshSession[]) {
     for (const entry of stored) {
-      this.insert(entry.session, entry.tokenHash);
+      this.insert(entry);
     }
   }
 
@@ -195,13 +207,14 @@ class FakeRefreshSessionRepository implements RefreshSessionRepository {
     };
   }
 
-  async rotate(currentId: string, next: NewRefreshSession): Promise<boolean> {
+  async rotate(input: RotateRefreshSessionInput): Promise<boolean> {
+    const { currentId, successor } = input;
     this.attemptedRotations.push({
       currentId,
-      next: {
-        userId: next.userId,
-        tokenHash: next.tokenHash,
-        expiresAt: new Date(next.expiresAt),
+      successor: {
+        userId: successor.userId,
+        tokenHash: successor.tokenHash,
+        expiresAt: new Date(successor.expiresAt),
       },
     });
 
@@ -218,16 +231,16 @@ class FakeRefreshSessionRepository implements RefreshSessionRepository {
     current.revokedAt = new Date();
     const id = `session-rotated-${this.generated}`;
     this.generated += 1;
-    this.insert(
-      buildSession({
+    this.insert({
+      session: buildSession({
         id,
-        userId: next.userId,
-        expiresAt: new Date(next.expiresAt),
+        userId: successor.userId,
+        expiresAt: new Date(successor.expiresAt),
         familyId: current.familyId,
         revokedAt: null,
       }),
-      next.tokenHash,
-    );
+      tokenHash: successor.tokenHash,
+    });
 
     return true;
   }
@@ -260,18 +273,18 @@ class FakeRefreshSessionRepository implements RefreshSessionRepository {
     if (script.userId) current.userId = script.userId;
     if (!script.successor) return;
 
-    this.insert(script.successor.session, script.successor.tokenHash);
+    this.insert(script.successor);
   }
 
-  private insert(session: RefreshSession, tokenHash: string): void {
-    if (this.byId.has(session.id)) {
-      throw new Error(`Session ${session.id} is already stored`);
+  private insert(stored: StoredRefreshSession): void {
+    if (this.byId.has(stored.session.id)) {
+      throw new Error(`Session ${stored.session.id} is already stored`);
     }
 
     this.insertOrder += 1;
-    this.byId.set(session.id, this.copy(session));
-    this.tokenHashById.set(session.id, tokenHash);
-    this.insertedAt.set(session.id, this.insertOrder);
+    this.byId.set(stored.session.id, this.copy(stored.session));
+    this.tokenHashById.set(stored.session.id, stored.tokenHash);
+    this.insertedAt.set(stored.session.id, this.insertOrder);
   }
 
   private remove(id: string): void {
@@ -337,7 +350,7 @@ function createUseCase(options: CreateOptions = {}) {
           userId: user?.id ?? USER_ID,
           expiresAt: new Date(CLAIMS_EXPIRES_AT),
         };
-  const stored = options.stored ?? [row(buildSession({ userId: user?.id ?? USER_ID }))];
+  const stored = options.stored ?? [row({ session: buildSession({ userId: user?.id ?? USER_ID }) })];
   const sessions = new FakeRefreshSessionRepository(stored);
   const issuer = new FakeTokenIssuer(tokens);
   const useCase = new RotateRefreshTokenUseCase(
@@ -351,13 +364,19 @@ function createUseCase(options: CreateOptions = {}) {
   return { useCase, sessions, issuer, tokens, user };
 }
 
-function rotationOf(session: RefreshSession, user: AuthUser, refreshToken: string) {
+interface RefreshRotationInput {
+  session: RefreshSession;
+  user: AuthUser;
+  refreshToken: string;
+}
+
+function rotationOf(input: RefreshRotationInput) {
   return {
-    currentId: session.id,
-    next: {
-      userId: user.id,
-      tokenHash: digestToken(refreshToken),
-      expiresAt: session.expiresAt,
+    currentId: input.session.id,
+    successor: {
+      userId: input.user.id,
+      tokenHash: digestToken(input.refreshToken),
+      expiresAt: input.session.expiresAt,
     },
   };
 }
@@ -373,7 +392,7 @@ describe('RotateRefreshTokenUseCase', () => {
   });
 
   it('rejects an unreadable refresh token without rotating or revoking sessions', async () => {
-    const stored = [row(buildSession()), bystanderRow()];
+    const stored = [row({ session: buildSession() }), bystanderRow()];
     const { useCase, sessions, issuer } = createUseCase({ claims: null, stored });
 
     await expect(useCase.execute(PRESENTED_TOKEN)).rejects.toBeInstanceOf(
@@ -401,7 +420,7 @@ describe('RotateRefreshTokenUseCase', () => {
   it('rejects a session that belongs to another user without revoking that family', async () => {
     const user = buildUser();
     const session = buildSession({ userId: 'other-user' });
-    const stored = [row(session), bystanderRow()];
+    const stored = [row({ session }), bystanderRow()];
     const { useCase, sessions, issuer } = createUseCase({ user, stored });
 
     await expect(useCase.execute(PRESENTED_TOKEN)).rejects.toBeInstanceOf(
@@ -415,7 +434,7 @@ describe('RotateRefreshTokenUseCase', () => {
 
   it('rejects a session with less than a second left without revoking, even when the account is gone', async () => {
     const session = buildSession({ expiresAt: at(999) });
-    const stored = [row(session), bystanderRow()];
+    const stored = [row({ session }), bystanderRow()];
     const { useCase, sessions, issuer } = createUseCase({ user: null, stored });
 
     await expect(useCase.execute(PRESENTED_TOKEN)).rejects.toBeInstanceOf(
@@ -429,7 +448,7 @@ describe('RotateRefreshTokenUseCase', () => {
 
   it('rejects an expired session without revoking, even when the account is gone', async () => {
     const session = buildSession({ expiresAt: at(0) });
-    const stored = [row(session), bystanderRow()];
+    const stored = [row({ session }), bystanderRow()];
     const { useCase, sessions, issuer } = createUseCase({ user: null, stored });
 
     await expect(useCase.execute(PRESENTED_TOKEN)).rejects.toBeInstanceOf(
@@ -448,14 +467,14 @@ describe('RotateRefreshTokenUseCase', () => {
     const { useCase, sessions, issuer } = createUseCase({
       user,
       tokens,
-      stored: [row(session)],
+      stored: [row({ session })],
     });
 
     await expect(useCase.execute(PRESENTED_TOKEN)).resolves.toEqual(tokens);
 
     expect(issuer.issued).toEqual([{ user, refreshTokenExpiresAt: session.expiresAt }]);
     expect(sessions.attemptedRotations).toEqual([
-      rotationOf(session, user, tokens.refreshToken),
+      rotationOf({ session, user, refreshToken: tokens.refreshToken }),
     ]);
     await expect(sessions.findFamilyHead(session.familyId)).resolves.toMatchObject({
       previousId: session.id,
@@ -473,7 +492,7 @@ describe('RotateRefreshTokenUseCase', () => {
     const bystander = bystanderRow();
     const { useCase, sessions, issuer } = createUseCase({
       user: null,
-      stored: [row(session), bystander],
+      stored: [row({ session }), bystander],
     });
 
     await expect(useCase.execute(PRESENTED_TOKEN)).rejects.toBeInstanceOf(
@@ -492,14 +511,14 @@ describe('RotateRefreshTokenUseCase', () => {
     const { useCase, sessions, issuer } = createUseCase({
       user,
       tokens,
-      stored: [row(session)],
+      stored: [row({ session })],
     });
 
     await expect(useCase.execute(PRESENTED_TOKEN)).resolves.toEqual(tokens);
 
     expect(issuer.issued).toEqual([{ user, refreshTokenExpiresAt: session.expiresAt }]);
     expect(sessions.attemptedRotations).toEqual([
-      rotationOf(session, user, tokens.refreshToken),
+      rotationOf({ session, user, refreshToken: tokens.refreshToken }),
     ]);
 
     const head = await sessions.findFamilyHead(session.familyId);
@@ -527,14 +546,14 @@ describe('RotateRefreshTokenUseCase', () => {
     const { useCase, sessions, issuer } = createUseCase({
       user,
       tokens,
-      stored: [row(presented), row(active, 'active-token')],
+      stored: [row({ session: presented }), row({ session: active, token: 'active-token' })],
     });
 
     await expect(useCase.execute(PRESENTED_TOKEN)).resolves.toEqual(tokens);
 
     expect(issuer.issued).toEqual([{ user, refreshTokenExpiresAt: active.expiresAt }]);
     expect(sessions.attemptedRotations).toEqual([
-      rotationOf(active, user, tokens.refreshToken),
+      rotationOf({ session: active, user, refreshToken: tokens.refreshToken }),
     ]);
     await expect(sessions.findFamilyHead(presented.familyId)).resolves.toMatchObject({
       previousId: active.id,
@@ -559,12 +578,12 @@ describe('RotateRefreshTokenUseCase', () => {
     const { useCase, sessions, issuer } = createUseCase({
       user,
       tokens,
-      stored: [row(presented)],
+      stored: [row({ session: presented })],
     });
     sessions.failNextRotation(presented.id, {
       outcome: 'revoke',
       revokedAt: at(0),
-      successor: row(successor, 'successor-token'),
+      successor: row({ session: successor, token: 'successor-token' }),
     });
 
     await expect(useCase.execute(PRESENTED_TOKEN)).resolves.toEqual(tokens);
@@ -574,8 +593,8 @@ describe('RotateRefreshTokenUseCase', () => {
       { user, refreshTokenExpiresAt: successor.expiresAt },
     ]);
     expect(sessions.attemptedRotations).toEqual([
-      rotationOf(presented, user, tokens.refreshToken),
-      rotationOf(successor, user, tokens.refreshToken),
+      rotationOf({ session: presented, user, refreshToken: tokens.refreshToken }),
+      rotationOf({ session: successor, user, refreshToken: tokens.refreshToken }),
     ]);
     await expect(sessions.findFamilyHead(presented.familyId)).resolves.toMatchObject({
       previousId: successor.id,
@@ -595,7 +614,7 @@ describe('RotateRefreshTokenUseCase', () => {
     const user = buildUser();
     const tokens = buildTokens();
     const session = buildSession();
-    const stored = [row(session), bystanderRow()];
+    const stored = [row({ session }), bystanderRow()];
     const { useCase, sessions, issuer } = createUseCase({ user, tokens, stored });
     sessions.failNextRotation(session.id, { outcome: 'unchanged' });
 
@@ -604,7 +623,7 @@ describe('RotateRefreshTokenUseCase', () => {
     );
 
     expect(sessions.attemptedRotations).toEqual([
-      rotationOf(session, user, tokens.refreshToken),
+      rotationOf({ session, user, refreshToken: tokens.refreshToken }),
     ]);
     expect(issuer.issued).toEqual([{ user, refreshTokenExpiresAt: session.expiresAt }]);
     expect(sessions.list()).toEqual(stored.map((entry) => entry.session));
@@ -618,7 +637,7 @@ describe('RotateRefreshTokenUseCase', () => {
     const { useCase, sessions, issuer } = createUseCase({
       user,
       tokens,
-      stored: [row(session), row(sibling, 'sibling-token')],
+      stored: [row({ session }), row({ session: sibling, token: 'sibling-token' })],
     });
     sessions.failNextRotation(session.id, { outcome: 'delete' });
 
@@ -627,7 +646,7 @@ describe('RotateRefreshTokenUseCase', () => {
     );
 
     expect(sessions.attemptedRotations).toEqual([
-      rotationOf(session, user, tokens.refreshToken),
+      rotationOf({ session, user, refreshToken: tokens.refreshToken }),
     ]);
     expect(sessions.list()).toEqual([sibling]);
     expect(issuer.issued).toEqual([{ user, refreshTokenExpiresAt: session.expiresAt }]);
@@ -641,13 +660,13 @@ describe('RotateRefreshTokenUseCase', () => {
     const { useCase, sessions, issuer } = createUseCase({
       user,
       tokens,
-      stored: [row(presented)],
+      stored: [row({ session: presented })],
     });
     sessions.failNextRotation(presented.id, {
       outcome: 'revoke',
       revokedAt: at(0),
       userId: 'other-user',
-      successor: row(successor, 'successor-token'),
+      successor: row({ session: successor, token: 'successor-token' }),
     });
 
     await expect(useCase.execute(PRESENTED_TOKEN)).rejects.toBeInstanceOf(
@@ -655,7 +674,7 @@ describe('RotateRefreshTokenUseCase', () => {
     );
 
     expect(sessions.attemptedRotations).toEqual([
-      rotationOf(presented, user, tokens.refreshToken),
+      rotationOf({ session: presented, user, refreshToken: tokens.refreshToken }),
     ]);
     await expect(sessions.findByTokenHash(digestToken('successor-token'))).resolves.toEqual(
       successor,
@@ -670,9 +689,9 @@ describe('RotateRefreshTokenUseCase', () => {
     const bystander = bystanderRow();
     const { useCase, sessions, issuer } = createUseCase({
       stored: [
-        row(presented),
-        row(previous, 'previous-token'),
-        row(active, 'active-token'),
+        row({ session: presented }),
+        row({ session: previous, token: 'previous-token' }),
+        row({ session: active, token: 'active-token' }),
         bystander,
       ],
     });
@@ -691,7 +710,7 @@ describe('RotateRefreshTokenUseCase', () => {
     const active = buildSession({ id: 'session-2' });
     const bystander = bystanderRow();
     const { useCase, sessions, issuer } = createUseCase({
-      stored: [row(presented), row(active, 'active-token'), bystander],
+      stored: [row({ session: presented }), row({ session: active, token: 'active-token' }), bystander],
     });
 
     await expect(useCase.execute(PRESENTED_TOKEN)).rejects.toBeInstanceOf(
@@ -707,7 +726,7 @@ describe('RotateRefreshTokenUseCase', () => {
     const presented = buildSession({ revokedAt: at(-1_000) });
     const bystander = bystanderRow();
     const { useCase, sessions, issuer } = createUseCase({
-      stored: [row(presented), bystander],
+      stored: [row({ session: presented }), bystander],
     });
 
     await expect(useCase.execute(PRESENTED_TOKEN)).rejects.toBeInstanceOf(
@@ -727,7 +746,7 @@ describe('RotateRefreshTokenUseCase', () => {
     const { useCase, sessions, issuer } = createUseCase({
       user,
       tokens,
-      stored: [row(presented), row(active, 'active-token')],
+      stored: [row({ session: presented }), row({ session: active, token: 'active-token' })],
     });
     sessions.failNextRotation(active.id, { outcome: 'unchanged' });
 
@@ -736,7 +755,7 @@ describe('RotateRefreshTokenUseCase', () => {
     );
 
     expect(sessions.attemptedRotations).toEqual([
-      rotationOf(active, user, tokens.refreshToken),
+      rotationOf({ session: active, user, refreshToken: tokens.refreshToken }),
     ]);
     expect(issuer.issued).toEqual([{ user, refreshTokenExpiresAt: active.expiresAt }]);
     expect(sessions.list()).toEqual([presented, active]);
@@ -746,7 +765,7 @@ describe('RotateRefreshTokenUseCase', () => {
     const presented = buildSession({ revokedAt: at(-1_000) });
     const active = buildSession({ id: 'session-2', expiresAt: at(999) });
     const { useCase, sessions, issuer } = createUseCase({
-      stored: [row(presented), row(active, 'active-token')],
+      stored: [row({ session: presented }), row({ session: active, token: 'active-token' })],
     });
 
     await expect(useCase.execute(PRESENTED_TOKEN)).rejects.toBeInstanceOf(

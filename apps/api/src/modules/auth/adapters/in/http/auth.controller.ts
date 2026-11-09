@@ -37,6 +37,12 @@ import { loginTracker } from './login-throttler';
 
 const REFRESH_TOKEN_COOKIE = 'refreshToken';
 
+interface SetRefreshCookieInput {
+  response: Response;
+  refreshToken: string;
+  expiresAt: Date;
+}
+
 @ApiTags('auth')
 @UseFilters(AuthExceptionFilter)
 @Controller('auth')
@@ -83,7 +89,11 @@ export class AuthController {
     @Res({ passthrough: true }) response: Response,
   ): Promise<LoginResponseDto> {
     const tokens = await this.loginUseCase.execute(body);
-    this.setRefreshCookie(response, tokens.refreshToken, tokens.refreshTokenExpiresAt);
+    this.setRefreshCookie({
+      response,
+      refreshToken: tokens.refreshToken,
+      expiresAt: tokens.refreshTokenExpiresAt,
+    });
 
     return { accessToken: tokens.accessToken };
   }
@@ -106,7 +116,11 @@ export class AuthController {
     }
 
     const tokens = await this.rotateRefreshTokenUseCase.execute(refreshToken);
-    this.setRefreshCookie(response, tokens.refreshToken, tokens.refreshTokenExpiresAt);
+    this.setRefreshCookie({
+      response,
+      refreshToken: tokens.refreshToken,
+      expiresAt: tokens.refreshTokenExpiresAt,
+    });
 
     return { accessToken: tokens.accessToken };
   }
@@ -127,15 +141,11 @@ export class AuthController {
     this.clearRefreshCookie(response);
   }
 
-  private setRefreshCookie(
-    response: Response,
-    refreshToken: string,
-    expiresAt: Date,
-  ): void {
-    response.cookie(
+  private setRefreshCookie(input: SetRefreshCookieInput): void {
+    input.response.cookie(
       REFRESH_TOKEN_COOKIE,
-      refreshToken,
-      this.refreshCookieOptions(expiresAt),
+      input.refreshToken,
+      this.refreshCookieOptions(input.expiresAt),
     );
   }
 

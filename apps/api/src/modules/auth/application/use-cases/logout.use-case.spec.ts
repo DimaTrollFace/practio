@@ -47,32 +47,37 @@ interface StoredRefreshSession {
   tokenHash: string;
 }
 
-function row(
-  session: RefreshSession,
-  token = PRESENTED_TOKEN,
-): StoredRefreshSession {
-  return { session, tokenHash: digestToken(token) };
+interface RefreshSessionRowInput {
+  session: RefreshSession;
+  token?: string;
+}
+
+function row(input: RefreshSessionRowInput): StoredRefreshSession {
+  return {
+    session: input.session,
+    tokenHash: digestToken(input.token ?? PRESENTED_TOKEN),
+  };
 }
 
 function bystanderRow(): StoredRefreshSession {
-  return row(
-    buildSession({
+  return row({
+    session: buildSession({
       id: 'session-bystander',
       userId: 'user-2',
       familyId: 'family-2',
     }),
-    'bystander-token',
-  );
+    token: 'bystander-token',
+  });
 }
 
 function otherLoginRow(): StoredRefreshSession {
-  return row(
-    buildSession({
+  return row({
+    session: buildSession({
       id: 'session-other-login',
       familyId: 'family-3',
     }),
-    'other-login-token',
-  );
+    token: 'other-login-token',
+  });
 }
 
 class FakeRefreshTokenReader implements RefreshTokenReader {
@@ -150,7 +155,7 @@ function createUseCase(options: CreateOptions = {}) {
     'claims' in options
       ? (options.claims ?? null)
       : { userId: USER_ID, expiresAt: new Date(EXPIRES_AT) };
-  const stored = options.stored ?? [row(buildSession()), bystanderRow()];
+  const stored = options.stored ?? [row({ session: buildSession() }), bystanderRow()];
   const sessions = new FakeRefreshSessionRepository(stored);
 
   return {
@@ -169,7 +174,7 @@ function sessionsOf(stored: StoredRefreshSession[]): RefreshSession[] {
 
 describe('LogoutUseCase', () => {
   it('leaves every login in place when no refresh token is presented', async () => {
-    const stored = [row(buildSession()), bystanderRow()];
+    const stored = [row({ session: buildSession() }), bystanderRow()];
     const { useCase, sessions } = createUseCase({ stored });
 
     await useCase.execute(undefined);
@@ -179,7 +184,7 @@ describe('LogoutUseCase', () => {
   });
 
   it('leaves every login in place when the refresh token cannot be read', async () => {
-    const stored = [row(buildSession()), bystanderRow()];
+    const stored = [row({ session: buildSession() }), bystanderRow()];
     const { useCase, sessions } = createUseCase({
       claims: null,
       stored,
@@ -201,7 +206,7 @@ describe('LogoutUseCase', () => {
 
   it('leaves the family in place when the session belongs to another user', async () => {
     const stored = [
-      row(buildSession({ userId: 'other-user' })),
+      row({ session: buildSession({ userId: 'other-user' }) }),
       bystanderRow(),
     ];
     const { useCase, sessions } = createUseCase({ stored });
@@ -221,8 +226,8 @@ describe('LogoutUseCase', () => {
     const bystander = bystanderRow();
     const { useCase, sessions } = createUseCase({
       stored: [
-        row(replaced, 'previous-token'),
-        row(presented),
+        row({ session: replaced, token: 'previous-token' }),
+        row({ session: presented }),
         otherLogin,
         bystander,
       ],
@@ -241,7 +246,7 @@ describe('LogoutUseCase', () => {
     const current = buildSession({ id: 'session-current' });
     const otherLogin = otherLoginRow();
     const { useCase, sessions } = createUseCase({
-      stored: [row(presented), row(current, 'current-token'), otherLogin],
+      stored: [row({ session: presented }), row({ session: current, token: 'current-token' }), otherLogin],
     });
 
     await useCase.execute(PRESENTED_TOKEN);

@@ -86,11 +86,17 @@ export class RotateRefreshTokenUseCase {
 
     // Keep the deadline chosen at login. A new JWT would let a stolen
     // session live as long as it keeps rotating.
-    const tokens = await this.tokenIssuer.issue(user, current.expiresAt);
-    const rotated = await this.sessions.rotate(current.id, {
-      userId: user.id,
-      tokenHash: this.tokenDigest.hash(tokens.refreshToken),
-      expiresAt: current.expiresAt,
+    const tokens = await this.tokenIssuer.issue({
+      user,
+      refreshTokenExpiresAt: current.expiresAt,
+    });
+    const rotated = await this.sessions.rotate({
+      currentId: current.id,
+      successor: {
+        userId: user.id,
+        tokenHash: this.tokenDigest.hash(tokens.refreshToken),
+        expiresAt: current.expiresAt,
+      },
     });
     if (!rotated) return null;
 

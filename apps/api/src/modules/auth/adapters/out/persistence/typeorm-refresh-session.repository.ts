@@ -6,6 +6,7 @@ import {
   NewRefreshSession,
   RefreshFamilyHead,
   RefreshSessionRepository,
+  RotateRefreshSessionInput,
 } from '../../../application/ports/out/refresh-session.repository';
 import { RefreshSession } from '../../../domain/entities/refresh-session';
 import { RefreshSessionOrmEntity } from './refresh-session.orm-entity';
@@ -63,7 +64,8 @@ export class TypeOrmRefreshSessionRepository implements RefreshSessionRepository
 
   // Locks the current row so only one refresh can rotate it. Returns false when
   // that row was already revoked.
-  async rotate(currentId: string, next: NewRefreshSession): Promise<boolean> {
+  async rotate(input: RotateRefreshSessionInput): Promise<boolean> {
+    const { currentId, successor } = input;
     return this.sessions.manager.transaction(async (manager) => {
       const current = await manager.findOne(RefreshSessionOrmEntity, {
         where: { id: currentId },
@@ -75,9 +77,9 @@ export class TypeOrmRefreshSessionRepository implements RefreshSessionRepository
       await manager.save(current);
       await manager.save(
         manager.create(RefreshSessionOrmEntity, {
-          userId: next.userId,
-          tokenHash: next.tokenHash,
-          expiresAt: next.expiresAt,
+          userId: successor.userId,
+          tokenHash: successor.tokenHash,
+          expiresAt: successor.expiresAt,
           familyId: current.familyId,
         }),
       );

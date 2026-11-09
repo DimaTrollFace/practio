@@ -1,0 +1,50 @@
+---
+description: TypeScript code style — object arguments, short rejection first
+globs: "**/*.{ts,tsx}"
+alwaysApply: false
+---
+
+# Code style
+
+Small TypeScript conventions for this repo. Add the next one as its own short section.
+
+## Object arguments
+
+Pass one object when the parameters are fields of a single command, query, or result. Name the type after the operation (`CreateItemInput`, `FindItemsQuery`). Three or more parameters is the signal to do this. Two fields that belong together, such as `label` and `amount`, take an object too.
+
+Keep a positional parameter when it stands alone:
+
+- One id, token, or predicate: `execute(id)`, `find(key)`.
+- A constructor that receives injected dependencies. Those stay positional so the framework can match them by type.
+- A value plus a callback, or two primitives with an obvious order: `compare(left, right)`.
+
+Required fields stay required. Optional fields use `?`.
+
+```typescript
+// ❌ BAD
+function placeOrder(customerId: string, itemId: string, quantity: number) {}
+
+// ✅ GOOD
+type PlaceOrderInput = {
+  customerId: string;
+  itemId: string;
+  quantity: number;
+};
+
+function placeOrder(input: PlaceOrderInput) {}
+```
+
+## Short rejection first
+
+Handle the failing or non-matching case first, then continue with the happy path. Return or `continue` as soon as the check fails, so the rest of the function is the success path.
+
+```typescript
+async execute(key: string | undefined): Promise<void> {
+  if (!key) return;
+
+  const match = await this.lookup.find(key);
+  if (!match) return;
+
+  await this.store.remove(match.id);
+}
+```

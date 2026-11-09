@@ -15,11 +15,16 @@ export interface RefreshFamilyHead {
   previousId: string | null;
 }
 
+export interface RotateRefreshSessionInput {
+  currentId: string;
+  successor: NewRefreshSession;
+}
+
 export interface RefreshSessionRepository {
   save(session: NewRefreshSession): Promise<void>;
   findByTokenHash(tokenHash: string): Promise<RefreshSession | null>;
   findFamilyHead(familyId: string): Promise<RefreshFamilyHead>;
-  rotate(currentId: string, next: NewRefreshSession): Promise<boolean>;
+  rotate(input: RotateRefreshSessionInput): Promise<boolean>;
   revokeFamily(familyId: string): Promise<void>;
   deleteExpired(before: Date): Promise<void>;
 }

@@ -10,8 +10,10 @@ import {
   RefreshTokenClaims,
   RefreshTokenReader,
 } from '../../../application/ports/out/refresh-token-reader';
-import { TokenIssuer } from '../../../application/ports/out/token-issuer';
-import { AuthUser } from '../../../domain/entities/auth-user';
+import {
+  IssueTokensInput,
+  TokenIssuer,
+} from '../../../application/ports/out/token-issuer';
 import { AuthTokens } from '../../../domain/value-objects/auth-tokens';
 
 const ACCESS_TOKEN_TTL_SECONDS = 5 * 60;
@@ -41,7 +43,8 @@ export class JwtTokenIssuer implements TokenIssuer, RefreshTokenReader, AccessTo
     this.refreshSecret = config.getOrThrow('JWT_REFRESH_SECRET');
   }
 
-  async issue(user: AuthUser, refreshTokenExpiresAt?: Date): Promise<AuthTokens> {
+  async issue(input: IssueTokensInput): Promise<AuthTokens> {
+    const { user, refreshTokenExpiresAt } = input;
     const accessPayload: AccessTokenPayload = {
       sub: user.id,
       email: user.email,

@@ -56,7 +56,7 @@ describe('JwtTokenIssuer', () => {
   it('puts the user id, email, and access type on the access token', async () => {
     const user = createUser();
 
-    const tokens = await createIssuer().issue(user);
+    const tokens = await createIssuer().issue({ user });
 
     expect(claimsOf(tokens.accessToken)).toEqual({
       sub: user.id,
@@ -70,7 +70,7 @@ describe('JwtTokenIssuer', () => {
   it('puts the user id and refresh type on the refresh token and omits the email', async () => {
     const user = createUser();
 
-    const tokens = await createIssuer().issue(user);
+    const tokens = await createIssuer().issue({ user });
 
     expect(claimsOf(tokens.refreshToken)).toEqual({
       sub: user.id,
@@ -87,8 +87,8 @@ describe('JwtTokenIssuer', () => {
     const user = createUser();
     const deadline = new Date('2026-11-06T12:00:00.000Z');
 
-    const first = await issuer.issue(user, deadline);
-    const second = await issuer.issue(user, deadline);
+    const first = await issuer.issue({ user, refreshTokenExpiresAt: deadline });
+    const second = await issuer.issue({ user, refreshTokenExpiresAt: deadline });
 
     expect(second.refreshToken).not.toBe(first.refreshToken);
     expect(second.refreshTokenExpiresAt).toEqual(first.refreshTokenExpiresAt);
@@ -96,7 +96,7 @@ describe('JwtTokenIssuer', () => {
 
   it('signs the access token with the access secret', async () => {
     const user = createUser();
-    const tokens = await createIssuer().issue(user);
+    const tokens = await createIssuer().issue({ user });
 
     await expect(
       jwt.verifyAsync(tokens.accessToken, { secret: ACCESS_SECRET }),
@@ -112,7 +112,7 @@ describe('JwtTokenIssuer', () => {
 
   it('signs the refresh token with the refresh secret', async () => {
     const user = createUser();
-    const tokens = await createIssuer().issue(user);
+    const tokens = await createIssuer().issue({ user });
 
     await expect(
       jwt.verifyAsync(tokens.refreshToken, { secret: REFRESH_SECRET }),
@@ -125,7 +125,7 @@ describe('JwtTokenIssuer', () => {
   it('expires the access token five minutes after it is issued', async () => {
     freezeTime();
 
-    const tokens = await createIssuer().issue(createUser());
+    const tokens = await createIssuer().issue({ user: createUser() });
     const claims = claimsOf(tokens.accessToken);
 
     expect(claims.iat).toBe(unixSeconds(NOW));
@@ -138,7 +138,7 @@ describe('JwtTokenIssuer', () => {
       NOW.getTime() + SEVEN_DAYS_IN_SECONDS * 1000,
     );
 
-    const tokens = await createIssuer().issue(createUser());
+    const tokens = await createIssuer().issue({ user: createUser() });
 
     expect(claimsOf(tokens.refreshToken).iat).toBe(unixSeconds(NOW));
     expect(claimsOf(tokens.refreshToken).exp).toBe(unixSeconds(expectedExpiry));
@@ -149,7 +149,7 @@ describe('JwtTokenIssuer', () => {
     freezeTime();
     const deadline = new Date('2026-11-06T12:00:00.000Z');
 
-    const tokens = await createIssuer().issue(createUser(), deadline);
+    const tokens = await createIssuer().issue({ user: createUser(), refreshTokenExpiresAt: deadline });
 
     expect(claimsOf(tokens.refreshToken).exp).toBe(unixSeconds(deadline));
     expect(tokens.refreshTokenExpiresAt).toEqual(deadline);
@@ -160,7 +160,7 @@ describe('JwtTokenIssuer', () => {
     const deadline = new Date('2026-11-02T12:00:02.900Z');
     const floored = new Date('2026-11-02T12:00:02.000Z');
 
-    const tokens = await createIssuer().issue(createUser(), deadline);
+    const tokens = await createIssuer().issue({ user: createUser(), refreshTokenExpiresAt: deadline });
 
     expect(claimsOf(tokens.refreshToken).exp).toBe(unixSeconds(floored));
     expect(tokens.refreshTokenExpiresAt).toEqual(floored);
@@ -170,7 +170,7 @@ describe('JwtTokenIssuer', () => {
     freezeTime();
     const deadline = new Date(NOW.getTime() + 1000);
 
-    const tokens = await createIssuer().issue(createUser(), deadline);
+    const tokens = await createIssuer().issue({ user: createUser(), refreshTokenExpiresAt: deadline });
 
     expect(claimsOf(tokens.refreshToken).exp).toBe(unixSeconds(deadline));
     expect(tokens.refreshTokenExpiresAt).toEqual(deadline);
@@ -180,7 +180,7 @@ describe('JwtTokenIssuer', () => {
     freezeTime();
 
     await expect(
-      createIssuer().issue(createUser(), new Date(NOW.getTime() + 999)),
+      createIssuer().issue({ user: createUser(), refreshTokenExpiresAt: new Date(NOW.getTime() + 999) }),
     ).rejects.toThrow('Refresh token expiry is not in the future');
   });
 
@@ -188,7 +188,7 @@ describe('JwtTokenIssuer', () => {
     freezeTime();
     const deadline = new Date('2026-11-06T12:00:00.000Z');
 
-    const tokens = await createIssuer().issue(createUser(), deadline);
+    const tokens = await createIssuer().issue({ user: createUser(), refreshTokenExpiresAt: deadline });
 
     expect(claimsOf(tokens.accessToken).exp).toBe(
       unixSeconds(NOW) + FIVE_MINUTES_IN_SECONDS,
@@ -198,7 +198,7 @@ describe('JwtTokenIssuer', () => {
   it('reads the user id and expiry from a valid refresh token', async () => {
     const user = createUser();
     const { refreshToken, refreshTokenExpiresAt } =
-      await createIssuer().issue(user);
+      await createIssuer().issue({ user });
 
     await expect(createIssuer().read(refreshToken)).resolves.toEqual({
       userId: user.id,
@@ -252,7 +252,7 @@ describe('JwtTokenIssuer', () => {
   it('returns null for an expired refresh token', async () => {
     freezeTime();
     const { refreshToken, refreshTokenExpiresAt } =
-      await createIssuer().issue(createUser());
+      await createIssuer().issue({ user: createUser() });
     vi.setSystemTime(refreshTokenExpiresAt);
 
     await expect(createIssuer().read(refreshToken)).resolves.toBeNull();
@@ -260,7 +260,7 @@ describe('JwtTokenIssuer', () => {
 
   it('reads the user id and email from a valid access token', async () => {
     const user = createUser();
-    const { accessToken } = await createIssuer().issue(user);
+    const { accessToken } = await createIssuer().issue({ user });
 
     await expect(createIssuer().readAccess(accessToken)).resolves.toEqual({
       userId: user.id,
@@ -269,7 +269,7 @@ describe('JwtTokenIssuer', () => {
   });
 
   it('returns null when reading a refresh token as an access token', async () => {
-    const { refreshToken } = await createIssuer().issue(createUser());
+    const { refreshToken } = await createIssuer().issue({ user: createUser() });
 
     await expect(createIssuer().readAccess(refreshToken)).resolves.toBeNull();
   });
@@ -318,7 +318,7 @@ describe('JwtTokenIssuer', () => {
 
   it('returns null for an expired access token', async () => {
     freezeTime();
-    const { accessToken } = await createIssuer().issue(createUser());
+    const { accessToken } = await createIssuer().issue({ user: createUser() });
     vi.setSystemTime(new Date(NOW.getTime() + FIVE_MINUTES_IN_SECONDS * 1000));
 
     await expect(createIssuer().readAccess(accessToken)).resolves.toBeNull();
