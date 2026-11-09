@@ -1,36 +1,36 @@
 ---
 name: Password reset endpoints
-overview: "Add two public auth endpoints in ten small steps. Each step is one change and ends with the tests for that change before the next step starts."
+overview: Add two public auth endpoints in ten small steps. Each step is one change and ends with the tests for that change before the next step starts.
 todos:
   - id: hasher-hash
-    content: "Step 1: PasswordHasher.hash and its unit test"
+    content: 'Step 1: PasswordHasher.hash and its unit test'
     status: pending
   - id: revoke-sessions
-    content: "Step 2: revokeAllForUser and its repository test"
+    content: 'Step 2: revokeAllForUser and its repository test'
     status: pending
   - id: reset-token-store
-    content: "Step 3: password_reset_tokens table, repository, and repository test"
+    content: 'Step 3: password_reset_tokens table, repository, and repository test'
     status: pending
   - id: password-writer
-    content: "Step 4: updatePasswordHash, UserPasswordWriter port, and service test"
+    content: 'Step 4: updatePasswordHash, UserPasswordWriter port, and service test'
     status: pending
   - id: reset-notifier
-    content: "Step 5: logging reset notifier, WEB_ORIGIN, and notifier test"
+    content: 'Step 5: logging reset notifier, WEB_ORIGIN, and notifier test'
     status: pending
   - id: forgot-use-case
-    content: "Step 6: RequestPasswordResetUseCase and its unit tests"
+    content: 'Step 6: RequestPasswordResetUseCase and its unit tests'
     status: pending
   - id: forgot-http
-    content: "Step 7: POST /auth/forgot-password, then controller, DTO, and e2e tests"
+    content: 'Step 7: POST /auth/forgot-password, then controller, DTO, and e2e tests'
     status: pending
   - id: reset-errors
-    content: "Step 8: reset domain errors mapped to 400, and filter tests"
+    content: 'Step 8: reset domain errors mapped to 400, and filter tests'
     status: pending
   - id: reset-use-case
-    content: "Step 9: ResetPasswordUseCase and its unit tests"
+    content: 'Step 9: ResetPasswordUseCase and its unit tests'
     status: pending
   - id: reset-http
-    content: "Step 10: POST /auth/reset-password, then controller, DTO, and e2e tests"
+    content: 'Step 10: POST /auth/reset-password, then controller, DTO, and e2e tests'
     status: pending
 isProject: false
 ---

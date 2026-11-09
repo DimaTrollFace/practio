@@ -22,6 +22,14 @@ async function elapsed(run: () => Promise<void>): Promise<number> {
 }
 
 describe('BcryptPasswordHasher', () => {
+  it('hashes a password that compare accepts and rejects a different one', async () => {
+    const hasher = new BcryptPasswordHasher();
+    const hashed = await hasher.hash(PASSWORD);
+
+    await expect(hasher.compare(PASSWORD, hashed)).resolves.toBe(true);
+    await expect(hasher.compare('different', hashed)).resolves.toBe(false);
+  });
+
   it('spends as long rejecting an empty hash as a stored hash', async () => {
     const hasher = new BcryptPasswordHasher();
     const stored: number[] = [];

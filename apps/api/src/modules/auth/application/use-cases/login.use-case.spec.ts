@@ -67,6 +67,10 @@ class FakePasswordHasher implements PasswordHasher {
 
   constructor(private readonly options: FakePasswordHasherOptions = {}) {}
 
+  async hash(password: string): Promise<string> {
+    return `hashed:${password}`;
+  }
+
   async compare(password: string, hash: string): Promise<boolean> {
     this.comparisons.push({ password, hash });
 
