@@ -12,6 +12,7 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
+  ApiAcceptedResponse,
   ApiBearerAuth,
   ApiNoContentResponse,
   ApiOkResponse,
@@ -19,18 +20,24 @@ import {
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import { Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { SkipThrottle, Throttle, ThrottlerGuard } from '@nestjs/throttler';
 import type { CookieOptions, Request, Response } from 'express';
 import type { AccessTokenClaims } from '../../../application/ports/out/access-token-reader';
 import { GetCurrentUserUseCase } from '../../../application/use-cases/get-current-user.use-case';
 import { LoginUseCase } from '../../../application/use-cases/login.use-case';
 import { LogoutUseCase } from '../../../application/use-cases/logout.use-case';
+import { RequestPasswordResetUseCase } from '../../../application/use-cases/request-password-reset.use-case';
 import { RotateRefreshTokenUseCase } from '../../../application/use-cases/rotate-refresh-token.use-case';
 import { InvalidRefreshTokenError } from '../../../domain/errors/invalid-refresh-token.error';
 import { AccessTokenGuard } from './access-token.guard';
 import { AuthExceptionFilter } from './auth-exception.filter';
 import { CurrentUser } from './current-user.decorator';
 import { CurrentUserResponseDto } from './dto/current-user.response.dto';
+import { ForgotPasswordRequestDto } from './dto/forgot-password.request.dto';
+import {
+  FORGOT_PASSWORD_RESPONSE_MESSAGE,
+  ForgotPasswordResponseDto,
+} from './dto/forgot-password.response.dto';
 import { LoginRequestDto } from './dto/login.request.dto';
 import { LoginResponseDto } from './dto/login.response.dto';
 import { loginTracker } from './login-throttler';
@@ -49,6 +56,7 @@ interface SetRefreshCookieInput {
 export class AuthController {
   constructor(
     private readonly loginUseCase: LoginUseCase,
+    private readonly requestPasswordResetUseCase: RequestPasswordResetUseCase,
     private readonly rotateRefreshTokenUseCase: RotateRefreshTokenUseCase,
     private readonly logoutUseCase: LogoutUseCase,
     private readonly getCurrentUserUseCase: GetCurrentUserUseCase,
@@ -75,6 +83,7 @@ export class AuthController {
   @Post('login')
   @HttpCode(HttpStatus.OK)
   @UseGuards(ThrottlerGuard)
+  @SkipThrottle({ 'reset-email': true, 'reset-ip': true })
   @Throttle({ 'login-email': { getTracker: loginTracker } })
   @ApiOkResponse({
     type: LoginResponseDto,
@@ -96,6 +105,24 @@ export class AuthController {
     });
 
     return { accessToken: tokens.accessToken };
+  }
+
+  @Post('forgot-password')
+  @HttpCode(HttpStatus.ACCEPTED)
+  @UseGuards(ThrottlerGuard)
+  @SkipThrottle({ 'login-email': true, 'login-ip': true })
+  @Throttle({ 'reset-email': { getTracker: loginTracker } })
+  @ApiAcceptedResponse({
+    type: ForgotPasswordResponseDto,
+    description: 'The same response whether or not the account exists.',
+  })
+  @ApiTooManyRequestsResponse({ description: 'Too Many Requests' })
+  async forgotPassword(
+    @Body() body: ForgotPasswordRequestDto,
+  ): Promise<ForgotPasswordResponseDto> {
+    await this.requestPasswordResetUseCase.execute(body);
+
+    return { message: FORGOT_PASSWORD_RESPONSE_MESSAGE };
   }
 
   @Post('refresh')

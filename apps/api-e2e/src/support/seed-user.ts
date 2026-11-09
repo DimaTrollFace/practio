@@ -33,7 +33,8 @@ export async function seedUser(password = 'secret'): Promise<SeededUser> {
   }
 }
 
-// Login creates refresh_sessions for this user. Remove those before the account.
+// Login creates refresh sessions, and a reset request creates a token row.
+// Remove both before the account.
 export async function deleteSeededUser(userId: string): Promise<void> {
   if (!userId) return;
 
@@ -43,6 +44,10 @@ export async function deleteSeededUser(userId: string): Promise<void> {
     await client.query('begin');
     try {
       await client.query('delete from refresh_sessions where user_id = $1', [userId]);
+      await client.query(
+        'delete from password_reset_tokens where user_id = $1',
+        [userId],
+      );
       await client.query('delete from users where id = $1', [userId]);
       await client.query('commit');
     } catch (error) {
@@ -65,4 +70,34 @@ async function connect(): Promise<Client> {
   });
   await client.connect();
   return client;
+}
+
+export async function countPasswordResetTokens(userId: string): Promise<number> {
+  return countTokens(
+    'select count(*)::int as count from password_reset_tokens where user_id = $1',
+    userId,
+  );
+}
+
+export async function countPasswordResetTokensForEmail(
+  email: string,
+): Promise<number> {
+  return countTokens(
+    `select count(*)::int as count
+     from password_reset_tokens
+     where user_id in (select id from users where email = $1)`,
+    email,
+  );
+}
+
+async function countTokens(sql: string, value: string): Promise<number> {
+  const client = await connect();
+
+  try {
+    const result = await client.query<{ count: number }>(sql, [value]);
+
+    return Number(result.rows[0]?.count ?? 0);
+  } finally {
+    await client.end();
+  }
 }

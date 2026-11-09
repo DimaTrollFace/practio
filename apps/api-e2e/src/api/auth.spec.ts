@@ -3,11 +3,17 @@ import { Cookie } from 'tough-cookie';
 import {
   type AuthHttpResponse,
   currentUser,
+  forgotPassword,
   login,
   logout,
   refresh,
 } from '../support/auth-http';
-import { deleteSeededUser, seedUser } from '../support/seed-user';
+import {
+  countPasswordResetTokens,
+  countPasswordResetTokensForEmail,
+  deleteSeededUser,
+  seedUser,
+} from '../support/seed-user';
 
 describe('auth session', () => {
   it('logs in, reads the current user, refreshes, and logs out', async () => {
@@ -196,6 +202,28 @@ describe('rejected auth requests', () => {
       statusCode: 429,
       message: 'Too Many Requests',
     });
+  });
+});
+
+describe('forgot password', () => {
+  it('answers the same way for a known and an unknown email', async () => {
+    const user = await seedUser();
+    const unknownEmail = `missing-${randomUUID()}@example.com`;
+    const message = 'If an account exists, we sent a reset link.';
+
+    try {
+      const known = await forgotPassword({ email: user.email });
+      const unknown = await forgotPassword({ email: unknownEmail });
+
+      expect(known.status).toBe(202);
+      expect(unknown.status).toBe(202);
+      expect(known.body).toEqual({ message });
+      expect(unknown.body).toEqual(known.body);
+      expect(await countPasswordResetTokens(user.id)).toBe(1);
+      expect(await countPasswordResetTokensForEmail(unknownEmail)).toBe(0);
+    } finally {
+      await deleteSeededUser(user.id);
+    }
   });
 });
 

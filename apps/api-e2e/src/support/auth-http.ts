@@ -18,6 +18,12 @@ export async function login(input: LoginInput): Promise<AuthHttpResponse> {
   return post({ path: '/api/auth/login', body: input });
 }
 
+export async function forgotPassword(input: {
+  email: string;
+}): Promise<AuthHttpResponse> {
+  return post({ path: '/api/auth/forgot-password', body: input });
+}
+
 // authorization replaces the Bearer header, so a test can send a bad scheme.
 export async function currentUser(
   options: {

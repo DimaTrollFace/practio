@@ -23,6 +23,7 @@ export class RequestPasswordResetUseCase {
 
   async execute(command: RequestPasswordResetCommand): Promise<void> {
     const user = await this.users.findByEmail(normalizeEmail(command.email));
+
     // Hash before branching so a missing account does this work too.
     const rawToken = randomBytes(TOKEN_BYTES).toString('base64url');
     const tokenHash = this.tokenDigest.hash(rawToken);

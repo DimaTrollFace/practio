@@ -16,6 +16,10 @@ import {
   LoginUseCase,
 } from '../../../application/use-cases/login.use-case';
 import { LogoutUseCase } from '../../../application/use-cases/logout.use-case';
+import {
+  RequestPasswordResetCommand,
+  RequestPasswordResetUseCase,
+} from '../../../application/use-cases/request-password-reset.use-case';
 import { RotateRefreshTokenUseCase } from '../../../application/use-cases/rotate-refresh-token.use-case';
 import { InvalidCredentialsError } from '../../../domain/errors/invalid-credentials.error';
 import { InvalidRefreshTokenError } from '../../../domain/errors/invalid-refresh-token.error';
@@ -23,6 +27,7 @@ import { UserNotFoundError } from '../../../domain/errors/user-not-found.error';
 import { AuthTokens } from '../../../domain/value-objects/auth-tokens';
 import { AccessTokenGuard } from './access-token.guard';
 import { AuthController } from './auth.controller';
+import { FORGOT_PASSWORD_RESPONSE_MESSAGE } from './dto/forgot-password.response.dto';
 
 const NOW_MS = Date.parse('2026-11-02T12:00:00.000Z');
 const ISSUED_EXPIRES_MS = Date.parse('2026-11-09T00:00:00.000Z');
@@ -98,10 +103,13 @@ async function createController(nodeEnv: string) {
   const issued = authTokens();
   const rotated = rotatedAuthTokens();
   const login = vi.fn<(command: LoginCommand) => Promise<AuthTokens>>();
+  const requestPasswordReset =
+    vi.fn<(command: RequestPasswordResetCommand) => Promise<void>>();
   const rotate = vi.fn<(refreshToken: string) => Promise<AuthTokens>>();
   const logout = vi.fn<(refreshToken: string | undefined) => Promise<void>>();
   const getCurrentUser = vi.fn<(userId: string) => Promise<CurrentUser>>();
   login.mockResolvedValue(issued);
+  requestPasswordReset.mockResolvedValue(undefined);
   rotate.mockResolvedValue(rotated);
   logout.mockResolvedValue(undefined);
   getCurrentUser.mockResolvedValue({
@@ -113,6 +121,10 @@ async function createController(nodeEnv: string) {
     controllers: [AuthController],
     providers: [
       { provide: LoginUseCase, useValue: { execute: login } },
+      {
+        provide: RequestPasswordResetUseCase,
+        useValue: { execute: requestPasswordReset },
+      },
       { provide: RotateRefreshTokenUseCase, useValue: { execute: rotate } },
       { provide: LogoutUseCase, useValue: { execute: logout } },
       { provide: GetCurrentUserUseCase, useValue: { execute: getCurrentUser } },
@@ -133,6 +145,7 @@ async function createController(nodeEnv: string) {
   return {
     controller: testingModule.get(AuthController),
     login,
+    requestPasswordReset,
     rotate,
     logout,
     getCurrentUser,
@@ -189,6 +202,24 @@ describe('AuthController', () => {
     );
 
     expect(getCurrentUser).toHaveBeenCalledWith('user-1');
+    expect(login).not.toHaveBeenCalled();
+    expect(rotate).not.toHaveBeenCalled();
+    expect(logout).not.toHaveBeenCalled();
+  });
+
+  it('accepts a reset request with the same message for every email', async () => {
+    const { controller, login, requestPasswordReset, rotate, logout } =
+      await createController('test');
+    const command = { email: 'ada@example.com' };
+
+    await expect(controller.forgotPassword(command)).resolves.toEqual({
+      message: FORGOT_PASSWORD_RESPONSE_MESSAGE,
+    });
+
+    expect(declaredHttpStatus(controller.forgotPassword)).toBe(
+      HttpStatus.ACCEPTED,
+    );
+    expect(requestPasswordReset).toHaveBeenCalledWith(command);
     expect(login).not.toHaveBeenCalled();
     expect(rotate).not.toHaveBeenCalled();
     expect(logout).not.toHaveBeenCalled();

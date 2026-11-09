@@ -24,10 +24,19 @@ import { DatabaseModule } from '../shared/database/database.module';
           name: 'login-email',
           ttl: 900_000,
           limit: 5,
-        }
-      ]
-    }
-    ),
+        },
+        {
+          name: 'reset-ip',
+          ttl: 900_000,
+          limit: 20,
+        },
+        {
+          name: 'reset-email',
+          ttl: 900_000,
+          limit: 5,
+        },
+      ],
+    }),
     DatabaseModule,
     AuthModule,
   ],
