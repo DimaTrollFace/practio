@@ -5,6 +5,7 @@ import { UsersModule } from '../users/users.module';
 import { AccessTokenGuard } from './adapters/in/http/access-token.guard';
 import { AuthController } from './adapters/in/http/auth.controller';
 import { PurgeExpiredRefreshSessionsScheduler } from './adapters/in/schedule/purge-expired-refresh-sessions.scheduler';
+import { LoggingPasswordResetNotifier } from './adapters/out/mail/logging-password-reset-notifier';
 import { PasswordResetTokenOrmEntity } from './adapters/out/persistence/password-reset-token.orm-entity';
 import { RefreshSessionOrmEntity } from './adapters/out/persistence/refresh-session.orm-entity';
 import { TypeOrmRefreshSessionRepository } from './adapters/out/persistence/typeorm-refresh-session.repository';
@@ -29,6 +30,7 @@ import {
 import { TOKEN_DIGEST, TokenDigest } from './application/ports/out/token-digest';
 import { TOKEN_ISSUER, TokenIssuer } from './application/ports/out/token-issuer';
 import { USER_LOOKUP, UserLookup } from './application/ports/out/user-lookup';
+import { PASSWORD_RESET_NOTIFIER } from './application/ports/out/password-reset-notifier';
 import { USER_PASSWORD_WRITER } from './application/ports/out/user-password-writer';
 import { GetCurrentUserUseCase } from './application/use-cases/get-current-user.use-case';
 import { LoginUseCase } from './application/use-cases/login.use-case';
@@ -55,6 +57,10 @@ import { RotateRefreshTokenUseCase } from './application/use-cases/rotate-refres
     {
       provide: USER_PASSWORD_WRITER,
       useClass: UsersModuleUserPasswordWriter,
+    },
+    {
+      provide: PASSWORD_RESET_NOTIFIER,
+      useClass: LoggingPasswordResetNotifier,
     },
     { provide: PASSWORD_HASHER, useClass: BcryptPasswordHasher },
     { provide: TOKEN_ISSUER, useExisting: JwtTokenIssuer },
