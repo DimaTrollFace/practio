@@ -14,7 +14,10 @@ describe('auth session', () => {
     const user = await seedUser();
 
     try {
-      const loggedIn = await login(user.email, user.password);
+      const loggedIn = await login({
+        email: user.email,
+        password: user.password,
+      });
 
       expect(loggedIn.status).toBe(200);
       const accessToken = expectAccessToken(loggedIn.body);
@@ -76,7 +79,10 @@ describe('rejected auth requests', () => {
     const user = await seedUser();
 
     try {
-      const response = await login(user.email, 'wrong-password');
+      const response = await login({
+        email: user.email,
+        password: 'wrong-password',
+      });
 
       expectInvalidCredentials(response);
     } finally {
@@ -85,16 +91,19 @@ describe('rejected auth requests', () => {
   });
 
   it('rejects an unknown email the same way', async () => {
-    const response = await login(
-      `missing-${randomUUID()}@example.com`,
-      'secret',
-    );
+    const response = await login({
+      email: `missing-${randomUUID()}@example.com`,
+      password: 'secret',
+    });
 
     expectInvalidCredentials(response);
   });
 
   it('rejects a login body whose email is not an address', async () => {
-    const response = await login('not-an-email', 'secret');
+    const response = await login({
+      email: 'not-an-email',
+      password: 'secret',
+    });
 
     expect(response.status).toBe(400);
     expect(response.body).toEqual({
@@ -109,10 +118,10 @@ describe('rejected auth requests', () => {
     const user = await seedUser();
 
     try {
-      const loggedIn = await login(
-        ` ${user.email.toUpperCase()} `,
-        user.password,
-      );
+      const loggedIn = await login({
+        email: ` ${user.email.toUpperCase()} `,
+        password: user.password,
+      });
 
       expect(loggedIn.status).toBe(200);
       const accessToken = expectAccessToken(loggedIn.body);
@@ -139,7 +148,10 @@ describe('rejected auth requests', () => {
     const user = await seedUser();
 
     try {
-      const loggedIn = await login(user.email, user.password);
+      const loggedIn = await login({
+        email: user.email,
+        password: user.password,
+      });
 
       expect(loggedIn.status).toBe(200);
       const response = await currentUser({
@@ -172,12 +184,12 @@ describe('rejected auth requests', () => {
     const email = `limited-${randomUUID()}@example.com`;
 
     for (let attempt = 0; attempt < 5; attempt += 1) {
-      const response = await login(email, 'wrong-password');
+      const response = await login({ email, password: 'wrong-password' });
 
       expect(response.status).toBe(401);
     }
 
-    const blocked = await login(email, 'wrong-password');
+    const blocked = await login({ email, password: 'wrong-password' });
 
     expect(blocked.status).toBe(429);
     expect(blocked.body).toEqual({

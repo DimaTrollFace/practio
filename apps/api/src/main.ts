@@ -39,24 +39,28 @@ async function bootstrap() {
 
   const port = process.env.PORT || 3000;
   await app.listen(port);
-  // Set when Nx waits for this server to be ready
-  if (process.env.NX_READY_SIGNAL_SOCKET) {
-    try {
-      // Function keeps TypeScript and bundlers from rewriting or bundling the import
-      const load = new Function('s', 'return import(s)') as (
-        s: string,
-      ) => Promise<{ emitReadySignal(server: unknown): boolean }>;
-      (await load('@nx/js/ready-signal')).emitReadySignal(app.getHttpServer());
-    } catch {
-      // @nx/js isn't installed
-    }
-  }
+  await signalNxReady(app.getHttpServer());
   Logger.log(
     `🚀 Application: http://localhost:${port}/${globalPrefix}`,
   );
   Logger.log(
     `Swagger: http://localhost:${port}/${globalPrefix}/docs`,
   );
+}
+
+// Set when Nx waits for this server to be ready.
+async function signalNxReady(server: unknown): Promise<void> {
+  if (!process.env.NX_READY_SIGNAL_SOCKET) return;
+
+  try {
+    // Function keeps TypeScript and bundlers from rewriting or bundling the import.
+    const load = new Function('s', 'return import(s)') as (
+      s: string,
+    ) => Promise<{ emitReadySignal(server: unknown): boolean }>;
+    (await load('@nx/js/ready-signal')).emitReadySignal(server);
+  } catch {
+    // @nx/js isn't installed
+  }
 }
 
 bootstrap();

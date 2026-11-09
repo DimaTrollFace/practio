@@ -9,11 +9,13 @@ export interface AuthHttpResponse {
   refreshToken?: string;
 }
 
-export async function login(
-  email: string,
-  password: string,
-): Promise<AuthHttpResponse> {
-  return post('/api/auth/login', { email, password });
+export interface LoginInput {
+  email: string;
+  password: string;
+}
+
+export async function login(input: LoginInput): Promise<AuthHttpResponse> {
+  return post({ path: '/api/auth/login', body: input });
 }
 
 // authorization replaces the Bearer header, so a test can send a bad scheme.
@@ -41,11 +43,11 @@ export async function currentUser(
 export async function refresh(
   refreshToken?: string,
 ): Promise<AuthHttpResponse> {
-  return post('/api/auth/refresh', undefined, refreshToken);
+  return post({ path: '/api/auth/refresh', refreshToken });
 }
 
 export async function logout(refreshToken?: string): Promise<AuthHttpResponse> {
-  return post('/api/auth/logout', undefined, refreshToken);
+  return post({ path: '/api/auth/logout', refreshToken });
 }
 
 function apiUrl(path: string): string {
@@ -54,11 +56,14 @@ function apiUrl(path: string): string {
   return `http://${host}:${port}${path}`;
 }
 
-async function post(
-  path: string,
-  body: unknown,
-  refreshToken?: string,
-): Promise<AuthHttpResponse> {
+interface AuthPostInput {
+  path: string;
+  body?: unknown;
+  refreshToken?: string;
+}
+
+async function post(input: AuthPostInput): Promise<AuthHttpResponse> {
+  const { path, body, refreshToken } = input;
   const headers: Record<string, string> = {};
   if (body !== undefined) {
     headers['Content-Type'] = 'application/json';
