@@ -134,6 +134,10 @@ class FakeRefreshSessionRepository implements RefreshSessionRepository {
     this.revokedFamilyIds.push(familyId);
   }
 
+  async revokeAllForUser(): Promise<void> {
+    return;
+  }
+
   async deleteExpired(): Promise<void> {
     return;
   }

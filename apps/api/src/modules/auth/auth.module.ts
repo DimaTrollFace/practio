@@ -5,6 +5,7 @@ import { UsersModule } from '../users/users.module';
 import { AccessTokenGuard } from './adapters/in/http/access-token.guard';
 import { AuthController } from './adapters/in/http/auth.controller';
 import { PurgeExpiredRefreshSessionsScheduler } from './adapters/in/schedule/purge-expired-refresh-sessions.scheduler';
+import { PasswordResetTokenOrmEntity } from './adapters/out/persistence/password-reset-token.orm-entity';
 import { RefreshSessionOrmEntity } from './adapters/out/persistence/refresh-session.orm-entity';
 import { TypeOrmRefreshSessionRepository } from './adapters/out/persistence/typeorm-refresh-session.repository';
 import { BcryptPasswordHasher } from './adapters/out/security/bcrypt-password-hasher';
@@ -37,7 +38,10 @@ import { RotateRefreshTokenUseCase } from './application/use-cases/rotate-refres
   imports: [
     UsersModule,
     JwtModule.register({}),
-    TypeOrmModule.forFeature([RefreshSessionOrmEntity]),
+    TypeOrmModule.forFeature([
+      RefreshSessionOrmEntity,
+      PasswordResetTokenOrmEntity,
+    ]),
   ],
   controllers: [AuthController],
   providers: [

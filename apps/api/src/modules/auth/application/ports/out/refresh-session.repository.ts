@@ -26,5 +26,6 @@ export interface RefreshSessionRepository {
   findFamilyHead(familyId: string): Promise<RefreshFamilyHead>;
   rotate(input: RotateRefreshSessionInput): Promise<boolean>;
   revokeFamily(familyId: string): Promise<void>;
+  revokeAllForUser(userId: string): Promise<void>;
   deleteExpired(before: Date): Promise<void>;
 }

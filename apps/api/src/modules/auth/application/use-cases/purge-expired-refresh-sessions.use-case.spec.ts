@@ -27,6 +27,7 @@ function stubRefreshSessions(
       findFamilyHead: async () => ({ active: null, previousId: null }),
       rotate: async () => false,
       revokeFamily: async () => undefined,
+      revokeAllForUser: async () => undefined,
       deleteExpired: async (before) => {
         if (options?.failure) throw options.failure;
 
