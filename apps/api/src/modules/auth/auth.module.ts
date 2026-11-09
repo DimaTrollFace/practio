@@ -12,6 +12,7 @@ import { BcryptPasswordHasher } from './adapters/out/security/bcrypt-password-ha
 import { JwtTokenIssuer } from './adapters/out/security/jwt-token-issuer';
 import { Sha256TokenDigest } from './adapters/out/security/sha256-token-digest';
 import { UsersModuleUserLookup } from './adapters/out/users/users-module-user-lookup';
+import { UsersModuleUserPasswordWriter } from './adapters/out/users/users-module-user-password-writer';
 import { ACCESS_TOKEN_READER } from './application/ports/out/access-token-reader';
 import {
   PASSWORD_HASHER,
@@ -28,6 +29,7 @@ import {
 import { TOKEN_DIGEST, TokenDigest } from './application/ports/out/token-digest';
 import { TOKEN_ISSUER, TokenIssuer } from './application/ports/out/token-issuer';
 import { USER_LOOKUP, UserLookup } from './application/ports/out/user-lookup';
+import { USER_PASSWORD_WRITER } from './application/ports/out/user-password-writer';
 import { GetCurrentUserUseCase } from './application/use-cases/get-current-user.use-case';
 import { LoginUseCase } from './application/use-cases/login.use-case';
 import { LogoutUseCase } from './application/use-cases/logout.use-case';
@@ -50,6 +52,10 @@ import { RotateRefreshTokenUseCase } from './application/use-cases/rotate-refres
     Sha256TokenDigest,
     AccessTokenGuard,
     { provide: USER_LOOKUP, useClass: UsersModuleUserLookup },
+    {
+      provide: USER_PASSWORD_WRITER,
+      useClass: UsersModuleUserPasswordWriter,
+    },
     { provide: PASSWORD_HASHER, useClass: BcryptPasswordHasher },
     { provide: TOKEN_ISSUER, useExisting: JwtTokenIssuer },
     { provide: REFRESH_TOKEN_READER, useExisting: JwtTokenIssuer },

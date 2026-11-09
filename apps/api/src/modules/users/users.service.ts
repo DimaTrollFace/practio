@@ -18,4 +18,8 @@ export class UsersService {
   findByEmail(email: string): Promise<User | null> {
     return this.users.findOneBy({ email });
   }
+
+  async updatePasswordHash(id: string, passwordHash: string): Promise<void> {
+    await this.users.update({ id }, { passwordHash });
+  }
 }
