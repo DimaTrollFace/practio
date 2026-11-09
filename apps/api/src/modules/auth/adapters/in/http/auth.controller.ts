@@ -13,6 +13,7 @@ import {
 import { ConfigService } from '@nestjs/config';
 import {
   ApiAcceptedResponse,
+  ApiBadRequestResponse,
   ApiBearerAuth,
   ApiNoContentResponse,
   ApiOkResponse,
@@ -27,6 +28,7 @@ import { GetCurrentUserUseCase } from '../../../application/use-cases/get-curren
 import { LoginUseCase } from '../../../application/use-cases/login.use-case';
 import { LogoutUseCase } from '../../../application/use-cases/logout.use-case';
 import { RequestPasswordResetUseCase } from '../../../application/use-cases/request-password-reset.use-case';
+import { ResetPasswordUseCase } from '../../../application/use-cases/reset-password.use-case';
 import { RotateRefreshTokenUseCase } from '../../../application/use-cases/rotate-refresh-token.use-case';
 import { InvalidRefreshTokenError } from '../../../domain/errors/invalid-refresh-token.error';
 import { AccessTokenGuard } from './access-token.guard';
@@ -39,6 +41,7 @@ import {
   ForgotPasswordResponseDto,
 } from './dto/forgot-password.response.dto';
 import { LoginRequestDto } from './dto/login.request.dto';
+import { ResetPasswordRequestDto } from './dto/reset-password.request.dto';
 import { LoginResponseDto } from './dto/login.response.dto';
 import { loginTracker } from './login-throttler';
 
@@ -57,6 +60,7 @@ export class AuthController {
   constructor(
     private readonly loginUseCase: LoginUseCase,
     private readonly requestPasswordResetUseCase: RequestPasswordResetUseCase,
+    private readonly resetPasswordUseCase: ResetPasswordUseCase,
     private readonly rotateRefreshTokenUseCase: RotateRefreshTokenUseCase,
     private readonly logoutUseCase: LogoutUseCase,
     private readonly getCurrentUserUseCase: GetCurrentUserUseCase,
@@ -123,6 +127,26 @@ export class AuthController {
     await this.requestPasswordResetUseCase.execute(body);
 
     return { message: FORGOT_PASSWORD_RESPONSE_MESSAGE };
+  }
+
+  @Post('reset-password')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @UseGuards(ThrottlerGuard)
+  @SkipThrottle({
+    'login-email': true,
+    'login-ip': true,
+    'reset-email': true,
+  })
+  @ApiNoContentResponse({
+    description: 'Password updated. No access token and no refresh cookie.',
+  })
+  @ApiBadRequestResponse({
+    description:
+      'Invalid or expired reset token, or the password is unchanged.',
+  })
+  @ApiTooManyRequestsResponse({ description: 'Too Many Requests' })
+  async resetPassword(@Body() body: ResetPasswordRequestDto): Promise<void> {
+    await this.resetPasswordUseCase.execute(body);
   }
 
   @Post('refresh')

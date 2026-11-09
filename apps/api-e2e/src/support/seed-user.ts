@@ -1,5 +1,5 @@
 import { hash } from 'bcrypt';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { Client } from 'pg';
 
 // Same cost as BcryptPasswordHasher. Login compares this hash with the password.
@@ -28,6 +28,32 @@ export async function seedUser(password = 'secret'): Promise<SeededUser> {
     if (!row) throw new Error('Inserting a test user returned no row');
 
     return { id: row.id, email: row.email, password };
+  } finally {
+    await client.end();
+  }
+}
+
+export interface SeededResetToken {
+  rawToken: string;
+}
+
+// The API stores sha256(rawToken), the same digest Sha256TokenDigest writes.
+export async function seedPasswordResetToken(
+  userId: string,
+): Promise<SeededResetToken> {
+  const rawToken = randomBytes(32).toString('base64url');
+  const tokenHash = createHash('sha256').update(rawToken).digest('hex');
+  const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
+  const client = await connect();
+
+  try {
+    await client.query(
+      `insert into password_reset_tokens (user_id, token_hash, expires_at)
+       values ($1, $2, $3)`,
+      [userId, tokenHash, expiresAt],
+    );
+
+    return { rawToken };
   } finally {
     await client.end();
   }

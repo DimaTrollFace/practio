@@ -20,6 +20,10 @@ import {
   RequestPasswordResetCommand,
   RequestPasswordResetUseCase,
 } from '../../../application/use-cases/request-password-reset.use-case';
+import {
+  ResetPasswordCommand,
+  ResetPasswordUseCase,
+} from '../../../application/use-cases/reset-password.use-case';
 import { RotateRefreshTokenUseCase } from '../../../application/use-cases/rotate-refresh-token.use-case';
 import { InvalidCredentialsError } from '../../../domain/errors/invalid-credentials.error';
 import { InvalidRefreshTokenError } from '../../../domain/errors/invalid-refresh-token.error';
@@ -105,11 +109,13 @@ async function createController(nodeEnv: string) {
   const login = vi.fn<(command: LoginCommand) => Promise<AuthTokens>>();
   const requestPasswordReset =
     vi.fn<(command: RequestPasswordResetCommand) => Promise<void>>();
+  const resetPassword = vi.fn<(command: ResetPasswordCommand) => Promise<void>>();
   const rotate = vi.fn<(refreshToken: string) => Promise<AuthTokens>>();
   const logout = vi.fn<(refreshToken: string | undefined) => Promise<void>>();
   const getCurrentUser = vi.fn<(userId: string) => Promise<CurrentUser>>();
   login.mockResolvedValue(issued);
   requestPasswordReset.mockResolvedValue(undefined);
+  resetPassword.mockResolvedValue(undefined);
   rotate.mockResolvedValue(rotated);
   logout.mockResolvedValue(undefined);
   getCurrentUser.mockResolvedValue({
@@ -125,6 +131,7 @@ async function createController(nodeEnv: string) {
         provide: RequestPasswordResetUseCase,
         useValue: { execute: requestPasswordReset },
       },
+      { provide: ResetPasswordUseCase, useValue: { execute: resetPassword } },
       { provide: RotateRefreshTokenUseCase, useValue: { execute: rotate } },
       { provide: LogoutUseCase, useValue: { execute: logout } },
       { provide: GetCurrentUserUseCase, useValue: { execute: getCurrentUser } },
@@ -146,6 +153,7 @@ async function createController(nodeEnv: string) {
     controller: testingModule.get(AuthController),
     login,
     requestPasswordReset,
+    resetPassword,
     rotate,
     logout,
     getCurrentUser,
@@ -220,6 +228,22 @@ describe('AuthController', () => {
       HttpStatus.ACCEPTED,
     );
     expect(requestPasswordReset).toHaveBeenCalledWith(command);
+    expect(login).not.toHaveBeenCalled();
+    expect(rotate).not.toHaveBeenCalled();
+    expect(logout).not.toHaveBeenCalled();
+  });
+
+  it('resets the password with an empty body', async () => {
+    const { controller, login, resetPassword, rotate, logout } =
+      await createController('test');
+    const command = { token: 'raw-token', password: 'new-secret' };
+
+    await expect(controller.resetPassword(command)).resolves.toBeUndefined();
+
+    expect(declaredHttpStatus(controller.resetPassword)).toBe(
+      HttpStatus.NO_CONTENT,
+    );
+    expect(resetPassword).toHaveBeenCalledWith(command);
     expect(login).not.toHaveBeenCalled();
     expect(rotate).not.toHaveBeenCalled();
     expect(logout).not.toHaveBeenCalled();

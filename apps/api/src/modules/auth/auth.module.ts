@@ -44,12 +44,16 @@ import {
   PASSWORD_RESET_TOKEN_REPOSITORY,
   PasswordResetTokenRepository,
 } from './application/ports/out/password-reset-token.repository';
-import { USER_PASSWORD_WRITER } from './application/ports/out/user-password-writer';
+import {
+  USER_PASSWORD_WRITER,
+  UserPasswordWriter,
+} from './application/ports/out/user-password-writer';
 import { GetCurrentUserUseCase } from './application/use-cases/get-current-user.use-case';
 import { LoginUseCase } from './application/use-cases/login.use-case';
 import { LogoutUseCase } from './application/use-cases/logout.use-case';
 import { PurgeExpiredRefreshSessionsUseCase } from './application/use-cases/purge-expired-refresh-sessions.use-case';
 import { RequestPasswordResetUseCase } from './application/use-cases/request-password-reset.use-case';
+import { ResetPasswordUseCase } from './application/use-cases/reset-password.use-case';
 import { RotateRefreshTokenUseCase } from './application/use-cases/rotate-refresh-token.use-case';
 
 @Module({
@@ -176,6 +180,33 @@ import { RotateRefreshTokenUseCase } from './application/use-cases/rotate-refres
         TOKEN_DIGEST,
         PASSWORD_RESET_NOTIFIER,
         PASSWORD_RESET_CONFIG,
+      ],
+    },
+    {
+      provide: ResetPasswordUseCase,
+      useFactory: (
+        resetTokens: PasswordResetTokenRepository,
+        digest: TokenDigest,
+        users: UserLookup,
+        passwords: PasswordHasher,
+        passwordWriter: UserPasswordWriter,
+        sessions: RefreshSessionRepository,
+      ) =>
+        new ResetPasswordUseCase(
+          resetTokens,
+          digest,
+          users,
+          passwords,
+          passwordWriter,
+          sessions,
+        ),
+      inject: [
+        PASSWORD_RESET_TOKEN_REPOSITORY,
+        TOKEN_DIGEST,
+        USER_LOOKUP,
+        PASSWORD_HASHER,
+        USER_PASSWORD_WRITER,
+        REFRESH_SESSION_REPOSITORY,
       ],
     },
   ],

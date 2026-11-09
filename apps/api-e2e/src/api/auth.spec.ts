@@ -7,11 +7,13 @@ import {
   login,
   logout,
   refresh,
+  resetPassword,
 } from '../support/auth-http';
 import {
   countPasswordResetTokens,
   countPasswordResetTokensForEmail,
   deleteSeededUser,
+  seedPasswordResetToken,
   seedUser,
 } from '../support/seed-user';
 
@@ -79,7 +81,7 @@ describe('auth session', () => {
 });
 
 // Login allows 5 attempts per email and 20 per IP every 15 minutes.
-// This file uses 12 login calls. A 400 still counts: the guard runs first.
+// This file uses 17 login calls. A 400 still counts: the guard runs first.
 describe('rejected auth requests', () => {
   it('rejects a wrong password without setting a cookie', async () => {
     const user = await seedUser();
@@ -221,6 +223,103 @@ describe('forgot password', () => {
       expect(unknown.body).toEqual(known.body);
       expect(await countPasswordResetTokens(user.id)).toBe(1);
       expect(await countPasswordResetTokensForEmail(unknownEmail)).toBe(0);
+    } finally {
+      await deleteSeededUser(user.id);
+    }
+  });
+});
+
+const NEW_PASSWORD = 'new-secret';
+
+describe('reset password', () => {
+  it('rejects a garbage token', async () => {
+    const user = await seedUser();
+
+    try {
+      await seedPasswordResetToken(user.id);
+      const response = await resetPassword({
+        token: 'not-a-reset-token',
+        password: NEW_PASSWORD,
+      });
+
+      expect(response.status).toBe(400);
+      expect(response.body).toEqual({
+        statusCode: 400,
+        message: 'Invalid or expired reset token.',
+      });
+
+      const loggedIn = await login({
+        email: user.email,
+        password: user.password,
+      });
+
+      expect(loggedIn.status).toBe(200);
+    } finally {
+      await deleteSeededUser(user.id);
+    }
+  });
+
+  it('rejects the current password and the old password still logs in', async () => {
+    const user = await seedUser('long-secret');
+
+    try {
+      const reset = await seedPasswordResetToken(user.id);
+      const response = await resetPassword({
+        token: reset.rawToken,
+        password: user.password,
+      });
+
+      expect(response.status).toBe(400);
+      expect(response.body).toEqual({
+        statusCode: 400,
+        message: 'Choose a different password.',
+      });
+
+      const loggedIn = await login({
+        email: user.email,
+        password: user.password,
+      });
+
+      expect(loggedIn.status).toBe(200);
+    } finally {
+      await deleteSeededUser(user.id);
+    }
+  });
+
+  it('sets the new password and revokes the existing refresh session', async () => {
+    const user = await seedUser();
+
+    try {
+      const loggedIn = await login({
+        email: user.email,
+        password: user.password,
+      });
+      const reset = await seedPasswordResetToken(user.id);
+      const response = await resetPassword({
+        token: reset.rawToken,
+        password: NEW_PASSWORD,
+      });
+
+      expect(response.status).toBe(204);
+      expect(response.body).toBeUndefined();
+
+      const withNewPassword = await login({
+        email: user.email,
+        password: NEW_PASSWORD,
+      });
+      const withOldPassword = await login({
+        email: user.email,
+        password: user.password,
+      });
+      const reused = await refresh(loggedIn.refreshToken);
+
+      expect(withNewPassword.status).toBe(200);
+      expect(withOldPassword.status).toBe(401);
+      expect(reused.status).toBe(401);
+      expect(reused.body).toEqual({
+        statusCode: 401,
+        message: 'Invalid refresh token',
+      });
     } finally {
       await deleteSeededUser(user.id);
     }

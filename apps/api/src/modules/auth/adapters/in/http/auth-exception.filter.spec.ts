@@ -1,7 +1,9 @@
 import { ArgumentsHost, HttpStatus } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
 import { InvalidCredentialsError } from '../../../domain/errors/invalid-credentials.error';
+import { InvalidPasswordResetTokenError } from '../../../domain/errors/invalid-password-reset-token.error';
 import { InvalidRefreshTokenError } from '../../../domain/errors/invalid-refresh-token.error';
+import { PasswordUnchangedError } from '../../../domain/errors/password-unchanged.error';
 import { UserNotFoundError } from '../../../domain/errors/user-not-found.error';
 import { AuthExceptionFilter } from './auth-exception.filter';
 
@@ -61,6 +63,32 @@ describe('AuthExceptionFilter', () => {
     expect(sent.body).toEqual({
       statusCode: HttpStatus.UNAUTHORIZED,
       message: 'User not found',
+    });
+  });
+
+  it('maps an invalid reset token to 400', () => {
+    const filter = new AuthExceptionFilter();
+    const { host, sent } = createHttpHost();
+
+    filter.catch(new InvalidPasswordResetTokenError(), host);
+
+    expect(sent.statusCode).toBe(HttpStatus.BAD_REQUEST);
+    expect(sent.body).toEqual({
+      statusCode: HttpStatus.BAD_REQUEST,
+      message: 'Invalid or expired reset token.',
+    });
+  });
+
+  it('maps an unchanged password to 400', () => {
+    const filter = new AuthExceptionFilter();
+    const { host, sent } = createHttpHost();
+
+    filter.catch(new PasswordUnchangedError(), host);
+
+    expect(sent.statusCode).toBe(HttpStatus.BAD_REQUEST);
+    expect(sent.body).toEqual({
+      statusCode: HttpStatus.BAD_REQUEST,
+      message: 'Choose a different password.',
     });
   });
 });
