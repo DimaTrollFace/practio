@@ -5,9 +5,11 @@ import { UsersModule } from '../users/users.module';
 import { AccessTokenGuard } from './adapters/in/http/access-token.guard';
 import { AuthController } from './adapters/in/http/auth.controller';
 import { PurgeExpiredRefreshSessionsScheduler } from './adapters/in/schedule/purge-expired-refresh-sessions.scheduler';
+import { EnvPasswordResetConfig } from './adapters/out/config/env-password-reset-config';
 import { LoggingPasswordResetNotifier } from './adapters/out/mail/logging-password-reset-notifier';
 import { PasswordResetTokenOrmEntity } from './adapters/out/persistence/password-reset-token.orm-entity';
 import { RefreshSessionOrmEntity } from './adapters/out/persistence/refresh-session.orm-entity';
+import { TypeOrmPasswordResetTokenRepository } from './adapters/out/persistence/typeorm-password-reset-token.repository';
 import { TypeOrmRefreshSessionRepository } from './adapters/out/persistence/typeorm-refresh-session.repository';
 import { BcryptPasswordHasher } from './adapters/out/security/bcrypt-password-hasher';
 import { JwtTokenIssuer } from './adapters/out/security/jwt-token-issuer';
@@ -30,12 +32,24 @@ import {
 import { TOKEN_DIGEST, TokenDigest } from './application/ports/out/token-digest';
 import { TOKEN_ISSUER, TokenIssuer } from './application/ports/out/token-issuer';
 import { USER_LOOKUP, UserLookup } from './application/ports/out/user-lookup';
-import { PASSWORD_RESET_NOTIFIER } from './application/ports/out/password-reset-notifier';
+import {
+  PASSWORD_RESET_CONFIG,
+  PasswordResetConfig,
+} from './application/ports/out/password-reset-config';
+import {
+  PASSWORD_RESET_NOTIFIER,
+  PasswordResetNotifier,
+} from './application/ports/out/password-reset-notifier';
+import {
+  PASSWORD_RESET_TOKEN_REPOSITORY,
+  PasswordResetTokenRepository,
+} from './application/ports/out/password-reset-token.repository';
 import { USER_PASSWORD_WRITER } from './application/ports/out/user-password-writer';
 import { GetCurrentUserUseCase } from './application/use-cases/get-current-user.use-case';
 import { LoginUseCase } from './application/use-cases/login.use-case';
 import { LogoutUseCase } from './application/use-cases/logout.use-case';
 import { PurgeExpiredRefreshSessionsUseCase } from './application/use-cases/purge-expired-refresh-sessions.use-case';
+import { RequestPasswordResetUseCase } from './application/use-cases/request-password-reset.use-case';
 import { RotateRefreshTokenUseCase } from './application/use-cases/rotate-refresh-token.use-case';
 
 @Module({
@@ -62,6 +76,10 @@ import { RotateRefreshTokenUseCase } from './application/use-cases/rotate-refres
       provide: PASSWORD_RESET_NOTIFIER,
       useClass: LoggingPasswordResetNotifier,
     },
+    {
+      provide: PASSWORD_RESET_CONFIG,
+      useClass: EnvPasswordResetConfig,
+    },
     { provide: PASSWORD_HASHER, useClass: BcryptPasswordHasher },
     { provide: TOKEN_ISSUER, useExisting: JwtTokenIssuer },
     { provide: REFRESH_TOKEN_READER, useExisting: JwtTokenIssuer },
@@ -70,6 +88,10 @@ import { RotateRefreshTokenUseCase } from './application/use-cases/rotate-refres
     {
       provide: REFRESH_SESSION_REPOSITORY,
       useClass: TypeOrmRefreshSessionRepository,
+    },
+    {
+      provide: PASSWORD_RESET_TOKEN_REPOSITORY,
+      useClass: TypeOrmPasswordResetTokenRepository,
     },
     {
       provide: GetCurrentUserUseCase,
@@ -131,6 +153,30 @@ import { RotateRefreshTokenUseCase } from './application/use-cases/rotate-refres
       useFactory: (sessions: RefreshSessionRepository) =>
         new PurgeExpiredRefreshSessionsUseCase(sessions),
       inject: [REFRESH_SESSION_REPOSITORY],
+    },
+    {
+      provide: RequestPasswordResetUseCase,
+      useFactory: (
+        users: UserLookup,
+        resetTokens: PasswordResetTokenRepository,
+        digest: TokenDigest,
+        notifier: PasswordResetNotifier,
+        config: PasswordResetConfig,
+      ) =>
+        new RequestPasswordResetUseCase(
+          users,
+          resetTokens,
+          digest,
+          notifier,
+          config,
+        ),
+      inject: [
+        USER_LOOKUP,
+        PASSWORD_RESET_TOKEN_REPOSITORY,
+        TOKEN_DIGEST,
+        PASSWORD_RESET_NOTIFIER,
+        PASSWORD_RESET_CONFIG,
+      ],
     },
   ],
   exports: [AccessTokenGuard],
