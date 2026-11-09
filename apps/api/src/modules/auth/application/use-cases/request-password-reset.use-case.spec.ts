@@ -53,7 +53,10 @@ class FakeUserLookup implements UserLookup {
 }
 
 class FakeTokenDigest implements TokenDigest {
+  readonly hashed: string[] = [];
+
   hash(value: string): string {
+    this.hashed.push(value);
     return `token-digest:${value}`;
   }
 }
@@ -138,11 +141,14 @@ describe('RequestPasswordResetUseCase', () => {
 
   it('saves nothing and does not notify when the email is unknown', async () => {
     const email = 'missing@example.com';
-    const { useCase, users, tokens, notifier } = createUseCase({ users: [] });
+    const { useCase, users, tokens, digest, notifier } = createUseCase({
+      users: [],
+    });
 
     await useCase.execute({ email });
 
     expect(users.emailsLookedUp).toEqual([email]);
+    expect(digest.hashed).toHaveLength(1);
     expect(tokens.rows).toEqual([]);
     expect(notifier.sent).toEqual([]);
   });
