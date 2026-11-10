@@ -18,21 +18,15 @@ type AuthError =
   | InvalidPasswordResetTokenError
   | PasswordUnchangedError;
 
-const STATUS_BY_ERROR = {
-  InvalidCredentialsError: HttpStatus.UNAUTHORIZED,
-  InvalidRefreshTokenError: HttpStatus.UNAUTHORIZED,
-  UserNotFoundError: HttpStatus.UNAUTHORIZED,
-  InvalidPasswordResetTokenError: HttpStatus.BAD_REQUEST,
-  PasswordUnchangedError: HttpStatus.BAD_REQUEST,
-};
+const ERRORS = new Map()
 
-@Catch(
-  InvalidCredentialsError,
-  InvalidRefreshTokenError,
-  UserNotFoundError,
-  InvalidPasswordResetTokenError,
-  PasswordUnchangedError,
-)
+ERRORS.set(InvalidCredentialsError, HttpStatus.UNAUTHORIZED);
+ERRORS.set(InvalidRefreshTokenError, HttpStatus.UNAUTHORIZED);
+ERRORS.set(UserNotFoundError, HttpStatus.UNAUTHORIZED);
+ERRORS.set(InvalidPasswordResetTokenError, HttpStatus.BAD_REQUEST);
+ERRORS.set(PasswordUnchangedError, HttpStatus.BAD_REQUEST);
+
+@Catch(...ERRORS.keys())
 export class AuthExceptionFilter implements ExceptionFilter {
   catch(error: AuthError, host: ArgumentsHost) {
     const response = host.switchToHttp().getResponse<Response>();
@@ -45,10 +39,10 @@ export class AuthExceptionFilter implements ExceptionFilter {
   }
 
   private status(error: AuthError): HttpStatus {
-    if (!Object.hasOwn(STATUS_BY_ERROR, error.name)) {
+    if (!ERRORS.has(error.constructor)) {
       throw new Error(`No HTTP status for ${error.name}`);
     }
 
-    return STATUS_BY_ERROR[error.name as keyof typeof STATUS_BY_ERROR];
+    return ERRORS.get(error.constructor);
   }
 }
