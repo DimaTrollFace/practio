@@ -3,16 +3,25 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { nxReadySignal } from '@nx/vite/plugins/nx-ready-signal.plugin';
 
+const apiProxy = {
+  '/api': {
+    target: 'http://localhost:3000',
+    changeOrigin: true,
+  },
+};
+
 export default defineConfig(() => ({
   root: import.meta.dirname,
   cacheDir: '../../node_modules/.vite/apps/web',
   server: {
     port: 4200,
     host: 'localhost',
+    proxy: apiProxy,
   },
   preview: {
     port: 4300,
     host: 'localhost',
+    proxy: apiProxy,
   },
   plugins: [react(), nxReadySignal()],
   // Uncomment this if you are using workers.
