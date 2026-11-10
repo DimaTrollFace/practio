@@ -23,7 +23,7 @@ export default defineConfig(() => ({
     host: 'localhost',
     proxy: apiProxy,
   },
-  plugins: [react(), nxReadySignal()],
+  plugins: [react({ jsxImportSource: '@emotion/react' }), nxReadySignal()],
   // Uncomment this if you are using workers.
   // worker: {
   //  plugins: [],
