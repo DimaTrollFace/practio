@@ -1,0 +1,10 @@
+---
+description: Do not drive the browser unless the user asks
+alwaysApply: true
+---
+
+# Browser
+
+Do not open, navigate, or automate the browser unless the user explicitly asks for it in the current request.
+
+Verify web changes with typecheck, tests, or a request to the dev server. Leave browser checks until the user asks.

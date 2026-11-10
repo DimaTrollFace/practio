@@ -1,8 +1,8 @@
 import { StrictMode } from 'react';
 import { Provider } from 'react-redux';
-import { BrowserRouter } from 'react-router-dom';
+import { RouterProvider } from 'react-router';
 import * as ReactDOM from 'react-dom/client';
-import App from './app/app';
+import { router } from './app/router';
 import { store } from './app/store';
 import { refreshAccessToken } from './shared/api';
 
@@ -16,9 +16,7 @@ async function start(): Promise<void> {
   root.render(
     <StrictMode>
       <Provider store={store}>
-        <BrowserRouter>
-          <App />
-        </BrowserRouter>
+        <RouterProvider router={router} />
       </Provider>
     </StrictMode>,
   );
