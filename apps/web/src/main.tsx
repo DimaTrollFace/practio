@@ -1,8 +1,10 @@
 import { StrictMode } from 'react';
+import { Provider } from 'react-redux';
 import { BrowserRouter } from 'react-router-dom';
 import * as ReactDOM from 'react-dom/client';
 import App from './app/app';
-import { refreshAccessToken } from './shared/api/refresh-access-token';
+import { store } from './app/store';
+import { refreshAccessToken } from './shared/api';
 
 async function start(): Promise<void> {
   await refreshAccessToken();
@@ -13,9 +15,11 @@ async function start(): Promise<void> {
 
   root.render(
     <StrictMode>
-      <BrowserRouter>
-        <App />
-      </BrowserRouter>
+      <Provider store={store}>
+        <BrowserRouter>
+          <App />
+        </BrowserRouter>
+      </Provider>
     </StrictMode>,
   );
 }

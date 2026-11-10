@@ -5,11 +5,11 @@ import type { paths } from './schema';
 
 // Paths already include `/api`, which Vite proxies to the Nest API.
 // Credentials send the httpOnly refresh cookie.
-export const baseApi = createClient<paths>({
+export const fetchApi = createClient<paths>({
   baseUrl: window.location.origin,
   credentials: 'include',
 });
 
 // Access token first, so the refresh middleware clones a request that already has the header.
-baseApi.use(accessTokenMiddleware);
-baseApi.use(refreshTokenMiddleware);
+fetchApi.use(accessTokenMiddleware);
+fetchApi.use(refreshTokenMiddleware);
