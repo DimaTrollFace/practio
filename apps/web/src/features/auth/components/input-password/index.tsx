@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Visibility, VisibilityOff } from '@mui/icons-material';
+import { Lock, Visibility, VisibilityOff } from '@mui/icons-material';
 import { IconButton, InputAdornment } from '@mui/material';
 import { useTranslate } from '../../../../shared/hooks/use-translate';
 import { Input, type InputProps } from '../../../../shared/ui/input';
@@ -24,6 +24,11 @@ export function InputPassword(props: InputProps) {
       disableClearable
       slotProps={{
         input: {
+          startAdornment: (
+            <InputAdornment position="start">
+              <Lock fontSize="small" sx={{ color: 'text.secondary' }} />
+            </InputAdornment>
+          ),
           endAdornment: (
             <InputAdornment position="end">
               <IconButton
