@@ -2,13 +2,15 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import { Typography, Paper, Box, Button, Stack } from '@mui/material';
 import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'react-toastify';
-import { setAccessToken } from '../../../shared/api/base/access-token';
+import { setAccessToken } from '../../../shared/api/base';
 import { useFieldProps } from '../../../shared/hooks/use-field-props';
 import { useTranslate } from '../../../shared/hooks/use-translate';
 import { Input } from '../../../shared/ui/input';
 import { loginInputDefaults, loginInputSchema } from '../model/login-input';
 import { useLoginMutation, useLazyCurrentUserQuery } from '../api/session';
 import { isRtkApiError } from '../../../shared/utils/api-helpers';
+import { useNavigate } from 'react-router';
+import { routes } from '../../../app/router';
 
 const ERROR_MAPS: Record<number, string> = {
   401: 'login.invalid-credentials',
@@ -17,7 +19,7 @@ const ERROR_MAPS: Record<number, string> = {
 
 export function LoginPage() {
   const { t } = useTranslate();
-
+  const navigate = useNavigate();
   const [performLogin] = useLoginMutation();
   const [performCurrentUser] = useLazyCurrentUserQuery();
 
@@ -52,6 +54,8 @@ export function LoginPage() {
       toast.error(t(message));
       return;
     }
+
+    navigate(routes.$path());
   });
 
   return (
