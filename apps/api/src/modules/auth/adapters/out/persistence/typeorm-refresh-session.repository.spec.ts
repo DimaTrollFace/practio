@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { Client } from 'pg';
+import { databaseNames, ensureDatabase } from '@practio/testing-db';
 import { DataSource, Repository } from 'typeorm';
 import {
   afterAll,
@@ -16,8 +16,6 @@ import { RefreshSession } from '../../../domain/entities/refresh-session';
 import { RefreshSessionOrmEntity } from './refresh-session.orm-entity';
 import { TypeOrmRefreshSessionRepository } from './typeorm-refresh-session.repository';
 
-// Separate from the app database so a truncate cannot wipe local sessions.
-const TEST_DATABASE = 'practio_test';
 const USER_ID = '11111111-1111-4111-8111-111111111111';
 const SECOND_USER_ID = '22222222-2222-4222-8222-222222222222';
 const THIRD_USER_ID = '33333333-3333-4333-8333-333333333333';
@@ -49,59 +47,20 @@ function createSession(
   };
 }
 
-function quoteIdent(name: string): string {
-  if (!/^[a-z_][a-z0-9_]*$/.test(name)) {
-    throw new Error(`Refusing to create a database named ${name}`);
-  }
-
-  return `"${name}"`;
-}
-
-async function withClient(
-  database: string,
-  run: (client: Client) => Promise<void>,
-): Promise<void> {
-  const client = new Client({ ...connection, database });
-  await client.connect();
-  try {
-    await run(client);
-  } finally {
-    await client.end();
-  }
-}
-
-// PrimaryGeneratedColumn('uuid') defaults to uuid_generate_v4(), same as the app
-// database. A newly created database does not have that extension yet.
-async function ensureTestDatabase(): Promise<void> {
-  await withClient(process.env.DB_NAME ?? 'practio', async (admin) => {
-    const existing = await admin.query(
-      'SELECT 1 FROM pg_database WHERE datname = $1',
-      [TEST_DATABASE],
-    );
-    if (existing.rowCount !== 0) return;
-
-    await admin.query(`CREATE DATABASE ${quoteIdent(TEST_DATABASE)}`);
-  });
-
-  await withClient(TEST_DATABASE, async (test) => {
-    await test.query('CREATE EXTENSION IF NOT EXISTS "uuid-ossp"');
-  });
-}
-
 describe('TypeOrmRefreshSessionRepository', () => {
   let dataSource: DataSource;
   let rows: Repository<RefreshSessionOrmEntity>;
   let repository: TypeOrmRefreshSessionRepository;
 
   beforeAll(async () => {
-    await ensureTestDatabase();
+    await ensureDatabase(databaseNames.test);
     dataSource = new DataSource({
       type: 'postgres',
       host: connection.host,
       port: connection.port,
       username: connection.user,
       password: connection.password,
-      database: TEST_DATABASE,
+      database: databaseNames.test,
       entities: [RefreshSessionOrmEntity],
       // The API has no migration files, so this suite applies the entity schema
       // itself. It never connects to the app database.

@@ -26,6 +26,31 @@
           "build",
           "@practio/api:serve"
         ]
+      },
+      "dev-e2e": {
+        "continuous": true,
+        "executor": "nx:run-commands",
+        "readyWhen": {
+          "signal": true
+        },
+        "options": {
+          "cwd": "apps/web",
+          "command": "API_PORT=3099 vite --port 4299 --strictPort"
+        }
+      },
+      "preview-e2e": {
+        "continuous": true,
+        "executor": "nx:run-commands",
+        "dependsOn": [
+          "build"
+        ],
+        "readyWhen": {
+          "signal": true
+        },
+        "options": {
+          "cwd": "apps/web",
+          "command": "API_PORT=3099 vite preview --port 4300 --strictPort"
+        }
       }
     }
   },

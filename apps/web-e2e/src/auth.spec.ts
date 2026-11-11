@@ -1,10 +1,13 @@
 import { randomUUID } from 'node:crypto';
 import { expect, test as base, type Page } from '@playwright/test';
 import {
+  databaseNames,
   deleteSeededUser,
   seedUser,
   type SeededUser,
-} from './support/seed-user';
+} from '@practio/testing-db';
+
+const database = databaseNames.e2e;
 
 const test = base.extend<{ seededUser: SeededUser }>({
   seededUser: async (
@@ -12,9 +15,9 @@ const test = base.extend<{ seededUser: SeededUser }>({
     {},
     use,
   ) => {
-    const user = await seedUser();
+    const user = await seedUser(database);
     await use(user);
-    await deleteSeededUser(user.id);
+    await deleteSeededUser(database, user.id);
   },
 });
 

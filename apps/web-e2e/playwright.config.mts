@@ -1,12 +1,12 @@
 import { defineConfig, devices } from '@playwright/test';
 import { nxE2EPreset } from '@nx/playwright/preset';
-import { getReadyUrl, workspaceRoot } from '@nx/devkit';
+import { workspaceRoot } from '@nx/devkit';
 
 const isCI = !!process.env['CI'];
-// getReadyUrl moves the address to the port the server task reported.
-const webServerAddress = getReadyUrl(
-  isCI ? 'http://localhost:4300' : 'http://localhost:4200',
-);
+// A fixed port, so a dev server already open on 4200 cannot answer this run.
+const webServerAddress = isCI
+  ? 'http://localhost:4300'
+  : 'http://localhost:4299';
 
 // For CI, you may want to set BASE_URL to the deployed application.
 const baseURL = process.env['BASE_URL'] || webServerAddress;
@@ -35,14 +35,34 @@ export default defineConfig({
     /* Collect trace when retrying the failed test. See https://playwright.dev/docs/trace-viewer */
     trace: 'on-first-retry',
   },
-  webServer: {
-    command: isCI
-      ? 'npx nx run @practio/web:preview'
-      : 'npx nx run @practio/web:dev',
-    url: webServerAddress,
-    reuseExistingServer: true,
-    cwd: workspaceRoot,
-  },
+  webServer: [
+    {
+      command: 'node apps/api/dist/main.js',
+      url: 'http://localhost:3099/api/docs',
+      reuseExistingServer: false,
+      timeout: 180_000,
+      cwd: workspaceRoot,
+      env: {
+        ...process.env,
+        DB_NAME: 'practio_e2e',
+        DB_SYNCHRONIZE: 'true',
+        PORT: '3099',
+      },
+    },
+    {
+      command: isCI
+        ? 'npx vite build && npx vite preview --port 4300 --strictPort'
+        : 'npx vite --port 4299 --strictPort',
+      url: webServerAddress,
+      reuseExistingServer: false,
+      timeout: 180_000,
+      cwd: `${workspaceRoot}/apps/web`,
+      env: {
+        ...process.env,
+        API_PORT: '3099',
+      },
+    },
+  ],
   projects: [
     {
       name: 'chromium',

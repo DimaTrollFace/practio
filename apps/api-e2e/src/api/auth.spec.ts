@@ -12,14 +12,17 @@ import {
 import {
   countPasswordResetTokens,
   countPasswordResetTokensForEmail,
+  databaseNames,
   deleteSeededUser,
   seedPasswordResetToken,
   seedUser,
-} from '../support/seed-user';
+} from '@practio/testing-db';
+
+const database = databaseNames.e2e;
 
 describe('auth session', () => {
   it('logs in, reads the current user, refreshes, and logs out', async () => {
-    const user = await seedUser();
+    const user = await seedUser(database);
 
     try {
       const loggedIn = await login({
@@ -75,7 +78,7 @@ describe('auth session', () => {
       expect(meAfterLogout.status).toBe(200);
       expect(meAfterLogout.body).toEqual({ id: user.id, email: user.email });
     } finally {
-      await deleteSeededUser(user.id);
+      await deleteSeededUser(database, user.id);
     }
   });
 });
@@ -84,7 +87,7 @@ describe('auth session', () => {
 // This file uses 17 login calls. A 400 still counts: the guard runs first.
 describe('rejected auth requests', () => {
   it('rejects a wrong password without setting a cookie', async () => {
-    const user = await seedUser();
+    const user = await seedUser(database);
 
     try {
       const response = await login({
@@ -94,7 +97,7 @@ describe('rejected auth requests', () => {
 
       expectInvalidCredentials(response);
     } finally {
-      await deleteSeededUser(user.id);
+      await deleteSeededUser(database, user.id);
     }
   });
 
@@ -123,7 +126,7 @@ describe('rejected auth requests', () => {
   });
 
   it('logs in when the email has different case and surrounding spaces', async () => {
-    const user = await seedUser();
+    const user = await seedUser(database);
 
     try {
       const loggedIn = await login({
@@ -138,7 +141,7 @@ describe('rejected auth requests', () => {
       expect(me.status).toBe(200);
       expect(me.body).toEqual({ id: user.id, email: user.email });
     } finally {
-      await deleteSeededUser(user.id);
+      await deleteSeededUser(database, user.id);
     }
   });
 
@@ -153,7 +156,7 @@ describe('rejected auth requests', () => {
   });
 
   it('rejects GET /me when only the refresh cookie is sent', async () => {
-    const user = await seedUser();
+    const user = await seedUser(database);
 
     try {
       const loggedIn = await login({
@@ -168,7 +171,7 @@ describe('rejected auth requests', () => {
 
       expectUnauthorized(response);
     } finally {
-      await deleteSeededUser(user.id);
+      await deleteSeededUser(database, user.id);
     }
   });
 
@@ -209,7 +212,7 @@ describe('rejected auth requests', () => {
 
 describe('forgot password', () => {
   it('answers the same way for a known and an unknown email', async () => {
-    const user = await seedUser();
+    const user = await seedUser(database);
     const unknownEmail = `missing-${randomUUID()}@example.com`;
     const message = 'If an account exists, we sent a reset link.';
 
@@ -221,10 +224,10 @@ describe('forgot password', () => {
       expect(unknown.status).toBe(202);
       expect(known.body).toEqual({ message });
       expect(unknown.body).toEqual(known.body);
-      expect(await countPasswordResetTokens(user.id)).toBe(1);
-      expect(await countPasswordResetTokensForEmail(unknownEmail)).toBe(0);
+      expect(await countPasswordResetTokens(database, user.id)).toBe(1);
+      expect(await countPasswordResetTokensForEmail(database, unknownEmail)).toBe(0);
     } finally {
-      await deleteSeededUser(user.id);
+      await deleteSeededUser(database, user.id);
     }
   });
 });
@@ -233,10 +236,10 @@ const NEW_PASSWORD = 'new-secret';
 
 describe('reset password', () => {
   it('rejects a garbage token', async () => {
-    const user = await seedUser();
+    const user = await seedUser(database);
 
     try {
-      await seedPasswordResetToken(user.id);
+      await seedPasswordResetToken(database, user.id);
       const response = await resetPassword({
         token: 'not-a-reset-token',
         password: NEW_PASSWORD,
@@ -255,15 +258,15 @@ describe('reset password', () => {
 
       expect(loggedIn.status).toBe(200);
     } finally {
-      await deleteSeededUser(user.id);
+      await deleteSeededUser(database, user.id);
     }
   });
 
   it('rejects the current password and the old password still logs in', async () => {
-    const user = await seedUser('long-secret');
+    const user = await seedUser(database, 'long-secret');
 
     try {
-      const reset = await seedPasswordResetToken(user.id);
+      const reset = await seedPasswordResetToken(database, user.id);
       const response = await resetPassword({
         token: reset.rawToken,
         password: user.password,
@@ -282,19 +285,19 @@ describe('reset password', () => {
 
       expect(loggedIn.status).toBe(200);
     } finally {
-      await deleteSeededUser(user.id);
+      await deleteSeededUser(database, user.id);
     }
   });
 
   it('sets the new password and revokes the existing refresh session', async () => {
-    const user = await seedUser();
+    const user = await seedUser(database);
 
     try {
       const loggedIn = await login({
         email: user.email,
         password: user.password,
       });
-      const reset = await seedPasswordResetToken(user.id);
+      const reset = await seedPasswordResetToken(database, user.id);
       const response = await resetPassword({
         token: reset.rawToken,
         password: NEW_PASSWORD,
@@ -321,7 +324,7 @@ describe('reset password', () => {
         message: 'Invalid refresh token',
       });
     } finally {
-      await deleteSeededUser(user.id);
+      await deleteSeededUser(database, user.id);
     }
   });
 });

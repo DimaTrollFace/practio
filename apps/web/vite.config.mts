@@ -5,7 +5,7 @@ import { nxReadySignal } from '@nx/vite/plugins/nx-ready-signal.plugin';
 
 const apiProxy = {
   '/api': {
-    target: 'http://localhost:3000',
+    target: `http://localhost:${process.env.API_PORT ?? 3000}`,
     changeOrigin: true,
   },
 };

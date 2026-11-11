@@ -60,6 +60,25 @@
             "buildTarget": "@practio/api:build:production"
           }
         }
+      },
+      "serve-e2e": {
+        "continuous": true,
+        "executor": "nx:run-commands",
+        "dependsOn": [
+          "build",
+          "testing-db:ensure-e2e-database"
+        ],
+        "readyWhen": {
+          "signal": true
+        },
+        "options": {
+          "command": "DB_NAME=practio_e2e DB_SYNCHRONIZE=true PORT=3099 node apps/api/dist/main.js"
+        }
+      },
+      "test": {
+        "dependsOn": [
+          "^build"
+        ]
       }
     }
   },
@@ -85,6 +104,7 @@
   },
   "devDependencies": {
     "@nestjs/testing": "^12.0.0",
+    "@practio/testing-db": "^0.0.1",
     "@types/bcrypt": "^6.0.0",
     "@types/cookie-parser": "^1.4.10",
     "@types/pg": "^8.23.1"

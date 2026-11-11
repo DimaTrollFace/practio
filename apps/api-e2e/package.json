@@ -3,14 +3,9 @@
   "version": "0.0.1",
   "private": true,
   "dependencies": {
-    "bcrypt": "^6.0.0",
+    "@practio/testing-db": "^0.0.1",
     "dotenv": "^16.4.7",
-    "pg": "^8.23.1",
     "tough-cookie": "^6.1.0"
-  },
-  "devDependencies": {
-    "@types/bcrypt": "^6.0.0",
-    "@types/pg": "^8.23.1"
   },
   "nx": {
     "implicitDependencies": [
@@ -18,10 +13,10 @@
     ],
     "targets": {
       "e2e": {
-        "command": "vitest run --config vitest.e2e.config.mts",
+        "command": "PORT=3099 vitest run --config vitest.e2e.config.mts",
         "dependsOn": [
-          "@practio/api:build",
-          "@practio/api:serve"
+          "testing-db:build",
+          "@practio/api:serve-e2e"
         ],
         "options": {
           "cwd": "apps/api-e2e"
