@@ -1,5 +1,5 @@
 import type { MiddlewareCallbackParams } from 'openapi-fetch';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearAccessToken, setAccessToken } from './access-token';
 import { refreshTokenMiddleware } from './refresh-token-middleware';
 
@@ -29,9 +29,7 @@ function requestContext(
     schemaPath,
     id,
     params: {},
-    options: {
-      fetch: fetchMock,
-    } as unknown as MiddlewareCallbackParams['options'],
+    options: {} as MiddlewareCallbackParams['options'],
   };
 }
 
@@ -53,10 +51,15 @@ function asRequest(input: RequestInfo | URL | undefined): Request {
 
 describe('refreshTokenMiddleware', () => {
   beforeEach(() => {
+    vi.stubGlobal('fetch', fetchMock);
     refreshAccessToken.mockReset();
     refreshAccessToken.mockResolvedValue(false);
-    fetchMock.mockReset();
     clearAccessToken();
+  });
+
+  afterEach(() => {
+    fetchMock.mockReset();
+    vi.unstubAllGlobals();
   });
 
   it.each([
@@ -106,6 +109,7 @@ describe('refreshTokenMiddleware', () => {
     expect(result).toBe(retryResponse);
     expect(refreshAccessToken).toHaveBeenCalledTimes(1);
     expect(fetchMock).toHaveBeenCalledTimes(1);
+
     const retry = asRequest(fetchMock.mock.calls[0][0]);
 
     expect(retry).not.toBe(request);

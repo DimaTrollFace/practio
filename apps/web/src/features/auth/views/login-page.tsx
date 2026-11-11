@@ -70,7 +70,7 @@ export function LoginPage() {
         sx={{ p: 4, width: '100%', maxWidth: 400 }}
       >
         <Stack spacing={2}>
-          <Typography component="h1" variant="h5">
+          <Typography component="h1" variant="h2">
             {t('login.title')}
           </Typography>
           <Controller

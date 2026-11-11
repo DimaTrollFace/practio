@@ -1,12 +1,20 @@
 import { MiddlewareFunction, redirect } from "react-router";
-import { selectCurrentUser } from "../../features/auth";
 import { store } from "../../shared/store";
+import { isRtkApiError } from "../../shared/utils/api-helpers";
 import { routes } from "./routes";
+import { sessionApi } from "../../features/auth/api/session";
 
-export const authMiddleware: MiddlewareFunction = (_, next) => {
-    const user = selectCurrentUser(store.getState());
+export const authMiddleware: MiddlewareFunction = async (_, next) => {
+    const request = store.dispatch(sessionApi.endpoints.currentUser.initiate());
+    request.unsubscribe();
 
-    if (!user) {
+    const result = await request;
+
+    if (isRtkApiError(result)) {
+        return redirect(routes.login.$path());
+    }
+
+    if (!result.data) {
         return redirect(routes.login.$path());
     }
 

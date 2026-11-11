@@ -25,16 +25,16 @@ export const InputLabel: React.FC<LabelProps> = ({ children, required }) => {
     <FormLabel
       component="div"
       sx={{
-        mb: 0.3,
-        fontSize: '1.2rem',
-        color: 'var(--mui-palette-text-secondary)',
+        mb: 0.5,
         whiteSpace: 'nowrap',
         overflow: 'hidden',
         textOverflow: 'ellipsis',
       }}
     >
       {children}
-      {required && <span style={{ color: 'red' }}> *</span>}
+      {required && (
+        <span style={{ color: 'var(--mui-palette-error-main)' }}> *</span>
+      )}
     </FormLabel>
   );
 };

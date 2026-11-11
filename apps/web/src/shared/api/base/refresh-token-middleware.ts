@@ -20,7 +20,7 @@ export const refreshTokenMiddleware: Middleware = {
     return request;
   },
 
-  async onResponse({ response, schemaPath, id, options }) {
+  async onResponse({ response, schemaPath, id }) {
     const retry = pendingRetries.get(id);
     pendingRetries.delete(id);
 
@@ -29,11 +29,14 @@ export const refreshTokenMiddleware: Middleware = {
     }
 
     const refreshed = await refreshAccessToken();
+
     const token = readAccessToken();
     if (!refreshed || !token) return response;
 
     retry.headers.set('Authorization', `Bearer ${token}`);
-    return options.fetch(retry);
+    const result = await fetch(retry);
+
+    return result;
   },
 
   onError({ id }) {
