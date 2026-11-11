@@ -20,13 +20,23 @@ export const router = createBrowserRouter([
             },
             children: [
               {
-                path: routes.login.$path(),
                 lazy: {
                   Component: () =>
-                    import('../../features/auth/views/login-page').then(
-                      (module) => module.LoginPage,
+                    import('../layouts/login').then(
+                      (module) => module.LoginLayout,
                     ),
                 },
+                children: [
+                  {
+                    path: routes.login.$path(),
+                    lazy: {
+                      Component: () =>
+                        import('../../features/auth/views/login-page').then(
+                          (module) => module.LoginPage,
+                        ),
+                    },
+                  },
+                ],
               },
             ],
           },

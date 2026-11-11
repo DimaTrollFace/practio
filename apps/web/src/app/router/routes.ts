@@ -4,7 +4,10 @@ export const routes = route({
   path: '',
   children: {
     login: route({
-      path: 'login'
+      path: 'login',
+    }),
+    forgotPassword: route({
+      path: 'forgot-password',
     }),
   }
 });

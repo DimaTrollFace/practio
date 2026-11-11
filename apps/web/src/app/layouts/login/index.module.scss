@@ -1,0 +1,54 @@
+.root {
+    display: flex;
+    flex-direction: column;
+    min-height: calc(var(--vh, 1vh) * 100 - 0.01px);
+    background: var(--mui-palette-background-default);
+}
+
+.brand {
+    display: grid;
+    grid-template-rows: auto 1fr;
+    gap: 2.4rem;
+    padding: 3.2rem;
+    background: var(--mui-palette-primary-main);
+    color: var(--mui-palette-primary-contrastText);
+}
+
+.wordmark {
+    display: flex;
+    align-items: center;
+    gap: 1.2rem;
+}
+
+.tagline {
+    max-width: 36rem;
+    align-self: center;
+    font-size: 1.8rem;
+    font-weight: 400;
+    line-height: 2.8rem;
+    color: rgb(255 255 255 / 90%);
+}
+
+.panel {
+    display: flex;
+    flex: 1;
+    align-items: center;
+    justify-content: center;
+    padding: 2.4rem 1.6rem;
+}
+
+@media (min-width: 1024px) {
+    .root {
+        flex-direction: row;
+    }
+
+    .brand {
+        width: 46%;
+        padding: 6.4rem;
+    }
+
+    .panel {
+        width: 54%;
+        padding: 6.4rem;
+    }
+}
