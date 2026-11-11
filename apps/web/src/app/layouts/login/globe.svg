@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 800" width="800" height="800" fill="none">
+  <!-- Outer glowing rings -->
+  <circle cx="400" cy="400" r="360" stroke="#ffffff" stroke-opacity="0.12" stroke-width="1.5" stroke-dasharray="6 6"/>
+  <circle cx="400" cy="400" r="340" stroke="#ffffff" stroke-opacity="0.2" stroke-width="2"/>
+  
+  <!-- Latitude / horizontal ellipses -->
+  <ellipse cx="400" cy="400" rx="340" ry="80" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1.5"/>
+  <ellipse cx="400" cy="400" rx="340" ry="180" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1.5"/>
+  <ellipse cx="400" cy="400" rx="340" ry="270" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1.5"/>
+  <line x1="60" y1="400" x2="740" y2="400" stroke="#ffffff" stroke-opacity="0.25" stroke-width="1.5"/>
+
+  <!-- Longitude / vertical ellipses & axis -->
+  <ellipse cx="400" cy="400" rx="90" ry="340" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1.5"/>
+  <ellipse cx="400" cy="400" rx="200" ry="340" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1.5"/>
+  <ellipse cx="400" cy="400" rx="290" ry="340" stroke="#ffffff" stroke-opacity="0.18" stroke-width="1.5"/>
+  <line x1="400" y1="60" x2="400" y2="740" stroke="#ffffff" stroke-opacity="0.25" stroke-width="1.5"/>
+
+  <!-- Subtle network nodes / data points -->
+  <circle cx="400" cy="220" r="4" fill="#ffffff" fill-opacity="0.5"/>
+  <circle cx="490" cy="280" r="3.5" fill="#ffffff" fill-opacity="0.4"/>
+  <circle cx="310" cy="320" r="3" fill="#ffffff" fill-opacity="0.45"/>
+  <circle cx="560" cy="400" r="4" fill="#ffffff" fill-opacity="0.6"/>
+  <circle cx="240" cy="400" r="3.5" fill="#ffffff" fill-opacity="0.5"/>
+  <circle cx="460" cy="480" r="3" fill="#ffffff" fill-opacity="0.4"/>
+  <circle cx="340" cy="520" r="4" fill="#ffffff" fill-opacity="0.5"/>
+  <circle cx="400" cy="580" r="3.5" fill="#ffffff" fill-opacity="0.45"/>
+  
+  <!-- Subtle arc connecting nodes -->
+  <path d="M 310 320 Q 400 350 490 280" stroke="#ffffff" stroke-opacity="0.2" stroke-width="1.5" stroke-dasharray="3 3"/>
+  <path d="M 240 400 Q 340 470 460 480" stroke="#ffffff" stroke-opacity="0.2" stroke-width="1.5" stroke-dasharray="3 3"/>
+</svg>

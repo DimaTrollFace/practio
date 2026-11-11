@@ -2,6 +2,15 @@
   "name": "@practio/web-e2e",
   "version": "0.0.1",
   "private": true,
+  "dependencies": {
+    "bcrypt": "^6.0.0",
+    "dotenv": "^16.4.7",
+    "pg": "^8.23.1"
+  },
+  "devDependencies": {
+    "@types/bcrypt": "^6.0.0",
+    "@types/pg": "^8.23.1"
+  },
   "nx": {
     "implicitDependencies": [
       "@practio/web"

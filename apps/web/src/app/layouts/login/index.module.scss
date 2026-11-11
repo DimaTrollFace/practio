@@ -6,27 +6,47 @@
 }
 
 .brand {
-    display: grid;
-    grid-template-rows: auto 1fr;
-    gap: 2.4rem;
+    position: relative;
+    display: flex;
+    flex-direction: column;
     padding: 3.2rem;
+    overflow: hidden;
     background: var(--mui-palette-primary-main);
     color: var(--mui-palette-primary-contrastText);
 }
 
 .wordmark {
+    position: relative;
+    z-index: 1;
     display: flex;
     align-items: center;
     gap: 1.2rem;
 }
 
 .tagline {
+    position: absolute;
+    top: 50%;
+    left: 3.2rem;
+    z-index: 1;
     max-width: 36rem;
-    align-self: center;
     font-size: 1.8rem;
     font-weight: 400;
     line-height: 2.8rem;
     color: rgb(255 255 255 / 90%);
+    transform: translateY(-50%);
+}
+
+.globe {
+    position: absolute;
+    right: 0;
+    bottom: 0;
+    z-index: 0;
+    display: block;
+    width: min(100%, 56rem);
+    height: auto;
+    pointer-events: none;
+    user-select: none;
+    transform: translate(12%, 18%);
 }
 
 .panel {
@@ -45,6 +65,10 @@
     .brand {
         width: 46%;
         padding: 6.4rem;
+    }
+
+    .tagline {
+        left: 6.4rem;
     }
 
     .panel {

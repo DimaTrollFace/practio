@@ -62,6 +62,8 @@ export function LoginPage() {
   return (
     <Paper
       component="form"
+      // Leave email checks to Yup so the message stays translated.
+      noValidate
       onSubmit={onSubmit}
       sx={{ p: { xs: 4, sm: 5 }, width: '100%', maxWidth: 400 }}
     >
@@ -115,6 +117,7 @@ export function LoginPage() {
           {t('login-forgot-password')}
         </Link>
         <Button
+          data-testid="login-submit"
           fullWidth
           loading={formState.isSubmitting}
           sx={{ minHeight: 40 }}

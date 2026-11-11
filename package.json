@@ -5,7 +5,9 @@
   "scripts": {
     "start:dev": "npx nx run @practio/web:serve",
     "test": "npx nx run-many -t test",
-    "test:e2e": "npx nx e2e @practio/api-e2e",
+    "test:web": "npx nx test @practio/web",
+    "test:api:e2e": "npx nx e2e @practio/api-e2e",
+    "test:web:e2e": "npx nx e2e @practio/web-e2e",
     "db:up": "docker compose up -d --wait",
     "db:seed": "npx ts-node --project apps/api/tsconfig.seed.json apps/api/src/database/seed.ts",
     "db:down": "docker compose down",
@@ -43,6 +45,7 @@
     "@swc/helpers": "~0.5.18",
     "@testing-library/dom": "10.4.0",
     "@testing-library/react": "16.3.0",
+    "@testing-library/user-event": "^14.6.9",
     "@types/node": "^22.0.0",
     "@types/react": "^19.0.0",
     "@types/react-dom": "^19.0.0",

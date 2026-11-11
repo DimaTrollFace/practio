@@ -1,0 +1,78 @@
+import { useState } from 'react';
+import { describe, expect, it, vi } from 'vitest';
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { renderWithProviders } from '../../test/render';
+import { Input } from './input';
+
+function textbox(): HTMLInputElement {
+  const input = screen.getByRole('textbox');
+  if (!(input instanceof HTMLInputElement)) {
+    throw new Error('Expected a text input');
+  }
+
+  return input;
+}
+
+function ClearableName() {
+  const [value, setValue] = useState('Ada');
+
+  return (
+    <Input
+      label="Name"
+      value={value}
+      onChange={(event) => setValue(event.target.value)}
+    />
+  );
+}
+
+describe('Input', () => {
+  it('hides the clear button when the value is empty', () => {
+    renderWithProviders(<Input label="Name" value="" onChange={vi.fn()} />);
+
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('hides the clear button when the value is null', () => {
+    renderWithProviders(
+      <Input label="Name" value={null as unknown as string} onChange={vi.fn()} />,
+    );
+
+    expect(screen.queryByRole('button')).toBeNull();
+    expect(textbox().value).toBe('');
+  });
+
+  it('hides the clear button when the field is read only', () => {
+    renderWithProviders(
+      <Input label="Name" readOnly value="Ada" onChange={vi.fn()} />,
+    );
+
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('hides the clear button when clearing is disabled', () => {
+    renderWithProviders(
+      <Input disableClearable label="Name" value="Ada" onChange={vi.fn()} />,
+    );
+
+    expect(screen.queryByRole('button')).toBeNull();
+  });
+
+  it('clears the field and notifies the form', async () => {
+    const user = userEvent.setup();
+
+    renderWithProviders(<ClearableName />);
+
+    await user.click(screen.getByRole('button'));
+
+    expect(textbox().value).toBe('');
+  });
+
+  it('marks a required label', () => {
+    renderWithProviders(
+      <Input required label="Name" value="" onChange={vi.fn()} />,
+    );
+
+    expect(screen.getByText('Name').textContent).toBe('Name *');
+  });
+});

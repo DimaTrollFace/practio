@@ -1,6 +1,7 @@
 import { Chip, Typography } from '@mui/material';
 import { Outlet } from 'react-router';
 import { useTranslate } from '../../../shared/hooks/use-translate';
+import globe from './globe.svg';
 import styles from './index.module.scss';
 
 export function LoginLayout() {
@@ -33,6 +34,7 @@ export function LoginLayout() {
           />
         </div>
         <p className={styles.tagline}>{t('auth-layout-tagline')}</p>
+        <img alt="" className={styles.globe} src={globe} />
       </section>
       <section className={styles.panel}>
         <Outlet />
