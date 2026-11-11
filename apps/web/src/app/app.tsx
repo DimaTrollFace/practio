@@ -4,6 +4,7 @@ import { StoreProvider } from './providers/store-provider';
 import { ThemeProvider } from './providers/theme-provider';
 import { ToastProvider } from './providers/toast-provider';
 import { TranslateProvider } from './providers/translate-provider';
+import { AuthProvider } from '../features/auth';
 
 export function App() {
   return (
@@ -12,7 +13,9 @@ export function App() {
         <MetadataProvider>
           <ThemeProvider>
             <ToastProvider>
-              <Outlet />
+              <AuthProvider>
+                <Outlet />
+              </AuthProvider>
             </ToastProvider>
           </ThemeProvider>
         </MetadataProvider>

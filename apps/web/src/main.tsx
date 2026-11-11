@@ -6,11 +6,11 @@ import { StrictMode } from 'react';
 import { RouterProvider } from 'react-router';
 import * as ReactDOM from 'react-dom/client';
 import { router } from './app/router';
-import { refreshAccessToken } from './shared/api';
+import { installYupMessages } from './shared/lib/yup-messages';
+
+installYupMessages();
 
 async function start(): Promise<void> {
-  await refreshAccessToken();
-
   const root = ReactDOM.createRoot(
     document.getElementById('root') as HTMLElement,
   );
@@ -23,4 +23,3 @@ async function start(): Promise<void> {
 }
 
 void start();
-

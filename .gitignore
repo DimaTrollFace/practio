@@ -38,6 +38,9 @@ testem.log
 .env
 .env.local
 
+# local MCP credentials
+.cursor/mcp.headers
+
 # System Files
 .DS_Store
 Thumbs.db
