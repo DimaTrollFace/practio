@@ -1,7 +1,11 @@
 import { fetchApi } from '../../../shared/api/base/fetch-api';
 import { rtkApi } from '../../../shared/api/base/rtk-api';
+import type { components } from '../../../shared/api/base/schema';
+import type { ForgotPasswordInput } from '../model/forgot-password-input';
 import type { LoginInput } from '../model/login-input';
 import type { CurrentUser, AccessToken } from '../types/session';
+
+type ForgotPasswordResult = components['schemas']['ForgotPasswordResponseDto'];
 
 export const sessionApi = rtkApi.injectEndpoints({
   endpoints: (build) => ({
@@ -37,7 +41,30 @@ export const sessionApi = rtkApi.injectEndpoints({
         }
       },
     }),
+    forgotPassword: build.mutation<ForgotPasswordResult, ForgotPasswordInput>({
+      async queryFn(input) {
+        try {
+          const { data, response } = await fetchApi.POST(
+            '/api/auth/forgot-password',
+            { body: input },
+          );
+
+          if (!response.ok || !data) {
+            return { error: { code: response.status, data: undefined } };
+          }
+
+          return { data };
+        } catch (cause) {
+          return { error: { code: 0, data: cause } };
+        }
+      },
+    }),
   }),
 });
 
-export const { useCurrentUserQuery, useLoginMutation, useLazyCurrentUserQuery } = sessionApi;
+export const {
+  useCurrentUserQuery,
+  useLoginMutation,
+  useLazyCurrentUserQuery,
+  useForgotPasswordMutation,
+} = sessionApi;

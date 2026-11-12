@@ -84,6 +84,50 @@ describe('sessionApi', () => {
     expect(result.error).toEqual({ code: 500, data: null });
   });
 
+  it('returns the accepted message from a password reset request', async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse(
+        { message: 'If an account exists, we sent a reset link.' },
+        202,
+      ),
+    );
+
+    const result = await store.dispatch(
+      sessionApi.endpoints.forgotPassword.initiate({
+        email: 'ada@example.com',
+      }),
+    );
+
+    expect(result.data).toEqual({
+      message: 'If an account exists, we sent a reset link.',
+    });
+  });
+
+  it('returns the response status when a password reset request is rejected', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ message: 'slow down' }, 429));
+
+    const result = await store.dispatch(
+      sessionApi.endpoints.forgotPassword.initiate({
+        email: 'ada@example.com',
+      }),
+    );
+
+    expect(result.error).toEqual({ code: 429, data: undefined });
+  });
+
+  it('returns a zero code when a password reset request cannot reach the network', async () => {
+    const cause = { message: 'offline' };
+    fetchMock.mockRejectedValue(cause);
+
+    const result = await store.dispatch(
+      sessionApi.endpoints.forgotPassword.initiate({
+        email: 'ada@example.com',
+      }),
+    );
+
+    expect(result.error).toEqual({ code: 0, data: cause });
+  });
+
   it('returns a zero code when the current user read cannot reach the network', async () => {
     const cause = { message: 'offline' };
     fetchMock.mockRejectedValue(cause);

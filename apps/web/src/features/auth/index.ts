@@ -5,3 +5,9 @@ export type { CurrentUser } from './types/session';
 export function loadLoginPage() {
   return import('./views/login-page').then((module) => module.LoginPage);
 }
+
+export function loadForgotPasswordPage() {
+  return import('./views/forgot-password-page').then(
+    (module) => module.ForgotPasswordPage,
+  );
+}
