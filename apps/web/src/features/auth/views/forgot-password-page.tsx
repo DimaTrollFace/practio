@@ -1,14 +1,6 @@
 import { yupResolver } from '@hookform/resolvers/yup';
+import { ArrowBack, ArrowForward, LockReset, Mail } from '@mui/icons-material';
 import {
-  ArrowBack,
-  ArrowForward,
-  LockReset,
-  Mail,
-  MarkEmailRead,
-} from '@mui/icons-material';
-import {
-  Alert,
-  AlertTitle,
   Button,
   Divider,
   InputAdornment,
@@ -28,6 +20,7 @@ import { useTranslate } from '../../../shared/hooks/use-translate';
 import { Input } from '../../../shared/ui/input';
 import { isRtkApiError } from '../../../shared/utils/api-helpers';
 import { useForgotPasswordMutation } from '../api/session';
+import { ForgotPasswordSentAlert } from '../components/forgot-password-sent-alert';
 import {
   forgotPasswordInputDefaults,
   forgotPasswordInputSchema,
@@ -97,23 +90,7 @@ export function ForgotPasswordPage() {
             {t('forgot-password-subtitle')}
           </Typography>
         </Stack>
-        {sent ? (
-          <Alert
-            icon={<MarkEmailRead fontSize="inherit" />}
-            severity="info"
-            sx={{
-              alignItems: 'flex-start',
-              bgcolor: 'background.default',
-              color: 'text.primary',
-              '& .MuiAlert-icon': { color: 'primary.main' },
-            }}
-          >
-            <AlertTitle>{t('forgot-password-sent-title')}</AlertTitle>
-            <Typography color="text.secondary" variant="caption">
-              {t('forgot-password-sent-hint')}
-            </Typography>
-          </Alert>
-        ) : null}
+        {sent ? <ForgotPasswordSentAlert /> : null}
         <Controller
           control={control}
           name="email"
