@@ -3,6 +3,7 @@ import { expect, test as base, type Page } from '@playwright/test';
 import {
   databaseNames,
   deleteSeededUser,
+  seedPasswordResetToken,
   seedUser,
   type SeededUser,
 } from '@practio/testing-db';
@@ -21,11 +22,21 @@ const test = base.extend<{ seededUser: SeededUser }>({
   },
 });
 
+const NEW_PASSWORD = 'new-secret';
+
 function credentials(page: Page) {
   return {
     email: page.locator('input[name="email"]'),
     password: page.locator('input[name="password"]'),
     submit: page.getByTestId('login-submit'),
+  };
+}
+
+function resetPasswordForm(page: Page) {
+  return {
+    password: page.locator('input[name="password"]'),
+    confirmPassword: page.locator('input[name="confirmPassword"]'),
+    submit: page.getByTestId('reset-password-submit'),
   };
 }
 
@@ -67,6 +78,49 @@ test('signs in a known user and shows home', async ({ page, seededUser }) => {
   await form.email.fill(seededUser.email);
   await form.password.fill(seededUser.password);
   await form.submit.click();
+
+  await expect(page.getByText('Home', { exact: true })).toBeVisible();
+  await expect(page).toHaveURL(/\/$/);
+});
+
+test('sends a reset link for a known email', async ({ page, seededUser }) => {
+  await page.goto('/login');
+  const submit = page.getByTestId('forgot-password-submit');
+
+  await page.getByRole('link').click();
+
+  await expect(page).toHaveURL(/\/forgot-password$/);
+  const sendLabel = (await submit.innerText()).trim();
+  await page.locator('input[name="email"]').fill(seededUser.email);
+  await submit.click();
+
+  // The confirmation sits in the form. An error toast does not.
+  await expect(page.locator('form').getByRole('alert')).toBeVisible();
+  await expect(submit).not.toHaveText(sendLabel);
+  await expect(page).toHaveURL(/\/forgot-password$/);
+});
+
+test('sets a new password from the reset link and signs in', async ({
+  page,
+  seededUser,
+}) => {
+  const reset = await seedPasswordResetToken(database, seededUser.id);
+
+  await page.goto(
+    `/reset-password?token=${encodeURIComponent(reset.rawToken)}`,
+  );
+  const form = resetPasswordForm(page);
+
+  await form.password.fill(NEW_PASSWORD);
+  await form.confirmPassword.fill(NEW_PASSWORD);
+  await form.submit.click();
+
+  await expect(page).toHaveURL(/\/login$/);
+
+  const login = credentials(page);
+  await login.email.fill(seededUser.email);
+  await login.password.fill(NEW_PASSWORD);
+  await login.submit.click();
 
   await expect(page.getByText('Home', { exact: true })).toBeVisible();
   await expect(page).toHaveURL(/\/$/);
