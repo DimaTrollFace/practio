@@ -52,6 +52,7 @@ void i18n.use(initReactI18next).init({
         'reset-password-submit': 'Update password',
         'reset-password-back': 'Back to sign in',
         'reset-password-min-length': 'Use at least 8 characters.',
+        'reset-password-max-length': 'Use at most 72 characters.',
         'reset-password-mismatch': 'Passwords do not match.',
         'reset-password-invalid-token':
           'This reset link is invalid or has expired.',

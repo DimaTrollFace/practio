@@ -20,6 +20,22 @@ describe('ResetPasswordRequestDto', () => {
     ]);
   });
 
+  it('rejects a password longer than 72 characters', async () => {
+    const dto = plainToInstance(ResetPasswordRequestDto, {
+      token: 'reset-token',
+      password: 'a'.repeat(73),
+    });
+
+    await expect(validate(dto)).resolves.toEqual([
+      expect.objectContaining({
+        property: 'password',
+        constraints: {
+          maxLength: 'password must be shorter than or equal to 72 characters',
+        },
+      }),
+    ]);
+  });
+
   it('rejects an empty token', async () => {
     const dto = plainToInstance(ResetPasswordRequestDto, {
       token: '',

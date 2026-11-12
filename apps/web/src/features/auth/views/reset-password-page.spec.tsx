@@ -74,6 +74,18 @@ describe('ResetPasswordPage', () => {
     expect(performResetPassword).not.toHaveBeenCalled();
   });
 
+  it('shows a length message and does not submit a password over 72 characters', async () => {
+    const user = userEvent.setup();
+    renderResetPassword();
+
+    const password = 'a'.repeat(73);
+    await fillPasswords(user, password);
+    await user.click(submitButton());
+
+    expect(screen.getByText('reset-password-max-length')).toBeTruthy();
+    expect(performResetPassword).not.toHaveBeenCalled();
+  });
+
   it('shows a mismatch message and does not submit different passwords', async () => {
     const user = userEvent.setup();
     renderResetPassword();

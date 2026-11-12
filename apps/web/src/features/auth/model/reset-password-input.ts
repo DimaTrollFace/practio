@@ -1,7 +1,11 @@
 import { object, string, type InferType } from 'yup';
 
 export const resetPasswordInputSchema = object({
-  password: string().default('').required().min(8, 'reset-password-min-length'),
+  password: string()
+    .default('')
+    .required()
+    .min(8, 'reset-password-min-length')
+    .max(72, 'reset-password-max-length'),
   confirmPassword: string()
     .default('')
     .required()
