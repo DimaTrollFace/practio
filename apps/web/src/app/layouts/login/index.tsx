@@ -33,7 +33,12 @@ export function LoginLayout() {
             }}
           />
         </div>
-        <p className={styles.tagline}>{t('auth-layout-tagline')}</p>
+        <div className={styles.copy}>
+          <Typography component="p" variant="h2" color="inherit" sx={{ m: 0 }}>
+            {t('auth-layout-tagline')}
+          </Typography>
+          <p className={styles.subtitle}>{t('auth-layout-subtitle')}</p>
+        </div>
         <img alt="" className={styles.globe} src={globe} />
       </section>
       <section className={styles.panel}>

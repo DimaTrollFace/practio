@@ -15,6 +15,8 @@ void i18n.use(initReactI18next).init({
         'auth-layout-name': 'Practio',
         'auth-layout-badge': 'Work OS',
         'auth-layout-tagline': 'The workspace for accounts, contacts, and deals.',
+        'auth-layout-subtitle':
+          'Streamline institutional pipeline governance, automated access delegations, and cross-team execution seamlessly.',
         'login-title': 'Sign in',
         'login-subtitle': 'Use your work email.',
         'login-email': 'Work Email',
