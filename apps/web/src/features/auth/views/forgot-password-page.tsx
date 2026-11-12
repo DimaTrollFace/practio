@@ -1,14 +1,6 @@
 import { yupResolver } from '@hookform/resolvers/yup';
-import { ArrowBack, ArrowForward, LockReset, Mail } from '@mui/icons-material';
-import {
-  Button,
-  Divider,
-  InputAdornment,
-  Link,
-  Paper,
-  Stack,
-  Typography,
-} from '@mui/material';
+import { ArrowBack, ArrowForward, LockReset } from '@mui/icons-material';
+import { Button, Divider, Link, Paper, Stack, Typography } from '@mui/material';
 import { alpha } from '@mui/material/styles';
 import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
@@ -17,10 +9,10 @@ import { toast } from 'react-toastify';
 import { routes } from '../../../app/router/routes';
 import { useFieldProps } from '../../../shared/hooks/use-field-props';
 import { useTranslate } from '../../../shared/hooks/use-translate';
-import { Input } from '../../../shared/ui/input';
 import { isRtkApiError } from '../../../shared/utils/api-helpers';
 import { useForgotPasswordMutation } from '../api/session';
 import { ForgotPasswordSentAlert } from '../components/forgot-password-sent-alert';
+import { InputEmail } from '../components/input-email';
 import {
   forgotPasswordInputDefaults,
   forgotPasswordInputSchema,
@@ -96,26 +88,12 @@ export function ForgotPasswordPage() {
           name="email"
           render={(renderProps) => {
             return (
-              <Input
+              <InputEmail
                 {...getFieldProps(renderProps, { translateLabel: false })}
                 autoComplete="email"
                 disabled={formState.isSubmitting}
-                disableClearable
                 label={t('forgot-password-email')}
                 placeholder={t('forgot-password-email-placeholder')}
-                slotProps={{
-                  input: {
-                    startAdornment: (
-                      <InputAdornment position="start">
-                        <Mail
-                          fontSize="small"
-                          sx={{ color: 'text.secondary' }}
-                        />
-                      </InputAdornment>
-                    ),
-                  },
-                }}
-                type="email"
               />
             );
           }}

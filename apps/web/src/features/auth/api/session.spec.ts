@@ -128,6 +128,47 @@ describe('sessionApi', () => {
     expect(result.error).toEqual({ code: 0, data: cause });
   });
 
+  it('returns no body when the password is updated', async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+
+    const result = await store.dispatch(
+      sessionApi.endpoints.resetPassword.initiate({
+        token: 'reset-token',
+        password: 'new-secret',
+      }),
+    );
+
+    expect(result.data).toBeNull();
+  });
+
+  it('returns the response body when a password update is rejected', async () => {
+    const body = { statusCode: 400, message: 'Choose a different password.' };
+    fetchMock.mockResolvedValue(jsonResponse(body, 400));
+
+    const result = await store.dispatch(
+      sessionApi.endpoints.resetPassword.initiate({
+        token: 'reset-token',
+        password: 'new-secret',
+      }),
+    );
+
+    expect(result.error).toEqual({ code: 400, data: body });
+  });
+
+  it('returns a zero code when a password update cannot reach the network', async () => {
+    const cause = { message: 'offline' };
+    fetchMock.mockRejectedValue(cause);
+
+    const result = await store.dispatch(
+      sessionApi.endpoints.resetPassword.initiate({
+        token: 'reset-token',
+        password: 'new-secret',
+      }),
+    );
+
+    expect(result.error).toEqual({ code: 0, data: cause });
+  });
+
   it('returns a zero code when the current user read cannot reach the network', async () => {
     const cause = { message: 'offline' };
     fetchMock.mockRejectedValue(cause);

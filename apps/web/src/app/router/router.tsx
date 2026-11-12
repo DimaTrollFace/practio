@@ -1,5 +1,9 @@
 import { createBrowserRouter } from 'react-router';
-import { loadForgotPasswordPage, loadLoginPage } from '../../features/auth';
+import {
+  loadForgotPasswordPage,
+  loadLoginPage,
+  loadResetPasswordPage,
+} from '../../features/auth';
 import { App } from '../app';
 import { routes } from './routes';
 import { RootLayout } from '../layouts/root';
@@ -40,6 +44,12 @@ export const router = createBrowserRouter([
                     path: routes.forgotPassword.$path(),
                     lazy: {
                       Component: loadForgotPasswordPage,
+                    },
+                  },
+                  {
+                    path: routes.resetPassword.$path(),
+                    lazy: {
+                      Component: loadResetPasswordPage,
                     },
                   },
                 ],

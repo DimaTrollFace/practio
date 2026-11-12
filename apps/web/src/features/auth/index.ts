@@ -11,3 +11,9 @@ export function loadForgotPasswordPage() {
     (module) => module.ForgotPasswordPage,
   );
 }
+
+export function loadResetPasswordPage() {
+  return import('./views/reset-password-page').then(
+    (module) => module.ResetPasswordPage,
+  );
+}

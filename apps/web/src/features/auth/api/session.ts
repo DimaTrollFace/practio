@@ -6,6 +6,7 @@ import type { LoginInput } from '../model/login-input';
 import type { CurrentUser, AccessToken } from '../types/session';
 
 type ForgotPasswordResult = components['schemas']['ForgotPasswordResponseDto'];
+type ResetPasswordRequest = components['schemas']['ResetPasswordRequestDto'];
 
 export const sessionApi = rtkApi.injectEndpoints({
   endpoints: (build) => ({
@@ -59,6 +60,24 @@ export const sessionApi = rtkApi.injectEndpoints({
         }
       },
     }),
+    resetPassword: build.mutation<null, ResetPasswordRequest>({
+      async queryFn(input) {
+        try {
+          const { error, response } = await fetchApi.POST(
+            '/api/auth/reset-password',
+            { body: input },
+          );
+
+          if (!response.ok) {
+            return { error: { code: response.status, data: error } };
+          }
+
+          return { data: null };
+        } catch (cause) {
+          return { error: { code: 0, data: cause } };
+        }
+      },
+    }),
   }),
 });
 
@@ -67,4 +86,5 @@ export const {
   useLoginMutation,
   useLazyCurrentUserQuery,
   useForgotPasswordMutation,
+  useResetPasswordMutation,
 } = sessionApi;

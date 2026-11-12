@@ -1,4 +1,4 @@
-import { route } from 'react-router-typesafe-routes';
+import { route, string } from 'react-router-typesafe-routes';
 
 export const routes = route({
   path: '',
@@ -9,5 +9,9 @@ export const routes = route({
     forgotPassword: route({
       path: 'forgot-password',
     }),
-  }
+    resetPassword: route({
+      path: 'reset-password',
+      searchParams: { token: string() },
+    }),
+  },
 });

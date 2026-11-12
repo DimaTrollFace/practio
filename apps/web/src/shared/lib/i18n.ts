@@ -45,6 +45,22 @@ void i18n.use(initReactI18next).init({
         'forgot-password-too-many-requests':
           'Too many attempts. Try again later.',
         'forgot-password-failed': 'Could not send a reset link. Try again.',
+        'reset-password-title': 'Choose a new password',
+        'reset-password-subtitle': 'Use at least 8 characters.',
+        'reset-password-password': 'New password',
+        'reset-password-confirm': 'Confirm password',
+        'reset-password-submit': 'Update password',
+        'reset-password-back': 'Back to sign in',
+        'reset-password-min-length': 'Use at least 8 characters.',
+        'reset-password-mismatch': 'Passwords do not match.',
+        'reset-password-invalid-token':
+          'This reset link is invalid or has expired.',
+        'reset-password-unchanged': 'Choose a different password.',
+        'reset-password-too-many-requests':
+          'Too many attempts. Try again later.',
+        'reset-password-failed': 'Could not update the password. Try again.',
+        'reset-password-success':
+          'Password updated. Sign in with your new password.',
         'rule-required': 'This field is required.',
         'rule-email': 'Enter a valid email address.',
         'rule-invalid': 'This value is not valid.',

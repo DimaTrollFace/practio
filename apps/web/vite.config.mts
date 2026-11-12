@@ -13,6 +13,11 @@ const apiProxy = {
 export default defineConfig(() => ({
   root: import.meta.dirname,
   cacheDir: '../../node_modules/.vite/apps/web',
+  ssr: {
+    // Vitest otherwise loads this package with its own React Router,
+    // so useTypedSearchParams cannot see the app router.
+    noExternal: ['react-router-typesafe-routes'],
+  },
   server: {
     port: 4200,
     host: 'localhost',

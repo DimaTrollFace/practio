@@ -7,9 +7,9 @@ import { routes } from '../../../app/router/routes';
 import { setAccessToken } from '../../../shared/api/base';
 import { useFieldProps } from '../../../shared/hooks/use-field-props';
 import { useTranslate } from '../../../shared/hooks/use-translate';
-import { Input } from '../../../shared/ui/input';
 import { isRtkApiError } from '../../../shared/utils/api-helpers';
 import { useLazyCurrentUserQuery, useLoginMutation } from '../api/session';
+import { InputEmail } from '../components/input-email';
 import { InputPassword } from '../components/input-password';
 import { loginInputDefaults, loginInputSchema } from '../model/login-input';
 
@@ -81,14 +81,12 @@ export function LoginPage() {
           name="email"
           render={(renderProps) => {
             return (
-              <Input
+              <InputEmail
                 {...getFieldProps(renderProps, { translateLabel: false })}
                 disabled={formState.isSubmitting}
                 autoComplete="email"
-                disableClearable
                 label={t('login-email')}
                 placeholder={t('login-email-placeholder')}
-                type="email"
               />
             );
           }}
