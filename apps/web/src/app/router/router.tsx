@@ -1,8 +1,10 @@
 import { createBrowserRouter } from 'react-router';
+import { loadLoginPage } from '../../features/auth';
 import { App } from '../app';
 import { routes } from './routes';
-import { authMiddleware } from './auth-middleware';
 import { RootLayout } from '../layouts/root';
+import { authMiddleware } from './auth-middleware';
+import { guestMiddleware } from './guest-middleware';
 
 export const router = createBrowserRouter([
   {
@@ -26,14 +28,12 @@ export const router = createBrowserRouter([
                       (module) => module.LoginLayout,
                     ),
                 },
+                middleware: [guestMiddleware],
                 children: [
                   {
                     path: routes.login.$path(),
                     lazy: {
-                      Component: () =>
-                        import('../../features/auth/views/login-page').then(
-                          (module) => module.LoginPage,
-                        ),
+                      Component: loadLoginPage,
                     },
                   },
                 ],
@@ -47,11 +47,11 @@ export const router = createBrowserRouter([
                   (module) => module.PrivateLayout,
                 ),
             },
+            middleware: [authMiddleware],
             children: [
               {
                 path: routes.$path(),
                 element: <>Home</>,
-                middleware: [authMiddleware],
               },
             ],
           },
