@@ -12,12 +12,12 @@ import clsx from 'clsx';
 import { useId, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'react-toastify';
+import { useLogout } from '../../../../features/auth';
+import { useCurrentUserQuery } from '../../../../shared/session/api';
 import {
   formatFullName,
   formatInitials,
-  useCurrentUserQuery,
-  useLogout,
-} from '../../../../features/auth';
+} from '../../../../shared/session/full-name';
 import { useTranslate } from '../../../../shared/hooks/use-translate';
 import { routes } from '../../../router/routes';
 import styles from './user-menu.module.scss';

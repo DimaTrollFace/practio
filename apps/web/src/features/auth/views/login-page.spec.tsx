@@ -17,8 +17,11 @@ const { performLogin, performCurrentUser, useLoginMutation, useLazyCurrentUserQu
     useLazyCurrentUserQuery: vi.fn(),
   }));
 
-vi.mock('../api/session', () => ({
+vi.mock('../api/auth', () => ({
   useLoginMutation,
+}));
+
+vi.mock('../../../shared/session/api', () => ({
   useLazyCurrentUserQuery,
 }));
 

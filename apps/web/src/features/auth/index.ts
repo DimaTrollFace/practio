@@ -1,8 +1,4 @@
-export { selectCurrentUser } from './selectors/session';
-export { sessionApi, useCurrentUserQuery } from './api/session';
 export { useLogout } from './hooks/use-logout';
-export { formatFullName, formatInitials } from './model/full-name';
-export type { CurrentUser } from './types/session';
 
 export function loadLoginPage() {
   return import('./views/login-page').then((module) => module.LoginPage);

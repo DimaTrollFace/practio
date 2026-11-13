@@ -10,7 +10,7 @@ const { performResetPassword, useResetPasswordMutation } = vi.hoisted(() => ({
   useResetPasswordMutation: vi.fn(),
 }));
 
-vi.mock('../api/session', () => ({
+vi.mock('../api/auth', () => ({
   useResetPasswordMutation,
 }));
 

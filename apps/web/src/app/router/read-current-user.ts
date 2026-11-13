@@ -1,5 +1,5 @@
-import { sessionApi } from '../../features/auth';
-import type { CurrentUser } from '../../features/auth';
+import { sessionApi } from '../../shared/session/api';
+import type { CurrentUser } from '../../shared/session/types';
 import { store } from '../../shared/store';
 import { isRtkApiError } from '../../shared/utils/api-helpers';
 

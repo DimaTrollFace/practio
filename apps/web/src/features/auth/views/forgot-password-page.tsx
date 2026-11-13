@@ -10,7 +10,7 @@ import { routes } from '../../../app/router/routes';
 import { useFieldProps } from '../../../shared/hooks/use-field-props';
 import { useTranslate } from '../../../shared/hooks/use-translate';
 import { isRtkApiError } from '../../../shared/utils/api-helpers';
-import { useForgotPasswordMutation } from '../api/session';
+import { useForgotPasswordMutation } from '../api/auth';
 import { ForgotPasswordSentAlert } from '../components/forgot-password-sent-alert';
 import { InputEmail } from '../components/input-email';
 import {

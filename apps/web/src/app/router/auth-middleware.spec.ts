@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { sessionApi } from '../../features/auth';
+import { sessionApi } from '../../shared/session/api';
 import { clearAccessToken } from '../../shared/api/base/access-token';
 import { store } from '../../shared/store';
 import { authMiddleware } from './auth-middleware';

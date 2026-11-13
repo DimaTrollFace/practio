@@ -1,4 +1,4 @@
-import type { CurrentUser } from '../types/session';
+import type { CurrentUser } from './types';
 
 type NamedUser = Pick<CurrentUser, 'email' | 'firstName' | 'lastName'>;
 

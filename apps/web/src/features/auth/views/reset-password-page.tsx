@@ -11,7 +11,7 @@ import { useFieldProps } from '../../../shared/hooks/use-field-props';
 import { useTranslate } from '../../../shared/hooks/use-translate';
 import { apiErrorCode } from '../../../shared/utils/api-error-code';
 import { isRtkApiError } from '../../../shared/utils/api-helpers';
-import { useResetPasswordMutation } from '../api/session';
+import { useResetPasswordMutation } from '../api/auth';
 import { InputPassword } from '../components/input-password';
 import {
   resetPasswordInputDefaults,
