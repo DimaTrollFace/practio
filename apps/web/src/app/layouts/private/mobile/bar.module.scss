@@ -10,3 +10,11 @@
     background: var(--mui-palette-background-paper);
     border-bottom: 1px solid var(--mui-palette-divider);
 }
+
+.slot {
+    display: flex;
+    flex: 1;
+    gap: 0.8rem;
+    align-items: center;
+    min-width: 0;
+}
