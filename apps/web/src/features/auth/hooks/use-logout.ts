@@ -1,8 +1,8 @@
 import { useCallback } from 'react';
-import { clearAccessToken } from '../../../shared/api/base/access-token';
-import { rtkApi } from '../../../shared/api/base/rtk-api';
-import { useAppDispatch } from '../../../shared/hooks/use-app-redux';
-import { isRtkApiError } from '../../../shared/utils/api-helpers';
+import { clearAccessToken } from '@/shared/api/base/access-token';
+import { rtkApi } from '@/shared/api/base/rtk-api';
+import { useAppDispatch } from '@/shared/hooks/use-app-redux';
+import { isRtkApiError } from '@/shared/utils/api-helpers';
 import { useLogoutMutation } from '../api/auth';
 
 // Resolves to false when the server call failed. Local sign-out happens

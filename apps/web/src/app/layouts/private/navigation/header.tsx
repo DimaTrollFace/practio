@@ -1,8 +1,8 @@
 import { ChevronLeft } from '@mui/icons-material';
 import { IconButton, Typography } from '@mui/material';
 import clsx from 'clsx';
-import { useTranslate } from '../../../../shared/hooks/use-translate';
-import { PractioLogo } from '../../../../shared/ui/practio-logo';
+import { useTranslate } from '@/shared/hooks/use-translate';
+import { PractioLogo } from '@/shared/ui/practio-logo';
 import styles from './header.module.scss';
 
 type NavigationHeaderProps = {

@@ -91,6 +91,7 @@ Put each redirect where its reason lives:
 
 ## Best Practices
 
+- Configure one `src/` alias (e.g. `@/`) in a single source of truth — tsconfig `paths`, read by the bundler — and use it for imports across top-level modules (`@/shared/router`). Keep relative paths inside a module (`./row`, `../api`) so the module stays movable. Lint against relative paths that climb into another top-level folder.
 - A `utils/` folder is where code goes to be forgotten. If a function belongs to a feature, keep it in the feature.
 - Each feature has exactly one `index.ts` that exports only its public surface — the components, hooks, and types other code is allowed to use. Everything else stays private to the feature.
 - Avoid barrel files anywhere else (e.g. an `index.ts` re-exporting all of `shared/`). They defeat tree-shaking and create import cycles; import shared code from its source module.

@@ -1,6 +1,6 @@
 import { MarkEmailRead } from '@mui/icons-material';
 import { Alert, AlertTitle, Typography } from '@mui/material';
-import { useTranslate } from '../../../../shared/hooks/use-translate';
+import { useTranslate } from '@/shared/hooks/use-translate';
 
 export function ForgotPasswordSentAlert() {
   const { t } = useTranslate();

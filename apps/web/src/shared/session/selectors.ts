@@ -1,4 +1,4 @@
-import type { RootState } from '../store';
+import type { RootState } from '@/shared/store';
 import { sessionApi } from './api';
 
 const selectCurrentUserResult = sessionApi.endpoints.currentUser.select();

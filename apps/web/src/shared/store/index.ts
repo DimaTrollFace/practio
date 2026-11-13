@@ -1,6 +1,6 @@
 import { configureStore } from '@reduxjs/toolkit';
 import { setupListeners } from '@reduxjs/toolkit/query';
-import { rtkApi } from '../api/base';
+import { rtkApi } from '@/shared/api/base';
 
 export const store = configureStore({
   reducer: {

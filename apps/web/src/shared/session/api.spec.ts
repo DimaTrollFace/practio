@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { clearAccessToken } from '../api/base/access-token';
-import { store } from '../store';
+import { clearAccessToken } from '@/shared/api/base/access-token';
+import { store } from '@/shared/store';
 import { sessionApi } from './api';
 
 const { fetchMock } = vi.hoisted(() => {

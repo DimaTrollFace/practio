@@ -1,5 +1,5 @@
 import { Typography } from '@mui/material';
-import { useTranslate } from '../../../shared/hooks/use-translate';
+import { useTranslate } from '@/shared/hooks/use-translate';
 
 export function PrivatePageTitle({ labelKey }: { labelKey: string }) {
   const { t } = useTranslate();

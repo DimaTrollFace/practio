@@ -6,13 +6,20 @@ import baseConfig from '../../eslint.config.mjs';
 // Matches features/<name>/<deeper>, but not features/<name> or features/<name>/index.
 const featureInternalImport =
   'features\\/[^\\/\'"]+\\/(?!index(?:\\.tsx?)?$).+';
-// Relative imports that reach a top-level src folder, e.g. ../../app/router.
-const appImport = '^(\\.{1,2}\\/)+app(\\/|$)';
-const featuresImport = '^(\\.{1,2}\\/)+features(\\/|$)';
+// Imports that reach a top-level src folder, via the @/ alias or a relative path.
+const appImport = '^(@\\/|(\\.{1,2}\\/)+)app(\\/|$)';
+const featuresImport = '^(@\\/|(\\.{1,2}\\/)+)features(\\/|$)';
+// Relative paths that climb into a top-level src folder, e.g. ../../shared/router.
+const relativeTopLevelImport =
+  '^(\\.\\.\\/)+(app|features|shared|test)(\\/|$)';
 
 const featureInternalPattern = {
   regex: featureInternalImport,
   message: 'Import features only through their public API (features/<name>).',
+};
+const relativeTopLevelPattern = {
+  regex: relativeTopLevelImport,
+  message: 'Use the @/ alias for imports across top-level folders.',
 };
 const appPattern = {
   regex: appImport,
@@ -43,14 +50,23 @@ export default [
   ...baseConfig,
   {
     files: ['**/*.ts', '**/*.tsx', '**/*.js', '**/*.jsx'],
-    rules: restrictImports([featureInternalPattern]),
+    rules: restrictImports([featureInternalPattern, relativeTopLevelPattern]),
   },
   {
     files: ['src/features/**/*.{ts,tsx,js,jsx}'],
-    rules: restrictImports([featureInternalPattern, appPattern]),
+    rules: restrictImports([
+      featureInternalPattern,
+      relativeTopLevelPattern,
+      appPattern,
+    ]),
   },
   {
     files: ['src/shared/**/*.{ts,tsx,js,jsx}'],
-    rules: restrictImports([featureInternalPattern, appPattern, featuresPattern]),
+    rules: restrictImports([
+      featureInternalPattern,
+      relativeTopLevelPattern,
+      appPattern,
+      featuresPattern,
+    ]),
   },
 ];

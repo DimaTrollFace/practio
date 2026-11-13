@@ -28,6 +28,10 @@ export default defineConfig(() => ({
     host: 'localhost',
     proxy: apiProxy,
   },
+  resolve: {
+    // Reads the @/* alias from tsconfig.app.json, the single source of truth.
+    tsconfigPaths: true,
+  },
   plugins: [react({ jsxImportSource: '@emotion/react' }), nxReadySignal()],
   // Uncomment this if you are using workers.
   // worker: {

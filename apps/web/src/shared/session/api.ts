@@ -1,5 +1,5 @@
-import { fetchApi } from '../api/base/fetch-api';
-import { rtkApi } from '../api/base/rtk-api';
+import { fetchApi } from '@/shared/api/base/fetch-api';
+import { rtkApi } from '@/shared/api/base/rtk-api';
 import type { CurrentUser } from './types';
 
 export const sessionApi = rtkApi.injectEndpoints({

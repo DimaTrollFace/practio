@@ -5,8 +5,8 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import {
   clearAccessToken,
   readAccessToken,
-} from '../../../shared/api/base/access-token';
-import { renderWithProviders } from '../../../test/render';
+} from '@/shared/api/base/access-token';
+import { renderWithProviders } from '@/test/render';
 import { LoginPage } from './login-page';
 
 const { performLogin, performCurrentUser, useLoginMutation, useLazyCurrentUserQuery } =
@@ -21,7 +21,7 @@ vi.mock('../api/auth', () => ({
   useLoginMutation,
 }));
 
-vi.mock('../../../shared/session/api', () => ({
+vi.mock('@/shared/session/api', () => ({
   useLazyCurrentUserQuery,
 }));
 

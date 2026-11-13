@@ -6,11 +6,11 @@ import { Controller, useForm } from 'react-hook-form';
 import { useTypedSearchParams } from 'react-router-typesafe-routes';
 import { Link as RouterLink, useNavigate } from 'react-router';
 import { toast } from 'react-toastify';
-import { routes } from '../../../shared/router';
-import { useFieldProps } from '../../../shared/hooks/use-field-props';
-import { useTranslate } from '../../../shared/hooks/use-translate';
-import { apiErrorCode } from '../../../shared/utils/api-error-code';
-import { isRtkApiError } from '../../../shared/utils/api-helpers';
+import { routes } from '@/shared/router';
+import { useFieldProps } from '@/shared/hooks/use-field-props';
+import { useTranslate } from '@/shared/hooks/use-translate';
+import { apiErrorCode } from '@/shared/utils/api-error-code';
+import { isRtkApiError } from '@/shared/utils/api-helpers';
 import { useResetPasswordMutation } from '../api/auth';
 import { InputPassword } from '../components/input-password';
 import {

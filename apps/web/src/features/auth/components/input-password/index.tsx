@@ -1,8 +1,8 @@
 import { useState } from 'react';
 import { Lock, Visibility, VisibilityOff } from '@mui/icons-material';
 import { IconButton, InputAdornment } from '@mui/material';
-import { useTranslate } from '../../../../shared/hooks/use-translate';
-import { Input, type InputProps } from '../../../../shared/ui/input';
+import { useTranslate } from '@/shared/hooks/use-translate';
+import { Input, type InputProps } from '@/shared/ui/input';
 
 export function InputPassword(props: InputProps) {
   const { t } = useTranslate();

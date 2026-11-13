@@ -1,4 +1,4 @@
-import { useMergeRef } from '../hooks/use-merge-ref';
+import { useMergeRef } from '@/shared/hooks/use-merge-ref';
 import { Clear } from '@mui/icons-material';
 
 import {

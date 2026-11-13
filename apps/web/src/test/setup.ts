@@ -1,5 +1,5 @@
-import { i18n } from '../shared/lib/i18n';
-import { installYupMessages } from '../shared/lib/yup-messages';
+import { i18n } from '@/shared/lib/i18n';
+import { installYupMessages } from '@/shared/lib/yup-messages';
 
 installYupMessages();
 

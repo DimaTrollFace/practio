@@ -1,4 +1,4 @@
-import type { ApiError } from '../api/base/rtk-api';
+import type { ApiError } from '@/shared/api/base/rtk-api';
 import type { SerializedError } from '@reduxjs/toolkit';
 
 export const isRtkApiError = <E = ApiError | SerializedError>(result: unknown): result is { error: E } => {

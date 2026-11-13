@@ -6,7 +6,7 @@ import {
   SettingsOutlined,
   ShieldOutlined,
 } from '@mui/icons-material';
-import { routes } from '../../../../shared/router';
+import { routes } from '@/shared/router';
 
 export type NavItem = {
   labelKey: string;

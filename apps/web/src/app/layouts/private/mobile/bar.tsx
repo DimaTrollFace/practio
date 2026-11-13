@@ -1,6 +1,6 @@
 import { Menu } from '@mui/icons-material';
 import { IconButton } from '@mui/material';
-import { useTranslate } from '../../../../shared/hooks/use-translate';
+import { useTranslate } from '@/shared/hooks/use-translate';
 import { UserMenu } from '../header/user-menu';
 import styles from './bar.module.scss';
 

@@ -3,11 +3,11 @@ import {
   loadForgotPasswordPage,
   loadLoginPage,
   loadResetPasswordPage,
-} from '../../features/auth';
-import { App } from '../app';
-import { routes } from '../../shared/router';
-import { PrivatePageTitle } from '../layouts/private/page-title';
-import { RootLayout } from '../layouts/root';
+} from '@/features/auth';
+import { App } from '@/app/app';
+import { routes } from '@/shared/router';
+import { PrivatePageTitle } from '@/app/layouts/private/page-title';
+import { RootLayout } from '@/app/layouts/root';
 import { authMiddleware } from './auth-middleware';
 import { guestMiddleware } from './guest-middleware';
 
@@ -21,7 +21,7 @@ export const router = createBrowserRouter([
           {
             lazy: {
               Component: () =>
-                import('../layouts/public').then(
+                import('@/app/layouts/public').then(
                   (module) => module.PublicLayout,
                 ),
             },
@@ -29,7 +29,7 @@ export const router = createBrowserRouter([
               {
                 lazy: {
                   Component: () =>
-                    import('../layouts/login').then(
+                    import('@/app/layouts/login').then(
                       (module) => module.LoginLayout,
                     ),
                 },
@@ -60,7 +60,7 @@ export const router = createBrowserRouter([
           {
             lazy: {
               Component: () =>
-                import('../layouts/private').then(
+                import('@/app/layouts/private').then(
                   (module) => module.PrivateLayout,
                 ),
             },

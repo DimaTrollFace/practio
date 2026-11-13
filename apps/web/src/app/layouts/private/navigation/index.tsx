@@ -1,4 +1,4 @@
-import { useTranslate } from '../../../../shared/hooks/use-translate';
+import { useTranslate } from '@/shared/hooks/use-translate';
 import { NavigationHeader } from './header';
 import { navSections } from './items';
 import { NavigationSection } from './section';

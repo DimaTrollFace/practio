@@ -1,3 +1,3 @@
-import type { components } from '../api/base/schema';
+import type { components } from '@/shared/api/base/schema';
 
 export type CurrentUser = components['schemas']['CurrentUserResponseDto'];

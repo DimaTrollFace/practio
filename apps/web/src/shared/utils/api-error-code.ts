@@ -1,4 +1,4 @@
-import type { components } from '../api/base/schema';
+import type { components } from '@/shared/api/base/schema';
 
 export type AuthErrorCode = components['schemas']['AuthErrorCode'];
 

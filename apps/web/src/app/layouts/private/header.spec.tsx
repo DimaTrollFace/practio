@@ -2,14 +2,14 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { sessionApi } from '../../../shared/session/api';
-import type { CurrentUser } from '../../../shared/session/types';
+import { sessionApi } from '@/shared/session/api';
+import type { CurrentUser } from '@/shared/session/types';
 import {
   readAccessToken,
   setAccessToken,
-} from '../../../shared/api/base/access-token';
-import { store } from '../../../shared/store';
-import { renderWithProviders } from '../../../test/render';
+} from '@/shared/api/base/access-token';
+import { store } from '@/shared/store';
+import { renderWithProviders } from '@/test/render';
 import { PrivateLayout } from './index';
 
 const { fetchMock } = vi.hoisted(() => {
