@@ -117,6 +117,13 @@ export interface components {
         LoginResponseDto: {
             accessToken: string;
         };
+        /** @enum {string} */
+        AuthErrorCode: "INVALID_CREDENTIALS" | "INVALID_REFRESH_TOKEN" | "USER_NOT_FOUND" | "INVALID_PASSWORD_RESET_TOKEN" | "PASSWORD_UNCHANGED";
+        AuthErrorResponseDto: {
+            statusCode: number;
+            code: components["schemas"]["AuthErrorCode"];
+            message: string;
+        };
         ForgotPasswordRequestDto: {
             /** @example user@example.com */
             email: string;
@@ -194,7 +201,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AuthErrorResponseDto"];
+                };
             };
             /** @description Too Many Requests */
             429: {
@@ -261,7 +270,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AuthErrorResponseDto"];
+                };
             };
             /** @description Too Many Requests */
             429: {
@@ -295,7 +306,9 @@ export interface operations {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["AuthErrorResponseDto"];
+                };
             };
         };
     };

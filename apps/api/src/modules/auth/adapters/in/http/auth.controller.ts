@@ -35,6 +35,7 @@ import { InvalidRefreshTokenError } from '../../../domain/errors/invalid-refresh
 import { AccessTokenGuard } from './access-token.guard';
 import { AuthExceptionFilter } from './auth-exception.filter';
 import { CurrentUser } from './current-user.decorator';
+import { AuthErrorResponseDto } from './dto/auth-error.response.dto';
 import { CurrentUserResponseDto } from './dto/current-user.response.dto';
 import { ForgotPasswordRequestDto } from './dto/forgot-password.request.dto';
 import {
@@ -97,7 +98,10 @@ export class AuthController {
     description:
       'Access token in the body. Refresh token is set as an httpOnly cookie.',
   })
-  @ApiUnauthorizedResponse({ description: 'Invalid credentials' })
+  @ApiUnauthorizedResponse({
+    type: AuthErrorResponseDto,
+    description: 'Invalid credentials',
+  })
   @ApiTooManyRequestsResponse({ description: 'Too Many Requests' })
   async login(
     @Body() body: LoginRequestDto,
@@ -153,6 +157,7 @@ export class AuthController {
     description: 'Password updated. No access token and no refresh cookie.',
   })
   @ApiBadRequestResponse({
+    type: AuthErrorResponseDto,
     description:
       'Invalid or expired reset token, or the password is unchanged.',
   })
@@ -168,7 +173,10 @@ export class AuthController {
     description:
       'New access token in the body. The refresh token cookie is rotated.',
   })
-  @ApiUnauthorizedResponse({ description: 'Invalid refresh token' })
+  @ApiUnauthorizedResponse({
+    type: AuthErrorResponseDto,
+    description: 'Invalid refresh token',
+  })
   async refresh(
     @Req() request: Request,
     @Res({ passthrough: true }) response: Response,

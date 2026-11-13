@@ -68,6 +68,7 @@ describe('auth session', () => {
       expect(reused.status).toBe(401);
       expect(reused.body).toEqual({
         statusCode: 401,
+        code: 'INVALID_REFRESH_TOKEN',
         message: 'Invalid refresh token',
       });
 
@@ -181,6 +182,7 @@ describe('rejected auth requests', () => {
     expect(response.status).toBe(401);
     expect(response.body).toEqual({
       statusCode: 401,
+      code: 'INVALID_REFRESH_TOKEN',
       message: 'Invalid refresh token',
     });
   });
@@ -251,6 +253,7 @@ describe('reset password', () => {
       expect(response.status).toBe(400);
       expect(response.body).toEqual({
         statusCode: 400,
+        code: 'INVALID_PASSWORD_RESET_TOKEN',
         message: 'Invalid or expired reset token.',
       });
 
@@ -278,6 +281,7 @@ describe('reset password', () => {
       expect(response.status).toBe(400);
       expect(response.body).toEqual({
         statusCode: 400,
+        code: 'PASSWORD_UNCHANGED',
         message: 'Choose a different password.',
       });
 
@@ -324,6 +328,7 @@ describe('reset password', () => {
       expect(reused.status).toBe(401);
       expect(reused.body).toEqual({
         statusCode: 401,
+        code: 'INVALID_REFRESH_TOKEN',
         message: 'Invalid refresh token',
       });
     } finally {
@@ -344,6 +349,7 @@ function expectInvalidCredentials(response: AuthHttpResponse): void {
   expect(response.status).toBe(401);
   expect(response.body).toEqual({
     statusCode: 401,
+    code: 'INVALID_CREDENTIALS',
     message: 'Invalid credentials',
   });
   expect(response.refreshCookieHeader).toBeUndefined();

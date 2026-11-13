@@ -9,6 +9,7 @@ import { toast } from 'react-toastify';
 import { routes } from '../../../app/router/routes';
 import { useFieldProps } from '../../../shared/hooks/use-field-props';
 import { useTranslate } from '../../../shared/hooks/use-translate';
+import { apiErrorCode } from '../../../shared/utils/api-error-code';
 import { isRtkApiError } from '../../../shared/utils/api-helpers';
 import { useResetPasswordMutation } from '../api/session';
 import { InputPassword } from '../components/input-password';
@@ -17,17 +18,10 @@ import {
   resetPasswordInputSchema,
 } from '../model/reset-password-input';
 
-const UNCHANGED_PASSWORD_MESSAGE = 'Choose a different password.';
-
 function resetPasswordErrorKey(code: number, data: unknown): string {
   if (code === 429) return 'reset-password-too-many-requests';
   if (code !== 400) return 'reset-password-failed';
-
-  if (!data || typeof data !== 'object' || !('message' in data)) {
-    return 'reset-password-invalid-token';
-  }
-
-  if (data.message === UNCHANGED_PASSWORD_MESSAGE) {
+  if (apiErrorCode(data) === 'PASSWORD_UNCHANGED') {
     return 'reset-password-unchanged';
   }
 

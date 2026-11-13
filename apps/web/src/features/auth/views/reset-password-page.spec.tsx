@@ -116,7 +116,11 @@ describe('ResetPasswordPage', () => {
     performResetPassword.mockResolvedValue({
       error: {
         code: 400,
-        data: { message: 'Choose a different password.' },
+        data: {
+          statusCode: 400,
+          code: 'PASSWORD_UNCHANGED',
+          message: 'Choose a different password.',
+        },
       },
     });
     renderResetPassword();
@@ -128,12 +132,36 @@ describe('ResetPasswordPage', () => {
     expect(screen.queryByRole('heading', { name: 'Sign in' })).toBeNull();
   });
 
+  it('relies on the error code, not the server message', async () => {
+    const user = userEvent.setup();
+    performResetPassword.mockResolvedValue({
+      error: {
+        code: 400,
+        data: {
+          statusCode: 400,
+          code: 'PASSWORD_UNCHANGED',
+          message: 'Your new password must differ from the current one.',
+        },
+      },
+    });
+    renderResetPassword();
+
+    await fillPasswords(user);
+    await user.click(submitButton());
+
+    expect(await screen.findByText('reset-password-unchanged')).toBeTruthy();
+  });
+
   it('shows an invalid-link error for any other rejected reset', async () => {
     const user = userEvent.setup();
     performResetPassword.mockResolvedValue({
       error: {
         code: 400,
-        data: { message: 'Invalid or expired reset token.' },
+        data: {
+          statusCode: 400,
+          code: 'INVALID_PASSWORD_RESET_TOKEN',
+          message: 'Invalid or expired reset token.',
+        },
       },
     });
     renderResetPassword();

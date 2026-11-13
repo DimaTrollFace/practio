@@ -36,6 +36,7 @@ describe('AuthExceptionFilter', () => {
     expect(sent.statusCode).toBe(HttpStatus.UNAUTHORIZED);
     expect(sent.body).toEqual({
       statusCode: HttpStatus.UNAUTHORIZED,
+      code: 'INVALID_CREDENTIALS',
       message: 'Invalid credentials',
     });
   });
@@ -49,6 +50,7 @@ describe('AuthExceptionFilter', () => {
     expect(sent.statusCode).toBe(HttpStatus.UNAUTHORIZED);
     expect(sent.body).toEqual({
       statusCode: HttpStatus.UNAUTHORIZED,
+      code: 'INVALID_REFRESH_TOKEN',
       message: 'Invalid refresh token',
     });
   });
@@ -62,6 +64,7 @@ describe('AuthExceptionFilter', () => {
     expect(sent.statusCode).toBe(HttpStatus.UNAUTHORIZED);
     expect(sent.body).toEqual({
       statusCode: HttpStatus.UNAUTHORIZED,
+      code: 'USER_NOT_FOUND',
       message: 'User not found',
     });
   });
@@ -75,6 +78,7 @@ describe('AuthExceptionFilter', () => {
     expect(sent.statusCode).toBe(HttpStatus.BAD_REQUEST);
     expect(sent.body).toEqual({
       statusCode: HttpStatus.BAD_REQUEST,
+      code: 'INVALID_PASSWORD_RESET_TOKEN',
       message: 'Invalid or expired reset token.',
     });
   });
@@ -88,6 +92,7 @@ describe('AuthExceptionFilter', () => {
     expect(sent.statusCode).toBe(HttpStatus.BAD_REQUEST);
     expect(sent.body).toEqual({
       statusCode: HttpStatus.BAD_REQUEST,
+      code: 'PASSWORD_UNCHANGED',
       message: 'Choose a different password.',
     });
   });
