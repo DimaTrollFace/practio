@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { HttpStatus } from '@nestjs/common';
+import { HttpStatus, Logger } from '@nestjs/common';
 import { HTTP_CODE_METADATA } from '@nestjs/common/constants';
 import { ConfigService } from '@nestjs/config';
 import { Test, type TestingModule } from '@nestjs/testing';
@@ -220,7 +220,7 @@ describe('AuthController', () => {
       await createController('test');
     const command = { email: 'ada@example.com' };
 
-    await expect(controller.forgotPassword(command)).resolves.toEqual({
+    expect(controller.forgotPassword(command)).toEqual({
       message: FORGOT_PASSWORD_RESPONSE_MESSAGE,
     });
 
@@ -231,6 +231,33 @@ describe('AuthController', () => {
     expect(login).not.toHaveBeenCalled();
     expect(rotate).not.toHaveBeenCalled();
     expect(logout).not.toHaveBeenCalled();
+  });
+
+  it('answers a reset request before the use case finishes', async () => {
+    const { controller, requestPasswordReset } = await createController('test');
+    requestPasswordReset.mockReturnValue(new Promise<void>(() => undefined));
+
+    expect(controller.forgotPassword({ email: 'ada@example.com' })).toEqual({
+      message: FORGOT_PASSWORD_RESPONSE_MESSAGE,
+    });
+    expect(requestPasswordReset).toHaveBeenCalledOnce();
+  });
+
+  it('still accepts a reset request whose processing fails, and logs no email', async () => {
+    const { controller, requestPasswordReset } = await createController('test');
+    const logged = vi
+      .spyOn(Logger.prototype, 'error')
+      .mockImplementation(() => undefined);
+    requestPasswordReset.mockRejectedValue(new Error('database down'));
+
+    expect(controller.forgotPassword({ email: 'ada@example.com' })).toEqual({
+      message: FORGOT_PASSWORD_RESPONSE_MESSAGE,
+    });
+    await vi.waitFor(() => expect(logged).toHaveBeenCalledOnce());
+
+    expect(logged.mock.calls[0]?.[0]).toBe('Password reset request failed');
+    expect(JSON.stringify(logged.mock.calls)).not.toContain('ada@example.com');
+    logged.mockRestore();
   });
 
   it('resets the password with an empty body', async () => {

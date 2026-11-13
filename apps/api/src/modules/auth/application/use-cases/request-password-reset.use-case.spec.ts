@@ -144,7 +144,7 @@ describe('RequestPasswordResetUseCase', () => {
     await useCase.execute({ email });
 
     expect(users.emailsLookedUp).toEqual([email]);
-    expect(digest.hashed).toHaveLength(1);
+    expect(digest.hashed).toEqual([]);
     expect(tokens.rows).toEqual([]);
     expect(notifier.sent).toEqual([]);
   });

@@ -224,7 +224,10 @@ describe('forgot password', () => {
       expect(unknown.status).toBe(202);
       expect(known.body).toEqual({ message });
       expect(unknown.body).toEqual(known.body);
-      expect(await countPasswordResetTokens(database, user.id)).toBe(1);
+      // The token is written after the response, so wait for it.
+      await expect
+        .poll(() => countPasswordResetTokens(database, user.id))
+        .toBe(1);
       expect(await countPasswordResetTokensForEmail(database, unknownEmail)).toBe(0);
     } finally {
       await deleteSeededUser(database, user.id);

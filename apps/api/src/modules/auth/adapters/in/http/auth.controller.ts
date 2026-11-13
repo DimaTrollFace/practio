@@ -4,6 +4,7 @@ import {
   Get,
   HttpCode,
   HttpStatus,
+  Logger,
   Post,
   Req,
   Res,
@@ -57,6 +58,8 @@ interface SetRefreshCookieInput {
 @UseFilters(AuthExceptionFilter)
 @Controller('auth')
 export class AuthController {
+  private readonly logger = new Logger(AuthController.name);
+
   constructor(
     private readonly loginUseCase: LoginUseCase,
     private readonly requestPasswordResetUseCase: RequestPasswordResetUseCase,
@@ -121,10 +124,19 @@ export class AuthController {
     description: 'The same response whether or not the account exists.',
   })
   @ApiTooManyRequestsResponse({ description: 'Too Many Requests' })
-  async forgotPassword(
+  forgotPassword(
     @Body() body: ForgotPasswordRequestDto,
-  ): Promise<ForgotPasswordResponseDto> {
-    await this.requestPasswordResetUseCase.execute(body);
+  ): ForgotPasswordResponseDto {
+    // Not awaited. A known email writes a token and sends a notification, an
+    // unknown one does neither, so waiting would let response time reveal
+    // whether the account exists.
+    void this.requestPasswordResetUseCase.execute(body).catch((error: unknown) => {
+      // No email or token in the log line.
+      this.logger.error(
+        'Password reset request failed',
+        error instanceof Error ? error.stack : undefined,
+      );
+    });
 
     return { message: FORGOT_PASSWORD_RESPONSE_MESSAGE };
   }
