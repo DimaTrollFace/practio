@@ -79,8 +79,38 @@ test('signs in a known user and shows home', async ({ page, seededUser }) => {
   await form.password.fill(seededUser.password);
   await form.submit.click();
 
-  await expect(page.getByText('Home', { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Dashboard' }),
+  ).toBeVisible();
   await expect(page).toHaveURL(/\/$/);
+});
+
+test('shows the user name and logs out from the account menu', async ({
+  page,
+  seededUser,
+}) => {
+  await page.goto('/login');
+  const form = credentials(page);
+
+  await form.email.fill(seededUser.email);
+  await form.password.fill(seededUser.password);
+  await form.submit.click();
+
+  const accountMenu = page.getByRole('button', { name: 'Open account menu' });
+  await expect(accountMenu).toContainText(
+    `${seededUser.firstName} ${seededUser.lastName}`,
+  );
+
+  await accountMenu.click();
+  await page.getByRole('menuitem', { name: 'Log out' }).click();
+
+  await expect(page).toHaveURL(/\/login$/);
+
+  // The refresh cookie is gone, so a reload cannot restore the session.
+  await page.reload();
+  await expect(page).toHaveURL(/\/login$/);
+  await page.goto('/');
+  await expect(page).toHaveURL(/\/login$/);
 });
 
 test('sends a reset link for a known email', async ({ page, seededUser }) => {
@@ -122,6 +152,8 @@ test('sets a new password from the reset link and signs in', async ({
   await login.password.fill(NEW_PASSWORD);
   await login.submit.click();
 
-  await expect(page.getByText('Home', { exact: true })).toBeVisible();
+  await expect(
+    page.getByRole('heading', { level: 1, name: 'Dashboard' }),
+  ).toBeVisible();
   await expect(page).toHaveURL(/\/$/);
 });

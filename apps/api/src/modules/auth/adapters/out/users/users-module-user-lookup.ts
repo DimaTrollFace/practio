@@ -1,30 +1,46 @@
 import { Injectable } from '@nestjs/common';
 import { UsersService } from '../../../../users/users.service';
+import { User } from '../../../../users/user';
 import { UserLookup } from '../../../application/ports/out/user-lookup';
+import { UserProfileLookup } from '../../../application/ports/out/user-profile-lookup';
 import { AuthUser } from '../../../domain/entities/auth-user';
+import { UserProfile } from '../../../domain/entities/user-profile';
 
 @Injectable()
-export class UsersModuleUserLookup implements UserLookup {
+export class UsersModuleUserLookup implements UserLookup, UserProfileLookup {
   constructor(private readonly usersService: UsersService) {}
 
-  findByEmail(email: string): Promise<AuthUser | null> {
-    return this.find((users) => users.findByEmail(email));
+  async findByEmail(email: string): Promise<AuthUser | null> {
+    const user = await this.usersService.findByEmail(email);
+    if (!user) return null;
+
+    return toAuthUser(user);
   }
 
-  findById(id: string): Promise<AuthUser | null> {
-    return this.find((users) => users.findById(id));
+  async findById(id: string): Promise<AuthUser | null> {
+    const user = await this.usersService.findById(id);
+    if (!user) return null;
+
+    return toAuthUser(user);
   }
 
-  private async find(
-    load: (users: UsersService) => Promise<AuthUser | null>,
-  ): Promise<AuthUser | null> {
-    const user = await load(this.usersService);
+  async findProfileById(id: string): Promise<UserProfile | null> {
+    const user = await this.usersService.findById(id);
     if (!user) return null;
 
     return {
       id: user.id,
       email: user.email,
-      passwordHash: user.passwordHash,
+      firstName: user.firstName,
+      lastName: user.lastName,
     };
   }
+}
+
+function toAuthUser(user: User): AuthUser {
+  return {
+    id: user.id,
+    email: user.email,
+    passwordHash: user.passwordHash,
+  };
 }

@@ -1,0 +1,128 @@
+.trigger:global(.MuiButtonBase-root) {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    min-width: 0;
+    padding: 0.4rem;
+    border-radius: 0.8rem;
+    transition: background-color 200ms ease;
+}
+
+.trigger:global(.MuiButtonBase-root):hover,
+.trigger:global(.MuiButtonBase-root)[aria-expanded='true'] {
+    background: var(--mui-palette-action-hover);
+}
+
+.trigger:global(.MuiButtonBase-root.Mui-focusVisible) {
+    outline: 2px solid var(--mui-palette-primary-main);
+    outline-offset: 2px;
+}
+
+.avatar:global(.MuiAvatar-root) {
+    width: 3.2rem;
+    height: 3.2rem;
+    background: var(--mui-palette-primary-main);
+    color: var(--mui-palette-primary-contrastText);
+    font-size: 1.2rem;
+    font-weight: 600;
+}
+
+.triggerName {
+    max-width: 20rem;
+    overflow: hidden;
+    color: var(--mui-palette-text-primary);
+    font-size: 1.2rem;
+    font-weight: 600;
+    line-height: 1.6rem;
+    letter-spacing: 0.02em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.chevron:global(.MuiSvgIcon-root) {
+    color: var(--mui-palette-text-secondary);
+    font-size: 1.6rem;
+}
+
+.paper:global(.MuiPaper-root) {
+    width: 24rem;
+    margin-top: 0.4rem;
+    border-radius: 0.8rem;
+    box-shadow:
+        0 10px 15px -3px rgba(15, 23, 42, 0.1),
+        0 4px 6px -4px rgba(15, 23, 42, 0.05);
+}
+
+.paper :global(.MuiList-root) {
+    padding: 0.4rem;
+}
+
+.identity {
+    padding: 0.8rem;
+    margin-bottom: 0.4rem;
+    border-bottom: 1px solid var(--mui-palette-divider);
+}
+
+.identityName:global(.MuiTypography-root) {
+    color: var(--mui-palette-text-primary);
+    font-size: 1.2rem;
+    font-weight: 600;
+    line-height: 1.6rem;
+    letter-spacing: 0.02em;
+}
+
+.identityEmail:global(.MuiTypography-root) {
+    overflow: hidden;
+    color: var(--mui-palette-text-secondary);
+    font-size: 1.1rem;
+    font-weight: 500;
+    line-height: 1.4rem;
+    letter-spacing: 0.04em;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.item:global(.MuiMenuItem-root) {
+    gap: 0.8rem;
+    min-height: 3.2rem;
+    padding: 0.6rem 0.8rem;
+    border-radius: 0.4rem;
+    color: var(--mui-palette-text-secondary);
+    font-size: 1.2rem;
+    font-weight: 500;
+    line-height: 1.6rem;
+    letter-spacing: 0.02em;
+}
+
+.item:global(.MuiMenuItem-root):hover {
+    background: var(--mui-palette-action-hover);
+    color: var(--mui-palette-text-primary);
+}
+
+.itemIcon:global(.MuiListItemIcon-root) {
+    min-width: 0;
+    color: inherit;
+}
+
+.itemIcon :global(.MuiSvgIcon-root) {
+    font-size: 1.8rem;
+}
+
+.danger:global(.MuiMenuItem-root),
+.danger:global(.MuiMenuItem-root):hover {
+    color: var(--mui-palette-error-main);
+}
+
+.danger:global(.MuiMenuItem-root):hover {
+    background: #fef2f2;
+}
+
+.divider:global(.MuiDivider-root) {
+    margin-block: 0.4rem;
+}
+
+@media (max-width: 599.95px) {
+    .triggerName {
+        display: none;
+    }
+}

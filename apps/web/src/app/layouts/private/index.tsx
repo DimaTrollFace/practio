@@ -1,6 +1,7 @@
 import { useMediaQuery, useTheme } from '@mui/material';
 import { useState } from 'react';
 import { Outlet } from 'react-router';
+import { PrivateHeader } from './header';
 import { MobileNavigation } from './mobile';
 import { NavigationRail } from './rail';
 import styles from './index.module.scss';
@@ -24,6 +25,7 @@ export function PrivateLayout() {
         className={styles.content}
         data-collapsed={!isMobile && collapsed ? 'true' : undefined}
       >
+        {isMobile ? null : <PrivateHeader />}
         <Outlet />
       </div>
     </div>

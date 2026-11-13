@@ -1,18 +1,16 @@
+import { UserProfile } from '../../domain/entities/user-profile';
 import { UserNotFoundError } from '../../domain/errors/user-not-found.error';
-import { UserLookup } from '../ports/out/user-lookup';
+import { UserProfileLookup } from '../ports/out/user-profile-lookup';
 
-export interface CurrentUser {
-  id: string;
-  email: string;
-}
+export type CurrentUser = UserProfile;
 
 export class GetCurrentUserUseCase {
-  constructor(private readonly userLookup: UserLookup) {}
+  constructor(private readonly profiles: UserProfileLookup) {}
 
   async execute(userId: string): Promise<CurrentUser> {
-    const user = await this.userLookup.findById(userId);
-    if (!user) throw new UserNotFoundError();
+    const profile = await this.profiles.findProfileById(userId);
+    if (!profile) throw new UserNotFoundError();
 
-    return { id: user.id, email: user.email };
+    return profile;
   }
 }

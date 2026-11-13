@@ -8,6 +8,8 @@ import { UserOrmEntity } from '../modules/users/user.orm-entity';
 
 const DEMO_EMAIL = 'demo@practio.dev';
 const DEMO_PASSWORD = 'practio';
+const DEMO_FIRST_NAME = 'Demo';
+const DEMO_LAST_NAME = 'User';
 // Same cost as BcryptPasswordHasher.
 const BCRYPT_COST = 10;
 
@@ -44,9 +46,18 @@ async function seed(): Promise<void> {
 
     if (existing) {
       existing.passwordHash = passwordHash;
+      existing.firstName = DEMO_FIRST_NAME;
+      existing.lastName = DEMO_LAST_NAME;
       await users.save(existing);
     } else {
-      await users.save(users.create({ email: DEMO_EMAIL, passwordHash }));
+      await users.save(
+        users.create({
+          email: DEMO_EMAIL,
+          passwordHash,
+          firstName: DEMO_FIRST_NAME,
+          lastName: DEMO_LAST_NAME,
+        }),
+      );
     }
 
     console.log(`Demo user ready: ${DEMO_EMAIL} / ${DEMO_PASSWORD}`);

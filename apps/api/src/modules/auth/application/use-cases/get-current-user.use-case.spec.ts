@@ -1,59 +1,46 @@
 import { describe, expect, it } from 'vitest';
-import { AuthUser } from '../../domain/entities/auth-user';
+import { UserProfile } from '../../domain/entities/user-profile';
 import { UserNotFoundError } from '../../domain/errors/user-not-found.error';
-import { UserLookup } from '../ports/out/user-lookup';
+import { UserProfileLookup } from '../ports/out/user-profile-lookup';
 import { GetCurrentUserUseCase } from './get-current-user.use-case';
 
-function buildAuthUser(overrides: Partial<AuthUser> = {}): AuthUser {
-  return {
-    id: 'user-1',
-    email: 'ada@example.com',
-    passwordHash: 'stored-hash',
-    ...overrides,
-  };
-}
+const ada: UserProfile = {
+  id: 'user-1',
+  email: 'ada@example.com',
+  firstName: 'Ada',
+  lastName: 'Lovelace',
+};
 
-class FakeUserLookup implements UserLookup {
+class FakeUserProfileLookup implements UserProfileLookup {
   readonly idsLookedUp: string[] = [];
 
-  constructor(private readonly users: readonly AuthUser[]) {}
+  constructor(private readonly profiles: readonly UserProfile[]) {}
 
-  async findByEmail(): Promise<AuthUser | null> {
-    return null;
-  }
-
-  async findById(id: string): Promise<AuthUser | null> {
+  async findProfileById(id: string): Promise<UserProfile | null> {
     this.idsLookedUp.push(id);
 
-    const user = this.users.find((candidate) => candidate.id === id);
-    if (!user) return null;
-
-    return user;
+    return this.profiles.find((candidate) => candidate.id === id) ?? null;
   }
 }
 
 describe('GetCurrentUserUseCase', () => {
-  it('returns the stored id and email', async () => {
-    const user = buildAuthUser();
-    const users = new FakeUserLookup([user]);
-    const useCase = new GetCurrentUserUseCase(users);
+  it('returns the stored id, email and name', async () => {
+    const profiles = new FakeUserProfileLookup([ada]);
+    const useCase = new GetCurrentUserUseCase(profiles);
 
-    await expect(useCase.execute(user.id)).resolves.toEqual({
-      id: user.id,
-      email: user.email,
-    });
+    await expect(useCase.execute(ada.id)).resolves.toEqual(ada);
 
-    expect(users.idsLookedUp).toEqual([user.id]);
+    expect(profiles.idsLookedUp).toEqual([ada.id]);
   });
 
   it('throws when the account is gone', async () => {
-    const users = new FakeUserLookup([]);
-    const useCase = new GetCurrentUserUseCase(users);
+    const profiles = new FakeUserProfileLookup([]);
+    const useCase = new GetCurrentUserUseCase(profiles);
 
     await expect(useCase.execute('missing')).rejects.toBeInstanceOf(
       UserNotFoundError,
     );
 
-    expect(users.idsLookedUp).toEqual(['missing']);
+    expect(profiles.idsLookedUp).toEqual(['missing']);
   });
 });

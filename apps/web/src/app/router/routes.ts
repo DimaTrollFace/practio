@@ -28,5 +28,8 @@ export const routes = route({
     permissions: route({
       path: 'permissions',
     }),
+    profile: route({
+      path: 'profile',
+    }),
   },
 });

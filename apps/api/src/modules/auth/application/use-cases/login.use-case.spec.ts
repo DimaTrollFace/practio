@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { AuthUser } from '../../domain/entities/auth-user';
+import { buildAuthUser } from '../../domain/entities/auth-user.fixture';
 import { InvalidCredentialsError } from '../../domain/errors/invalid-credentials.error';
 import { AuthTokens } from '../../domain/value-objects/auth-tokens';
 import { PasswordHasher } from '../ports/out/password-hasher';
@@ -13,15 +14,6 @@ import { UserLookup } from '../ports/out/user-lookup';
 import { LoginUseCase } from './login.use-case';
 
 const REFRESH_TOKEN_EXPIRES_AT = '2026-11-09T00:00:00.000Z';
-
-function buildAuthUser(overrides: Partial<AuthUser> = {}): AuthUser {
-  return {
-    id: 'user-1',
-    email: 'ada@example.com',
-    passwordHash: 'stored-hash',
-    ...overrides,
-  };
-}
 
 function buildAuthTokens(
   user: AuthUser,

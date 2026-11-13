@@ -33,6 +33,10 @@ import { TOKEN_DIGEST, TokenDigest } from './application/ports/out/token-digest'
 import { TOKEN_ISSUER, TokenIssuer } from './application/ports/out/token-issuer';
 import { USER_LOOKUP, UserLookup } from './application/ports/out/user-lookup';
 import {
+  USER_PROFILE_LOOKUP,
+  UserProfileLookup,
+} from './application/ports/out/user-profile-lookup';
+import {
   PASSWORD_RESET_CONFIG,
   PasswordResetConfig,
 } from './application/ports/out/password-reset-config';
@@ -71,7 +75,9 @@ import { RotateRefreshTokenUseCase } from './application/use-cases/rotate-refres
     JwtTokenIssuer,
     Sha256TokenDigest,
     AccessTokenGuard,
-    { provide: USER_LOOKUP, useClass: UsersModuleUserLookup },
+    UsersModuleUserLookup,
+    { provide: USER_LOOKUP, useExisting: UsersModuleUserLookup },
+    { provide: USER_PROFILE_LOOKUP, useExisting: UsersModuleUserLookup },
     {
       provide: PASSWORD_RESET_NOTIFIER,
       useClass: LoggingPasswordResetNotifier,
@@ -99,8 +105,9 @@ import { RotateRefreshTokenUseCase } from './application/use-cases/rotate-refres
     },
     {
       provide: GetCurrentUserUseCase,
-      useFactory: (users: UserLookup) => new GetCurrentUserUseCase(users),
-      inject: [USER_LOOKUP],
+      useFactory: (profiles: UserProfileLookup) =>
+        new GetCurrentUserUseCase(profiles),
+      inject: [USER_PROFILE_LOOKUP],
     },
     {
       provide: LoginUseCase,

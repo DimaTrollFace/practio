@@ -90,6 +90,10 @@ export const router = createBrowserRouter([
                 path: routes.permissions.$path(),
                 element: <PrivatePageTitle labelKey="nav-permissions" />,
               },
+              {
+                path: routes.profile.$path(),
+                element: <PrivatePageTitle labelKey="nav-profile" />,
+              },
             ],
           },
         ],

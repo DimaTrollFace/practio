@@ -1,6 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { RefreshSession } from '../../domain/entities/refresh-session';
 import { AuthUser } from '../../domain/entities/auth-user';
+import { buildAuthUser } from '../../domain/entities/auth-user.fixture';
 import { InvalidRefreshTokenError } from '../../domain/errors/invalid-refresh-token.error';
 import { AuthTokens } from '../../domain/value-objects/auth-tokens';
 import {
@@ -32,15 +33,6 @@ function at(offsetMs: number): Date {
 
 function digestToken(value: string): string {
   return `digest:${value}`;
-}
-
-function buildUser(overrides: Partial<AuthUser> = {}): AuthUser {
-  return {
-    id: USER_ID,
-    email: 'ada@example.com',
-    passwordHash: 'stored-hash',
-    ...overrides,
-  };
 }
 
 function buildTokens(overrides: Partial<AuthTokens> = {}): AuthTokens {
@@ -345,7 +337,7 @@ interface CreateOptions {
 }
 
 function createUseCase(options: CreateOptions = {}) {
-  const user = 'user' in options ? (options.user ?? null) : buildUser();
+  const user = 'user' in options ? (options.user ?? null) : buildAuthUser();
   const tokens = options.tokens ?? buildTokens();
   const claims =
     'claims' in options
@@ -422,7 +414,7 @@ describe('RotateRefreshTokenUseCase', () => {
   });
 
   it('rejects a session that belongs to another user without revoking that family', async () => {
-    const user = buildUser();
+    const user = buildAuthUser();
     const session = buildSession({ userId: 'other-user' });
     const stored = [row({ session }), bystanderRow()];
     const { useCase, sessions, issuer } = createUseCase({ user, stored });
@@ -465,7 +457,7 @@ describe('RotateRefreshTokenUseCase', () => {
   });
 
   it('issues a new pair when exactly one second of family lifetime remains', async () => {
-    const user = buildUser();
+    const user = buildAuthUser();
     const tokens = buildTokens();
     const session = buildSession({ expiresAt: at(1_000) });
     const { useCase, sessions, issuer } = createUseCase({
@@ -509,7 +501,7 @@ describe('RotateRefreshTokenUseCase', () => {
   });
 
   it('returns new tokens and rotates the stored session at the family deadline', async () => {
-    const user = buildUser();
+    const user = buildAuthUser();
     const tokens = buildTokens();
     const session = buildSession();
     const { useCase, sessions, issuer } = createUseCase({
@@ -543,7 +535,7 @@ describe('RotateRefreshTokenUseCase', () => {
   });
 
   it('issues a new pair for the immediate predecessor at the grace deadline', async () => {
-    const user = buildUser();
+    const user = buildAuthUser();
     const tokens = buildTokens();
     const presented = buildSession({ revokedAt: at(-GRACE_WINDOW_MS) });
     const active = buildSession({ id: 'session-2' });
@@ -575,7 +567,7 @@ describe('RotateRefreshTokenUseCase', () => {
   });
 
   it('issues a new pair when a lost race leaves this token as the immediate predecessor', async () => {
-    const user = buildUser();
+    const user = buildAuthUser();
     const tokens = buildTokens();
     const presented = buildSession();
     const successor = buildSession({ id: 'session-2' });
@@ -615,7 +607,7 @@ describe('RotateRefreshTokenUseCase', () => {
   });
 
   it('rejects a lost rotation that leaves the session active without revoking the family', async () => {
-    const user = buildUser();
+    const user = buildAuthUser();
     const tokens = buildTokens();
     const session = buildSession();
     const stored = [row({ session }), bystanderRow()];
@@ -634,7 +626,7 @@ describe('RotateRefreshTokenUseCase', () => {
   });
 
   it('rejects a lost rotation that removes the session without revoking the family', async () => {
-    const user = buildUser();
+    const user = buildAuthUser();
     const tokens = buildTokens();
     const session = buildSession();
     const sibling = buildSession({ id: 'session-2' });
@@ -657,7 +649,7 @@ describe('RotateRefreshTokenUseCase', () => {
   });
 
   it('rejects a lost rotation that reassigns the session without revoking the family', async () => {
-    const user = buildUser();
+    const user = buildAuthUser();
     const tokens = buildTokens();
     const presented = buildSession();
     const successor = buildSession({ id: 'session-2' });
@@ -743,7 +735,7 @@ describe('RotateRefreshTokenUseCase', () => {
   });
 
   it('rejects a grace reuse that loses the rotation race without revoking the family', async () => {
-    const user = buildUser();
+    const user = buildAuthUser();
     const tokens = buildTokens();
     const presented = buildSession({ revokedAt: at(-1_000) });
     const active = buildSession({ id: 'session-2' });

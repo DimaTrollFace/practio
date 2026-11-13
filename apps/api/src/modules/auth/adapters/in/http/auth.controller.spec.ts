@@ -121,6 +121,8 @@ async function createController(nodeEnv: string) {
   getCurrentUser.mockResolvedValue({
     id: 'user-1',
     email: 'ada@example.com',
+    firstName: 'Ada',
+    lastName: 'Lovelace',
   });
 
   testingModule = await Test.createTestingModule({
@@ -187,7 +189,12 @@ describe('AuthController', () => {
   it('returns the account stored for the access-token id', async () => {
     const { controller, login, rotate, logout, getCurrentUser } =
       await createController('test');
-    const currentUser = { id: 'user-1', email: 'ada@example.com' };
+    const currentUser = {
+      id: 'user-1',
+      email: 'ada@example.com',
+      firstName: 'Ada',
+      lastName: 'Lovelace',
+    };
     getCurrentUser.mockResolvedValue(currentUser);
 
     await expect(controller.me(accessTokenClaims())).resolves.toEqual(

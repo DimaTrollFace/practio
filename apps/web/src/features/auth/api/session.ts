@@ -42,6 +42,21 @@ export const sessionApi = rtkApi.injectEndpoints({
         }
       },
     }),
+    logout: build.mutation<null, void>({
+      async queryFn() {
+        try {
+          const { response } = await fetchApi.POST('/api/auth/logout');
+
+          if (!response.ok) {
+            return { error: { code: response.status, data: undefined } };
+          }
+
+          return { data: null };
+        } catch (cause) {
+          return { error: { code: 0, data: cause } };
+        }
+      },
+    }),
     forgotPassword: build.mutation<ForgotPasswordResult, ForgotPasswordInput>({
       async queryFn(input) {
         try {
@@ -84,6 +99,7 @@ export const sessionApi = rtkApi.injectEndpoints({
 export const {
   useCurrentUserQuery,
   useLoginMutation,
+  useLogoutMutation,
   useLazyCurrentUserQuery,
   useForgotPasswordMutation,
   useResetPasswordMutation,

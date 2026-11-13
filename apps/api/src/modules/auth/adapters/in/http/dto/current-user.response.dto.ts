@@ -6,4 +6,10 @@ export class CurrentUserResponseDto {
 
   @ApiProperty()
   email!: string;
+
+  @ApiProperty({ description: 'Empty when not set.' })
+  firstName!: string;
+
+  @ApiProperty({ description: 'Empty when not set.' })
+  lastName!: string;
 }

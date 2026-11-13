@@ -8,6 +8,8 @@ const BCRYPT_COST = 10;
 export interface SeededUser {
   id: string;
   email: string;
+  firstName: string;
+  lastName: string;
   password: string;
 }
 
@@ -21,19 +23,32 @@ export async function seedUser(
   password = 'secret',
 ): Promise<SeededUser> {
   const email = `auth-${randomUUID()}@example.com`;
+  const firstName = 'Ada';
+  const lastName = 'Lovelace';
   const passwordHash = await hash(password, BCRYPT_COST);
 
   return withTestDatabase(databaseName, async (client) => {
-    const inserted = await client.query<{ id: string; email: string }>(
-      `insert into users (email, password_hash)
-       values ($1, $2)
-       returning id, email`,
-      [email, passwordHash],
+    const inserted = await client.query<{
+      id: string;
+      email: string;
+      first_name: string;
+      last_name: string;
+    }>(
+      `insert into users (email, password_hash, first_name, last_name)
+       values ($1, $2, $3, $4)
+       returning id, email, first_name, last_name`,
+      [email, passwordHash, firstName, lastName],
     );
     const row = inserted.rows[0];
     if (!row) throw new Error('Inserting a test user returned no row');
 
-    return { id: row.id, email: row.email, password };
+    return {
+      id: row.id,
+      email: row.email,
+      firstName: row.first_name,
+      lastName: row.last_name,
+      password,
+    };
   });
 }
 

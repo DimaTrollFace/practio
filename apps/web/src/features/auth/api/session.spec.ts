@@ -179,4 +179,24 @@ describe('sessionApi', () => {
 
     expect(result.error).toEqual({ code: 0, data: cause });
   });
+
+  it('posts logout and resolves without data', async () => {
+    fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+
+    const result = await store.dispatch(sessionApi.endpoints.logout.initiate());
+
+    expect(result.data).toBeNull();
+    const request = fetchMock.mock.calls[0]?.[0];
+    expect(request).toBeInstanceOf(Request);
+    expect((request as Request).method).toBe('POST');
+    expect(new URL((request as Request).url).pathname).toBe('/api/auth/logout');
+  });
+
+  it('returns the response status when logout fails', async () => {
+    fetchMock.mockResolvedValue(jsonResponse({ message: 'nope' }, 500));
+
+    const result = await store.dispatch(sessionApi.endpoints.logout.initiate());
+
+    expect(result.error).toEqual({ code: 500, data: undefined });
+  });
 });

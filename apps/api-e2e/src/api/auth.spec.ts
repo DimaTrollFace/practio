@@ -38,7 +38,12 @@ describe('auth session', () => {
       const me = await currentUser({ accessToken });
 
       expect(me.status).toBe(200);
-      expect(me.body).toEqual({ id: user.id, email: user.email });
+      expect(me.body).toEqual({
+        id: user.id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+      });
 
       const rotated = await refresh(loggedIn.refreshToken);
 
@@ -55,7 +60,12 @@ describe('auth session', () => {
       });
 
       expect(meAfterRefresh.status).toBe(200);
-      expect(meAfterRefresh.body).toEqual({ id: user.id, email: user.email });
+      expect(meAfterRefresh.body).toEqual({
+        id: user.id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+      });
 
       const ended = await logout(rotated.refreshToken);
 
@@ -77,7 +87,12 @@ describe('auth session', () => {
       });
 
       expect(meAfterLogout.status).toBe(200);
-      expect(meAfterLogout.body).toEqual({ id: user.id, email: user.email });
+      expect(meAfterLogout.body).toEqual({
+        id: user.id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+      });
     } finally {
       await deleteSeededUser(database, user.id);
     }
@@ -140,7 +155,12 @@ describe('rejected auth requests', () => {
       const me = await currentUser({ accessToken });
 
       expect(me.status).toBe(200);
-      expect(me.body).toEqual({ id: user.id, email: user.email });
+      expect(me.body).toEqual({
+        id: user.id,
+        email: user.email,
+        firstName: user.firstName,
+        lastName: user.lastName,
+      });
     } finally {
       await deleteSeededUser(database, user.id);
     }

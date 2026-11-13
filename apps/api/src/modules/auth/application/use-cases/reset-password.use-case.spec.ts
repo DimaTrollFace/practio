@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AuthUser } from '../../domain/entities/auth-user';
+import { buildAuthUser } from '../../domain/entities/auth-user.fixture';
 import { PasswordResetToken } from '../../domain/entities/password-reset-token';
 import { InvalidPasswordResetTokenError } from '../../domain/errors/invalid-password-reset-token.error';
 import { PasswordUnchangedError } from '../../domain/errors/password-unchanged.error';
@@ -17,15 +18,6 @@ const NOW = new Date('2026-11-09T12:00:00.000Z');
 const RAW_TOKEN = 'raw-token';
 const CURRENT_PASSWORD = 'secret';
 const NEW_PASSWORD = 'another-secret';
-
-function buildUser(overrides: Partial<AuthUser> = {}): AuthUser {
-  return {
-    id: 'user-1',
-    email: 'ada@example.com',
-    passwordHash: 'stored-hash',
-    ...overrides,
-  };
-}
 
 function buildToken(
   user: AuthUser,
@@ -172,7 +164,7 @@ describe('ResetPasswordUseCase', () => {
   it('writes nothing for an expired token', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
-    const user = buildUser();
+    const user = buildAuthUser();
     const digest = new FakeTokenDigest([]);
     const { useCase, completion } = createUseCase({
       users: [user],
@@ -191,7 +183,7 @@ describe('ResetPasswordUseCase', () => {
   });
 
   it('writes nothing for a token that was already deleted', async () => {
-    const user = buildUser();
+    const user = buildAuthUser();
     const digest = new FakeTokenDigest([]);
     const token = buildToken(user, digest);
     const { useCase, tokens, completion } = createUseCase({
@@ -210,7 +202,7 @@ describe('ResetPasswordUseCase', () => {
   it('writes nothing when the password is unchanged', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
-    const user = buildUser();
+    const user = buildAuthUser();
     const digest = new FakeTokenDigest([]);
     const { useCase, completion, passwords } = createUseCase({
       users: [user],
@@ -230,7 +222,7 @@ describe('ResetPasswordUseCase', () => {
   it('completes the reset with the new hash for that token and user', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
-    const user = buildUser();
+    const user = buildAuthUser();
     const digest = new FakeTokenDigest([]);
     const token = buildToken(user, digest);
     const { useCase, completion, tokens, operations } = createUseCase({
@@ -254,7 +246,7 @@ describe('ResetPasswordUseCase', () => {
   it('rejects the second of two concurrent resets with the same token', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
-    const user = buildUser();
+    const user = buildAuthUser();
     const digest = new FakeTokenDigest([]);
     const { useCase, completion } = createUseCase({
       users: [user],

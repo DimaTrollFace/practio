@@ -107,6 +107,10 @@ export interface components {
         CurrentUserResponseDto: {
             id: string;
             email: string;
+            /** @description Empty when not set. */
+            firstName: string;
+            /** @description Empty when not set. */
+            lastName: string;
         };
         LoginRequestDto: {
             /** @example user@example.com */

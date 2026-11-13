@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { AuthUser } from '../../domain/entities/auth-user';
+import { buildAuthUser } from '../../domain/entities/auth-user.fixture';
 import { PasswordResetToken } from '../../domain/entities/password-reset-token';
 import { PasswordResetConfig } from '../ports/out/password-reset-config';
 import {
@@ -16,15 +17,6 @@ import { RequestPasswordResetUseCase } from './request-password-reset.use-case';
 
 const TTL_SECONDS = 1800;
 const NOW = new Date('2026-11-09T12:00:00.000Z');
-
-function buildAuthUser(overrides: Partial<AuthUser> = {}): AuthUser {
-  return {
-    id: 'user-1',
-    email: 'ada@example.com',
-    passwordHash: 'stored-hash',
-    ...overrides,
-  };
-}
 
 function expiresAt(from: Date): Date {
   return new Date(from.getTime() + TTL_SECONDS * 1000);
