@@ -1,8 +1,4 @@
-import {
-  AccountCircleOutlined,
-  ExpandMore,
-  Logout,
-} from '@mui/icons-material';
+import { AccountCircleOutlined, ExpandMore, Logout } from '@mui/icons-material';
 import {
   Avatar,
   ButtonBase,
@@ -12,6 +8,7 @@ import {
   MenuItem,
   Typography,
 } from '@mui/material';
+import clsx from 'clsx';
 import { useId, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'react-toastify';
@@ -104,7 +101,7 @@ export function UserMenu() {
         </MenuItem>
         <Divider className={styles.divider} />
         <MenuItem
-          className={`${styles.item} ${styles.danger}`}
+          className={clsx(styles.item, styles.danger)}
           disabled={isLoading}
           onClick={signOut}
         >

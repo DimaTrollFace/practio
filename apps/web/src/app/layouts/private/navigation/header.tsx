@@ -1,5 +1,6 @@
 import { ChevronLeft } from '@mui/icons-material';
 import { IconButton, Typography } from '@mui/material';
+import clsx from 'clsx';
 import { useTranslate } from '../../../../shared/hooks/use-translate';
 import { PractioLogo } from '../../../../shared/ui/practio-logo';
 import styles from './header.module.scss';
@@ -14,13 +15,9 @@ export function NavigationHeader({
   onToggleCollapsed,
 }: NavigationHeaderProps) {
   const { t } = useTranslate();
-  const headerClass = onToggleCollapsed
-    ? `${styles.header} ${styles.headerSpread}`
-    : styles.header;
-
   return (
     <div
-      className={headerClass}
+      className={clsx(styles.header, onToggleCollapsed && styles.headerSpread)}
       data-collapsed={collapsed ? 'true' : undefined}
     >
       <div className={styles.brand}>
