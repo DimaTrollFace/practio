@@ -19,7 +19,7 @@ import {
   formatInitials,
 } from '../../../../shared/session/full-name';
 import { useTranslate } from '../../../../shared/hooks/use-translate';
-import { routes } from '../../../router/routes';
+import { routes } from '../../../../shared/router';
 import styles from './user-menu.module.scss';
 
 export function UserMenu() {

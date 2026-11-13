@@ -5,7 +5,7 @@ import {
   loadResetPasswordPage,
 } from '../../features/auth';
 import { App } from '../app';
-import { routes } from './routes';
+import { routes } from '../../shared/router';
 import { PrivatePageTitle } from '../layouts/private/page-title';
 import { RootLayout } from '../layouts/root';
 import { authMiddleware } from './auth-middleware';

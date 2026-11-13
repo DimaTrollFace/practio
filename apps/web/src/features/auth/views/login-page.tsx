@@ -3,7 +3,7 @@ import { Button, Link, Paper, Stack, Typography } from '@mui/material';
 import { Controller, useForm } from 'react-hook-form';
 import { Link as RouterLink, useNavigate } from 'react-router';
 import { toast } from 'react-toastify';
-import { routes } from '../../../app/router/routes';
+import { routes } from '../../../shared/router';
 import { setAccessToken } from '../../../shared/api/base';
 import { useFieldProps } from '../../../shared/hooks/use-field-props';
 import { useTranslate } from '../../../shared/hooks/use-translate';

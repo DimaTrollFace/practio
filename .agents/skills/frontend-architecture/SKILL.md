@@ -74,6 +74,21 @@ features/orders/components/
     use-order-sorting.ts         # private hook
 ```
 
+## Routing and Redirects
+
+Split the route map from the router.
+
+- **The route map lives in `shared/`** — A typed map of URLs (`routes.login`, `routes.orders.detail`) knows nothing about feature code, so any layer may import it. This is what lets a feature navigate without importing `app/`.
+- **The router lives in `app/`** — The route tree, layouts, lazy page loading, and guards. It is the only place that knows which feature renders at which URL.
+
+Put each redirect where its reason lives:
+
+| Redirect | Where | Example |
+|---|---|---|
+| Access policy for a group of routes | Guard/middleware in `app/` | Not signed in → login |
+| Outcome of the user's action on a page | The feature's page, via the router's navigate + the shared route map | After login → home; after password reset → login |
+| Reusable component inside a feature | Nowhere — it exposes `onSuccess` / `onCancel` callbacks and the page decides | A form used in both a dialog and a page |
+
 ## Best Practices
 
 - A `utils/` folder is where code goes to be forgotten. If a function belongs to a feature, keep it in the feature.
@@ -104,6 +119,7 @@ src/
     components/           # design-system primitives, no business logic
     hooks/                # generic hooks, no feature knowledge
     api/                  # http client, auth, error mapping
+    router/index.ts       # typed URL map; the router itself stays in app/
     lib/                  # genuinely cross-cutting helpers
 ```
 

@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { Link as RouterLink } from 'react-router';
 import { toast } from 'react-toastify';
-import { routes } from '../../../app/router/routes';
+import { routes } from '../../../shared/router';
 import { useFieldProps } from '../../../shared/hooks/use-field-props';
 import { useTranslate } from '../../../shared/hooks/use-translate';
 import { isRtkApiError } from '../../../shared/utils/api-helpers';

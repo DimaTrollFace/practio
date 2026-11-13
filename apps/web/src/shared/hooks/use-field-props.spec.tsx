@@ -1,8 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import type { FieldPath, FieldValues } from 'react-hook-form';
-import { TranslateProvider } from '../../app/providers/translate-provider';
+import type { ReactNode } from 'react';
+import { I18nextProvider } from 'react-i18next';
+import { i18n } from '../lib/i18n';
 import { useFieldProps, type FieldRenderProps } from './use-field-props';
+
+function I18nWrapper({ children }: { children: ReactNode }) {
+  return <I18nextProvider i18n={i18n}>{children}</I18nextProvider>;
+}
 
 function renderProps(
   error?: { type: string; message: string },
@@ -28,7 +34,7 @@ function renderProps(
 describe('useFieldProps', () => {
   it('translates the label, placeholder, and error from the field name', () => {
     const { result } = renderHook(() => useFieldProps(), {
-      wrapper: TranslateProvider,
+      wrapper: I18nWrapper,
     });
 
     const translated = result.current(renderProps());
@@ -46,7 +52,7 @@ describe('useFieldProps', () => {
 
   it('leaves the label unset when translation is turned off', () => {
     const { result } = renderHook(() => useFieldProps(), {
-      wrapper: TranslateProvider,
+      wrapper: I18nWrapper,
     });
 
     const props = result.current(renderProps(), { translateLabel: false });
