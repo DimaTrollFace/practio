@@ -13,5 +13,4 @@ export interface NewPasswordResetToken {
 export interface PasswordResetTokenRepository {
   replace(token: NewPasswordResetToken): Promise<void>;
   findByTokenHash(tokenHash: string): Promise<PasswordResetToken | null>;
-  deleteById(id: string): Promise<void>;
 }

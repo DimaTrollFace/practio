@@ -2,11 +2,10 @@ import { PasswordResetToken } from '../../domain/entities/password-reset-token';
 import { InvalidPasswordResetTokenError } from '../../domain/errors/invalid-password-reset-token.error';
 import { PasswordUnchangedError } from '../../domain/errors/password-unchanged.error';
 import { PasswordHasher } from '../ports/out/password-hasher';
+import { PasswordResetCompletion } from '../ports/out/password-reset-completion';
 import { PasswordResetTokenRepository } from '../ports/out/password-reset-token.repository';
-import { RefreshSessionRepository } from '../ports/out/refresh-session.repository';
 import { TokenDigest } from '../ports/out/token-digest';
 import { UserLookup } from '../ports/out/user-lookup';
-import { UserPasswordWriter } from '../ports/out/user-password-writer';
 
 export interface ResetPasswordCommand {
   token: string;
@@ -19,8 +18,7 @@ export class ResetPasswordUseCase {
     private readonly tokenDigest: TokenDigest,
     private readonly users: UserLookup,
     private readonly passwords: PasswordHasher,
-    private readonly passwordWriter: UserPasswordWriter,
-    private readonly sessions: RefreshSessionRepository,
+    private readonly completion: PasswordResetCompletion,
   ) {}
 
   async execute(command: ResetPasswordCommand): Promise<void> {
@@ -34,6 +32,8 @@ export class ResetPasswordUseCase {
     const user = await this.users.findById(stored.userId);
     if (!user) throw new InvalidPasswordResetTokenError();
 
+    // Checked before the token is consumed, so an unchanged password leaves
+    // the link usable for another attempt.
     const isSamePassword = await this.passwords.compare(
       command.password,
       user.passwordHash,
@@ -41,9 +41,14 @@ export class ResetPasswordUseCase {
     if (isSamePassword) throw new PasswordUnchangedError();
 
     const passwordHash = await this.passwords.hash(command.password);
-    await this.passwordWriter.updatePasswordHash(user.id, passwordHash);
-    await this.sessions.revokeAllForUser(user.id);
-    await this.resetTokens.deleteById(stored.id);
+    // A concurrent request with the same token can pass the checks above too.
+    // Only one of them consumes it here.
+    const completed = await this.completion.complete({
+      tokenId: stored.id,
+      userId: user.id,
+      passwordHash,
+    });
+    if (!completed) throw new InvalidPasswordResetTokenError();
   }
 
   private isExpired(token: PasswordResetToken): boolean {

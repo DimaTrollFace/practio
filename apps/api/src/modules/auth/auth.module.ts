@@ -9,13 +9,13 @@ import { EnvPasswordResetConfig } from './adapters/out/config/env-password-reset
 import { LoggingPasswordResetNotifier } from './adapters/out/mail/logging-password-reset-notifier';
 import { PasswordResetTokenOrmEntity } from './adapters/out/persistence/password-reset-token.orm-entity';
 import { RefreshSessionOrmEntity } from './adapters/out/persistence/refresh-session.orm-entity';
+import { TypeOrmPasswordResetCompletion } from './adapters/out/persistence/typeorm-password-reset-completion';
 import { TypeOrmPasswordResetTokenRepository } from './adapters/out/persistence/typeorm-password-reset-token.repository';
 import { TypeOrmRefreshSessionRepository } from './adapters/out/persistence/typeorm-refresh-session.repository';
 import { BcryptPasswordHasher } from './adapters/out/security/bcrypt-password-hasher';
 import { JwtTokenIssuer } from './adapters/out/security/jwt-token-issuer';
 import { Sha256TokenDigest } from './adapters/out/security/sha256-token-digest';
 import { UsersModuleUserLookup } from './adapters/out/users/users-module-user-lookup';
-import { UsersModuleUserPasswordWriter } from './adapters/out/users/users-module-user-password-writer';
 import { ACCESS_TOKEN_READER } from './application/ports/out/access-token-reader';
 import {
   PASSWORD_HASHER,
@@ -37,6 +37,10 @@ import {
   PasswordResetConfig,
 } from './application/ports/out/password-reset-config';
 import {
+  PASSWORD_RESET_COMPLETION,
+  PasswordResetCompletion,
+} from './application/ports/out/password-reset-completion';
+import {
   PASSWORD_RESET_NOTIFIER,
   PasswordResetNotifier,
 } from './application/ports/out/password-reset-notifier';
@@ -44,10 +48,6 @@ import {
   PASSWORD_RESET_TOKEN_REPOSITORY,
   PasswordResetTokenRepository,
 } from './application/ports/out/password-reset-token.repository';
-import {
-  USER_PASSWORD_WRITER,
-  UserPasswordWriter,
-} from './application/ports/out/user-password-writer';
 import { GetCurrentUserUseCase } from './application/use-cases/get-current-user.use-case';
 import { LoginUseCase } from './application/use-cases/login.use-case';
 import { LogoutUseCase } from './application/use-cases/logout.use-case';
@@ -73,10 +73,6 @@ import { RotateRefreshTokenUseCase } from './application/use-cases/rotate-refres
     AccessTokenGuard,
     { provide: USER_LOOKUP, useClass: UsersModuleUserLookup },
     {
-      provide: USER_PASSWORD_WRITER,
-      useClass: UsersModuleUserPasswordWriter,
-    },
-    {
       provide: PASSWORD_RESET_NOTIFIER,
       useClass: LoggingPasswordResetNotifier,
     },
@@ -96,6 +92,10 @@ import { RotateRefreshTokenUseCase } from './application/use-cases/rotate-refres
     {
       provide: PASSWORD_RESET_TOKEN_REPOSITORY,
       useClass: TypeOrmPasswordResetTokenRepository,
+    },
+    {
+      provide: PASSWORD_RESET_COMPLETION,
+      useClass: TypeOrmPasswordResetCompletion,
     },
     {
       provide: GetCurrentUserUseCase,
@@ -189,24 +189,21 @@ import { RotateRefreshTokenUseCase } from './application/use-cases/rotate-refres
         digest: TokenDigest,
         users: UserLookup,
         passwords: PasswordHasher,
-        passwordWriter: UserPasswordWriter,
-        sessions: RefreshSessionRepository,
+        completion: PasswordResetCompletion,
       ) =>
         new ResetPasswordUseCase(
           resetTokens,
           digest,
           users,
           passwords,
-          passwordWriter,
-          sessions,
+          completion,
         ),
       inject: [
         PASSWORD_RESET_TOKEN_REPOSITORY,
         TOKEN_DIGEST,
         USER_LOOKUP,
         PASSWORD_HASHER,
-        USER_PASSWORD_WRITER,
-        REFRESH_SESSION_REPOSITORY,
+        PASSWORD_RESET_COMPLETION,
       ],
     },
   ],

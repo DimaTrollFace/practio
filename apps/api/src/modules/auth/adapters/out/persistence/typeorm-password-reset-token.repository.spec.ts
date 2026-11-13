@@ -3,7 +3,6 @@ import { databaseNames, ensureDatabase } from '@practio/testing-db';
 import { DataSource, Repository } from 'typeorm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { NewPasswordResetToken } from '../../../application/ports/out/password-reset-token.repository';
-import { PasswordResetToken } from '../../../domain/entities/password-reset-token';
 import { PasswordResetTokenOrmEntity } from './password-reset-token.orm-entity';
 import { TypeOrmPasswordResetTokenRepository } from './typeorm-password-reset-token.repository';
 
@@ -70,12 +69,6 @@ describe('TypeOrmPasswordResetTokenRepository', () => {
     await rows.clear();
   });
 
-  function assertFound(
-    token: PasswordResetToken | null,
-  ): asserts token is PasswordResetToken {
-    expect(token).not.toBeNull();
-  }
-
   describe('replace', () => {
     it('keeps one row per user and findByTokenHash returns the new token', async () => {
       const first = createToken();
@@ -107,26 +100,4 @@ describe('TypeOrmPasswordResetTokenRepository', () => {
     });
   });
 
-  describe('deleteById', () => {
-    it('removes that token and leaves another user', async () => {
-      const dropped = createToken();
-      const kept = createToken({ userId: OTHER_USER_ID });
-      await repository.replace(dropped);
-      await repository.replace(kept);
-      const stored = await repository.findByTokenHash(dropped.tokenHash);
-      assertFound(stored);
-
-      await repository.deleteById(stored.id);
-
-      await expect(
-        repository.findByTokenHash(dropped.tokenHash),
-      ).resolves.toBeNull();
-      await expect(
-        repository.findByTokenHash(kept.tokenHash),
-      ).resolves.toMatchObject({
-        userId: OTHER_USER_ID,
-        tokenHash: kept.tokenHash,
-      });
-    });
-  });
 });

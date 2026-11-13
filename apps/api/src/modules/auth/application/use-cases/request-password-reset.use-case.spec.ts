@@ -77,10 +77,6 @@ class FakePasswordResetTokenRepository implements PasswordResetTokenRepository {
   async findByTokenHash(): Promise<PasswordResetToken | null> {
     return null;
   }
-
-  async deleteById(): Promise<void> {
-    return;
-  }
 }
 
 class FakePasswordResetConfig implements PasswordResetConfig {

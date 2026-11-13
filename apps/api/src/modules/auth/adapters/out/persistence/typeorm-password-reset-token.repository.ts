@@ -41,10 +41,6 @@ export class TypeOrmPasswordResetTokenRepository
     return this.toToken(token);
   }
 
-  async deleteById(id: string): Promise<void> {
-    await this.tokens.delete({ id });
-  }
-
   private toToken(token: PasswordResetTokenOrmEntity): PasswordResetToken {
     return {
       id: token.id,
