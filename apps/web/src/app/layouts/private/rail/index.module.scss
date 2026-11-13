@@ -17,3 +17,40 @@
 .rail[data-collapsed='true'] {
     width: 7.2rem;
 }
+
+// On the rail's right border at the header's height, following the rail width.
+.toggle {
+    position: fixed;
+    top: 3.2rem; // half of the 6.4rem navigation header
+    left: 25.6rem;
+    z-index: 11;
+    width: 2.8rem;
+    height: 2.8rem;
+    background: var(--mui-palette-background-paper);
+    border: 1px solid var(--mui-palette-divider);
+    box-shadow: 0 0.1rem 0.2rem rgba(15, 23, 42, 0.08);
+    transform: translate(-50%, -50%);
+    transition:
+        left 200ms ease,
+        color 150ms ease,
+        border-color 150ms ease;
+
+    &:hover {
+        color: var(--mui-palette-primary-main);
+        background: var(--mui-palette-background-paper);
+        border-color: var(--mui-palette-primary-main);
+    }
+}
+
+.chevron {
+    font-size: 1.8rem;
+    transition: transform 200ms ease;
+}
+
+.rail[data-collapsed='true'] + .toggle {
+    left: 7.2rem;
+
+    .chevron {
+        transform: rotate(180deg);
+    }
+}

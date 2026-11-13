@@ -1,4 +1,4 @@
-.item:global(.MuiListItemButton-root) {
+.item {
     justify-content: flex-start;
     gap: 0.8rem;
     min-height: 4rem;
@@ -11,31 +11,31 @@
         color 200ms ease;
 }
 
-.item:global(.MuiListItemButton-root):hover {
+.item:hover {
     background: var(--mui-palette-action-hover);
     color: var(--mui-palette-text-primary);
 }
 
-.item:global(.MuiListItemButton-root.Mui-selected) {
+.item:global(.Mui-selected) {
     background: var(--mui-palette-primary-main);
     color: var(--mui-palette-primary-contrastText);
 }
 
-.item:global(.MuiListItemButton-root.Mui-selected):hover {
+.item:global(.Mui-selected):hover {
     background: var(--mui-palette-primary-dark);
 }
 
-.item[data-collapsed='true']:global(.MuiListItemButton-root) {
+.item[data-collapsed='true'] {
     justify-content: center;
     padding-inline: 0;
 }
 
-.itemIcon:global(.MuiListItemIcon-root) {
+.itemIcon {
     min-width: 0;
     color: inherit;
 }
 
-.glyph:global(.MuiSvgIcon-root) {
+.glyph {
     font-size: 2rem;
 }
 

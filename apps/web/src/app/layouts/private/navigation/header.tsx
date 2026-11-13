@@ -1,23 +1,17 @@
-import { ChevronLeft } from '@mui/icons-material';
-import { IconButton, Typography } from '@mui/material';
-import clsx from 'clsx';
+import { Typography } from '@mui/material';
 import { useTranslate } from '@/shared/hooks/use-translate';
 import { PractioLogo } from '@/shared/ui/practio-logo';
 import styles from './header.module.scss';
 
 type NavigationHeaderProps = {
   collapsed: boolean;
-  onToggleCollapsed?: () => void;
 };
 
-export function NavigationHeader({
-  collapsed,
-  onToggleCollapsed,
-}: NavigationHeaderProps) {
+export function NavigationHeader({ collapsed }: NavigationHeaderProps) {
   const { t } = useTranslate();
   return (
     <div
-      className={clsx(styles.header, onToggleCollapsed && styles.headerSpread)}
+      className={styles.header}
       data-collapsed={collapsed ? 'true' : undefined}
     >
       <div className={styles.brand}>
@@ -44,17 +38,6 @@ export function NavigationHeader({
           </Typography>
         </div>
       </div>
-      {onToggleCollapsed ? (
-        <IconButton
-          aria-expanded={!collapsed}
-          aria-label={t(collapsed ? 'nav-expand' : 'nav-collapse')}
-          className={styles.toggle}
-          size="small"
-          onClick={onToggleCollapsed}
-        >
-          <ChevronLeft className={styles.chevron} />
-        </IconButton>
-      ) : null}
     </div>
   );
 }

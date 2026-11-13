@@ -8,10 +8,6 @@
     padding-inline: 1.2rem;
 }
 
-.headerSpread {
-    justify-content: space-between;
-}
-
 .brand {
     display: flex;
     align-items: center;
@@ -31,7 +27,7 @@
     color: var(--mui-palette-primary-contrastText);
 }
 
-.logo:global(.MuiSvgIcon-root) {
+.logo {
     font-size: 2rem;
 }
 
@@ -58,17 +54,8 @@
     text-transform: uppercase;
 }
 
-.toggle:global(.MuiIconButton-root) {
-    flex-shrink: 0;
-    width: 3.2rem;
-    height: 3.2rem;
-}
-
-.chevron {
-    transition: transform 200ms ease;
-}
-
 .header[data-collapsed='true'] {
+    justify-content: center;
     gap: 0;
     padding-inline: 0.4rem;
 
@@ -80,9 +67,5 @@
         max-width: 0;
         max-height: 0;
         opacity: 0;
-    }
-
-    .chevron {
-        transform: rotate(180deg);
     }
 }

@@ -6,23 +6,15 @@ import styles from './index.module.scss';
 
 type NavigationProps = {
   collapsed: boolean;
-  onToggleCollapsed?: () => void;
   onNavigate?: () => void;
 };
 
-export function Navigation({
-  collapsed,
-  onToggleCollapsed,
-  onNavigate,
-}: NavigationProps) {
+export function Navigation({ collapsed, onNavigate }: NavigationProps) {
   const { t } = useTranslate();
 
   return (
     <nav aria-label={t('nav-label')} className={styles.nav}>
-      <NavigationHeader
-        collapsed={collapsed}
-        onToggleCollapsed={onToggleCollapsed}
-      />
+      <NavigationHeader collapsed={collapsed} />
       <div className={styles.sections}>
         {navSections.map((section, index) => (
           <NavigationSection

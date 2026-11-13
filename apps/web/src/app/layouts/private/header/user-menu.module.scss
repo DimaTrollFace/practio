@@ -1,4 +1,4 @@
-.trigger:global(.MuiButtonBase-root) {
+.trigger {
     display: flex;
     align-items: center;
     gap: 0.8rem;
@@ -8,17 +8,17 @@
     transition: background-color 200ms ease;
 }
 
-.trigger:global(.MuiButtonBase-root):hover,
-.trigger:global(.MuiButtonBase-root)[aria-expanded='true'] {
+.trigger:hover,
+.trigger[aria-expanded='true'] {
     background: var(--mui-palette-action-hover);
 }
 
-.trigger:global(.MuiButtonBase-root.Mui-focusVisible) {
+.trigger:global(.Mui-focusVisible) {
     outline: 2px solid var(--mui-palette-primary-main);
     outline-offset: 2px;
 }
 
-.avatar:global(.MuiAvatar-root) {
+.avatar {
     width: 3.2rem;
     height: 3.2rem;
     background: var(--mui-palette-primary-main);
@@ -39,12 +39,12 @@
     white-space: nowrap;
 }
 
-.chevron:global(.MuiSvgIcon-root) {
+.chevron {
     color: var(--mui-palette-text-secondary);
     font-size: 1.6rem;
 }
 
-.paper:global(.MuiPaper-root) {
+.paper {
     width: 24rem;
     margin-top: 0.4rem;
     border-radius: 0.8rem;
@@ -63,7 +63,7 @@
     border-bottom: 1px solid var(--mui-palette-divider);
 }
 
-.identityName:global(.MuiTypography-root) {
+.identityName {
     color: var(--mui-palette-text-primary);
     font-size: 1.2rem;
     font-weight: 600;
@@ -71,7 +71,7 @@
     letter-spacing: 0.02em;
 }
 
-.identityEmail:global(.MuiTypography-root) {
+.identityEmail {
     overflow: hidden;
     color: var(--mui-palette-text-secondary);
     font-size: 1.1rem;
@@ -82,7 +82,7 @@
     white-space: nowrap;
 }
 
-.item:global(.MuiMenuItem-root) {
+.item {
     gap: 0.8rem;
     min-height: 3.2rem;
     padding: 0.6rem 0.8rem;
@@ -94,12 +94,12 @@
     letter-spacing: 0.02em;
 }
 
-.item:global(.MuiMenuItem-root):hover {
+.item:hover {
     background: var(--mui-palette-action-hover);
     color: var(--mui-palette-text-primary);
 }
 
-.itemIcon:global(.MuiListItemIcon-root) {
+.itemIcon {
     min-width: 0;
     color: inherit;
 }
@@ -108,16 +108,16 @@
     font-size: 1.8rem;
 }
 
-.danger:global(.MuiMenuItem-root),
-.danger:global(.MuiMenuItem-root):hover {
+.danger,
+.danger:hover {
     color: var(--mui-palette-error-main);
 }
 
-.danger:global(.MuiMenuItem-root):hover {
+.danger:hover {
     background: #fef2f2;
 }
 
-.divider:global(.MuiDivider-root) {
+.divider {
     margin-block: 0.4rem;
 }
 
