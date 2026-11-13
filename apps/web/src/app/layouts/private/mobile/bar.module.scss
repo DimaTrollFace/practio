@@ -1,0 +1,11 @@
+.bar {
+    display: flex;
+    position: sticky;
+    top: 0;
+    z-index: 10;
+    align-items: center;
+    height: 6.4rem;
+    padding: 0 0.8rem;
+    background: var(--mui-palette-background-paper);
+    border-bottom: 1px solid var(--mui-palette-divider);
+}

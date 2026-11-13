@@ -6,6 +6,7 @@ import {
 } from '../../features/auth';
 import { App } from '../app';
 import { routes } from './routes';
+import { PrivatePageTitle } from '../layouts/private/page-title';
 import { RootLayout } from '../layouts/root';
 import { authMiddleware } from './auth-middleware';
 import { guestMiddleware } from './guest-middleware';
@@ -67,7 +68,27 @@ export const router = createBrowserRouter([
             children: [
               {
                 path: routes.$path(),
-                element: <>Home</>,
+                element: <PrivatePageTitle labelKey="nav-dashboard" />,
+              },
+              {
+                path: routes.patients.$path(),
+                element: <PrivatePageTitle labelKey="nav-patients" />,
+              },
+              {
+                path: routes.calendar.$path(),
+                element: <PrivatePageTitle labelKey="nav-calendar" />,
+              },
+              {
+                path: routes.employees.$path(),
+                element: <PrivatePageTitle labelKey="nav-employees" />,
+              },
+              {
+                path: routes.settings.$path(),
+                element: <PrivatePageTitle labelKey="nav-settings" />,
+              },
+              {
+                path: routes.permissions.$path(),
+                element: <PrivatePageTitle labelKey="nav-permissions" />,
               },
             ],
           },

@@ -1,0 +1,88 @@
+.header {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: flex-start;
+    gap: 0.8rem;
+    height: 6.4rem;
+    padding-inline: 1.2rem;
+}
+
+.headerSpread {
+    justify-content: space-between;
+}
+
+.brand {
+    display: flex;
+    align-items: center;
+    gap: 0.8rem;
+    min-width: 0;
+}
+
+.mark {
+    display: flex;
+    flex-shrink: 0;
+    align-items: center;
+    justify-content: center;
+    width: 3.2rem;
+    height: 3.2rem;
+    border-radius: 0.8rem;
+    background: var(--mui-palette-primary-main);
+    color: var(--mui-palette-primary-contrastText);
+}
+
+.logo:global(.MuiSvgIcon-root) {
+    font-size: 2rem;
+}
+
+.wordmark {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    max-width: 12rem;
+    overflow: hidden;
+    white-space: nowrap;
+    opacity: 1;
+    transition:
+        opacity 200ms ease,
+        max-width 200ms ease;
+}
+
+.name {
+    line-height: 1.2;
+}
+
+.badge {
+    color: var(--mui-palette-text-secondary);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+}
+
+.toggle:global(.MuiIconButton-root) {
+    flex-shrink: 0;
+    width: 3.2rem;
+    height: 3.2rem;
+}
+
+.chevron {
+    transition: transform 200ms ease;
+}
+
+.header[data-collapsed='true'] {
+    gap: 0;
+    padding-inline: 0.4rem;
+
+    .brand {
+        gap: 0;
+    }
+
+    .wordmark {
+        max-width: 0;
+        max-height: 0;
+        opacity: 0;
+    }
+
+    .chevron {
+        transform: rotate(180deg);
+    }
+}

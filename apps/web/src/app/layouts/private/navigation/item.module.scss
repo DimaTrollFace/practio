@@ -1,0 +1,56 @@
+.item:global(.MuiListItemButton-root) {
+    justify-content: flex-start;
+    gap: 0.8rem;
+    min-height: 4rem;
+    padding-inline: 0.8rem;
+    border-radius: 0.8rem;
+    color: var(--mui-palette-text-secondary);
+    transition:
+        padding 200ms ease,
+        background-color 200ms ease,
+        color 200ms ease;
+}
+
+.item:global(.MuiListItemButton-root):hover {
+    background: var(--mui-palette-action-hover);
+    color: var(--mui-palette-text-primary);
+}
+
+.item:global(.MuiListItemButton-root.Mui-selected) {
+    background: var(--mui-palette-primary-main);
+    color: var(--mui-palette-primary-contrastText);
+}
+
+.item:global(.MuiListItemButton-root.Mui-selected):hover {
+    background: var(--mui-palette-primary-dark);
+}
+
+.item[data-collapsed='true']:global(.MuiListItemButton-root) {
+    justify-content: center;
+    padding-inline: 0;
+}
+
+.itemIcon:global(.MuiListItemIcon-root) {
+    min-width: 0;
+    color: inherit;
+}
+
+.glyph:global(.MuiSvgIcon-root) {
+    font-size: 2rem;
+}
+
+.label {
+    max-width: 16rem;
+    overflow: hidden;
+    white-space: nowrap;
+    opacity: 1;
+    transition:
+        opacity 200ms ease,
+        max-width 200ms ease;
+}
+
+.item[data-collapsed='true'] .label {
+    max-width: 0;
+    max-height: 0;
+    opacity: 0;
+}
