@@ -1,0 +1,100 @@
+import { afterEach, describe, expect, it, vi } from 'vitest';
+import { render, screen, within } from '@testing-library/react';
+import { HeaderSlotContent, HeaderSlotOutlet } from './header-slot';
+
+// Different element types, so React remounts the outlet on a swap, as the
+// private layout does when it switches between desktop and mobile headers.
+function DesktopHeader() {
+  return (
+    <header data-testid="desktop">
+      <HeaderSlotOutlet />
+    </header>
+  );
+}
+
+function MobileHeader() {
+  return (
+    <nav data-testid="mobile">
+      <HeaderSlotOutlet />
+    </nav>
+  );
+}
+
+type LayoutProps = {
+  mobile?: boolean;
+  withOutlet?: boolean;
+};
+
+function Layout({ mobile = false, withOutlet = true }: LayoutProps) {
+  let header = null;
+  if (withOutlet) header = mobile ? <MobileHeader /> : <DesktopHeader />;
+
+  return (
+    <>
+      {header}
+      <HeaderSlotContent>
+        <span>Page title</span>
+      </HeaderSlotContent>
+    </>
+  );
+}
+
+describe('HeaderSlotContent', () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('renders its children inside the outlet', () => {
+    render(<Layout />);
+
+    expect(
+      within(screen.getByTestId('desktop')).getByText('Page title'),
+    ).toBeTruthy();
+  });
+
+  it('renders nothing without an outlet', () => {
+    render(<Layout withOutlet={false} />);
+
+    expect(screen.queryByText('Page title')).toBeNull();
+  });
+
+  it('moves into an outlet that mounts later', () => {
+    const { rerender } = render(<Layout withOutlet={false} />);
+
+    rerender(<Layout />);
+
+    expect(
+      within(screen.getByTestId('desktop')).getByText('Page title'),
+    ).toBeTruthy();
+  });
+
+  it('follows the outlet when the layout swaps headers', () => {
+    const { rerender } = render(<Layout />);
+
+    rerender(<Layout mobile />);
+
+    expect(
+      within(screen.getByTestId('mobile')).getByText('Page title'),
+    ).toBeTruthy();
+    expect(screen.getAllByText('Page title')).toHaveLength(1);
+
+    rerender(<Layout />);
+
+    expect(
+      within(screen.getByTestId('desktop')).getByText('Page title'),
+    ).toBeTruthy();
+    expect(screen.getAllByText('Page title')).toHaveLength(1);
+  });
+
+  it('stops listening for new outlets after unmount', () => {
+    const removeListener = vi.spyOn(window, 'removeEventListener');
+    const { unmount } = render(<Layout />);
+
+    unmount();
+
+    expect(removeListener).toHaveBeenCalledWith(
+      'header-slot:mount',
+      expect.any(Function),
+    );
+  });
+});
