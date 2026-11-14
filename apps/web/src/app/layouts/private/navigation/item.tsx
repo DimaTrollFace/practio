@@ -26,6 +26,8 @@ export function NavigationItem({
       className={styles.item}
       component={RouterLink}
       data-collapsed={collapsed ? 'true' : undefined}
+      // The label key, not the label: copy changes must not break e2e.
+      data-testid={item.labelKey}
       selected={Boolean(match)}
       title={collapsed ? label : undefined}
       to={item.to}

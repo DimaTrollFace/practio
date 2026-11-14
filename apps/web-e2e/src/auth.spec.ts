@@ -79,9 +79,13 @@ test('signs in a known user and shows home', async ({ page, seededUser }) => {
   await form.password.fill(seededUser.password);
   await form.submit.click();
 
-  await expect(
-    page.getByRole('heading', { level: 1, name: 'Dashboard' }),
-  ).toBeVisible();
+  // Home has no page content yet. The private layout and its active
+  // Dashboard link show the user reached it.
+  await expect(page.getByTestId('user-menu-trigger')).toBeVisible();
+  await expect(page.getByTestId('nav-dashboard')).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
   await expect(page).toHaveURL(/\/$/);
 });
 
@@ -96,13 +100,13 @@ test('shows the user name and logs out from the account menu', async ({
   await form.password.fill(seededUser.password);
   await form.submit.click();
 
-  const accountMenu = page.getByRole('button', { name: 'Open account menu' });
+  const accountMenu = page.getByTestId('user-menu-trigger');
   await expect(accountMenu).toContainText(
     `${seededUser.firstName} ${seededUser.lastName}`,
   );
 
   await accountMenu.click();
-  await page.getByRole('menuitem', { name: 'Log out' }).click();
+  await page.getByTestId('user-menu-logout').click();
 
   await expect(page).toHaveURL(/\/login$/);
 
@@ -152,8 +156,12 @@ test('sets a new password from the reset link and signs in', async ({
   await login.password.fill(NEW_PASSWORD);
   await login.submit.click();
 
-  await expect(
-    page.getByRole('heading', { level: 1, name: 'Dashboard' }),
-  ).toBeVisible();
+  // Home has no page content yet. The private layout and its active
+  // Dashboard link show the user reached it.
+  await expect(page.getByTestId('user-menu-trigger')).toBeVisible();
+  await expect(page.getByTestId('nav-dashboard')).toHaveAttribute(
+    'aria-current',
+    'page',
+  );
   await expect(page).toHaveURL(/\/$/);
 });

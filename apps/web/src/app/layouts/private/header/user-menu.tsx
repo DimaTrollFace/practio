@@ -64,6 +64,7 @@ export function UserMenu() {
         aria-haspopup="menu"
         aria-label={t('user-menu-open')}
         className={styles.trigger}
+        data-testid="user-menu-trigger"
         id={buttonId}
         onClick={(event) => setAnchor(event.currentTarget)}
       >
@@ -102,6 +103,7 @@ export function UserMenu() {
         <Divider className={styles.divider} />
         <MenuItem
           className={clsx(styles.item, styles.danger)}
+          data-testid="user-menu-logout"
           disabled={isLoading}
           onClick={signOut}
         >
