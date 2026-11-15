@@ -1,3 +1,16 @@
+## TanStack Table
+
+When changing TanStack Table code in `apps/web`, read the matching skill before editing. The files ship with the installed packages and update with them. Read one entry point, then follow only the references it links for the task.
+
+- React setup and rendering: `node_modules/@tanstack/react-table/skills/getting-started/SKILL.md`
+- React state: `node_modules/@tanstack/react-table/skills/table-state/SKILL.md`
+- React v8 to v9: `node_modules/@tanstack/react-table/skills/migrate-v8-to-v9/SKILL.md`
+- Core architecture: `node_modules/@tanstack/table-core/skills/core/SKILL.md`
+- Features (sorting, filtering, pagination, selection, layout): `node_modules/@tanstack/table-core/skills/table-features/SKILL.md`
+- State ownership: `node_modules/@tanstack/table-core/skills/table-state/SKILL.md`
+- Custom features: `node_modules/@tanstack/table-core/skills/custom-features/SKILL.md`
+- Shared v8 to v9: `node_modules/@tanstack/table-core/skills/migrate-v8-to-v9/SKILL.md`
+
 <!-- nx configuration start-->
 <!-- Leave the start & end comments to automatically receive updates. -->
 
