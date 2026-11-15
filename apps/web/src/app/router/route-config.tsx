@@ -4,6 +4,7 @@ import {
   loadLoginPage,
   loadResetPasswordPage,
 } from '@/features/auth';
+import { loadEmployeesPage } from '@/features/employees';
 import { App } from '@/app/app';
 import {
   loadLoginLayout,
@@ -80,7 +81,9 @@ export function createRouteConfig(): RouteObject[] {
                 },
                 {
                   path: routes.employees.$path(),
-                  element: null,
+                  lazy: {
+                    Component: loadEmployeesPage,
+                  },
                 },
                 {
                   path: routes.settings.$path(),
