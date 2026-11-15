@@ -14,7 +14,11 @@ export function MobileBar({ onOpen }: MobileBarProps) {
 
   return (
     <header className={styles.bar}>
-      <IconButton aria-label={t('nav-open')} onClick={onOpen}>
+      <IconButton
+        aria-label={t('nav-open')}
+        data-testid="nav-open"
+        onClick={onOpen}
+      >
         <Menu />
       </IconButton>
       <HeaderSlotOutlet className={styles.slot} />

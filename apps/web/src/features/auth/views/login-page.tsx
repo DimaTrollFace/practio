@@ -108,6 +108,7 @@ export function LoginPage() {
         />
         <Link
           component={RouterLink}
+          data-testid="login-forgot-password"
           sx={{ alignSelf: 'flex-end', fontWeight: 500 }}
           to={routes.forgotPassword.$path()}
           underline="hover"

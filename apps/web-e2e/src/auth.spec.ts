@@ -1,26 +1,7 @@
 import { randomUUID } from 'node:crypto';
-import { expect, test as base, type Page } from '@playwright/test';
-import {
-  databaseNames,
-  deleteSeededUser,
-  seedPasswordResetToken,
-  seedUser,
-  type SeededUser,
-} from '@practio/testing-db';
-
-const database = databaseNames.e2e;
-
-const test = base.extend<{ seededUser: SeededUser }>({
-  seededUser: async (
-    // eslint-disable-next-line no-empty-pattern
-    {},
-    use,
-  ) => {
-    const user = await seedUser(database);
-    await use(user);
-    await deleteSeededUser(database, user.id);
-  },
-});
+import { expect, type Page } from '@playwright/test';
+import { seedPasswordResetToken } from '@practio/testing-db';
+import { database, test } from './fixtures';
 
 const NEW_PASSWORD = 'new-secret';
 
@@ -121,7 +102,7 @@ test('sends a reset link for a known email', async ({ page, seededUser }) => {
   await page.goto('/login');
   const submit = page.getByTestId('forgot-password-submit');
 
-  await page.getByRole('link').click();
+  await page.getByTestId('login-forgot-password').click();
 
   await expect(page).toHaveURL(/\/forgot-password$/);
   const sendLabel = (await submit.innerText()).trim();
