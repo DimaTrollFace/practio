@@ -19,9 +19,8 @@ import {
   loadPrivateLayout,
   loadPublicLayout,
 } from '@/app/layouts';
-import { clearAccessToken } from '@/shared/api/base/access-token';
-import { sessionApi } from '@/shared/session/api';
-import type { CurrentUser } from '@/shared/session/types';
+import { clearAccessToken } from '@/shared/api';
+import { sessionApi, type CurrentUser } from '@/shared/session';
 import { store } from '@/shared/store';
 import { createRouteConfig } from './route-config';
 

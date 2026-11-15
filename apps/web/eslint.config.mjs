@@ -12,10 +12,19 @@ const featuresImport = '^(@\\/|(\\.{1,2}\\/)+)features(\\/|$)';
 // Relative paths that climb into a top-level src folder, e.g. ../../shared/router.
 const relativeTopLevelImport =
   '^(\\.\\.\\/)+(app|features|shared|test)(\\/|$)';
+// Matches @/shared/<module>/<deeper>, but not @/shared/<module>.
+const sharedInternalImport = '^@\\/shared\\/[^\\/\'"]+\\/.+';
 
 const featureInternalPattern = {
   regex: featureInternalImport,
   message: 'Import features only through their public API (features/<name>).',
+};
+// Inside a shared module, files import each other with relative paths,
+// so this only catches imports from outside the module.
+const sharedInternalPattern = {
+  regex: sharedInternalImport,
+  message:
+    'Import shared modules only through their public API (@/shared/<module>).',
 };
 const relativeTopLevelPattern = {
   regex: relativeTopLevelImport,
@@ -50,12 +59,17 @@ export default [
   ...baseConfig,
   {
     files: ['**/*.ts', '**/*.tsx', '**/*.js', '**/*.jsx'],
-    rules: restrictImports([featureInternalPattern, relativeTopLevelPattern]),
+    rules: restrictImports([
+      featureInternalPattern,
+      sharedInternalPattern,
+      relativeTopLevelPattern,
+    ]),
   },
   {
     files: ['src/features/**/*.{ts,tsx,js,jsx}'],
     rules: restrictImports([
       featureInternalPattern,
+      sharedInternalPattern,
       relativeTopLevelPattern,
       appPattern,
     ]),
@@ -64,6 +78,7 @@ export default [
     files: ['src/shared/**/*.{ts,tsx,js,jsx}'],
     rules: restrictImports([
       featureInternalPattern,
+      sharedInternalPattern,
       relativeTopLevelPattern,
       appPattern,
       featuresPattern,

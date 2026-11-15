@@ -1,6 +1,6 @@
 import { ChevronLeft } from '@mui/icons-material';
 import { IconButton } from '@mui/material';
-import { useTranslate } from '@/shared/hooks/use-translate';
+import { useTranslate } from '@/shared/i18n';
 import { Navigation } from '../navigation';
 import styles from './index.module.scss';
 

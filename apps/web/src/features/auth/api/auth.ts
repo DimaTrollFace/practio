@@ -1,6 +1,4 @@
-import { fetchApi } from '@/shared/api/base/fetch-api';
-import { rtkApi } from '@/shared/api/base/rtk-api';
-import type { components } from '@/shared/api/base/schema';
+import { fetchApi, rtkApi, type components } from '@/shared/api';
 import type { ForgotPasswordInput } from '../model/forgot-password-input';
 import type { LoginInput } from '../model/login-input';
 import type { AccessToken } from '../types/access-token';

@@ -1,4 +1,4 @@
-import { HeaderSlotOutlet } from '@/shared/ui/header-slot';
+import { HeaderSlotOutlet } from '@/shared/ui';
 import { UserMenu } from './user-menu';
 import styles from './header.module.scss';
 

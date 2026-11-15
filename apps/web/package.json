@@ -3,7 +3,7 @@
   "version": "0.0.1",
   "private": true,
   "scripts": {
-    "generate-api": "openapi-typescript http://localhost:3000/api/docs-json -o src/shared/api/base/schema.d.ts"
+    "generate-api": "openapi-typescript http://localhost:3000/api/docs-json -o src/shared/api/schema.d.ts"
   },
   "nx": {
     "projectType": "application",

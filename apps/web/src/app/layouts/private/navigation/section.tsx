@@ -1,5 +1,5 @@
 import { List, Typography } from '@mui/material';
-import { useTranslate } from '@/shared/hooks/use-translate';
+import { useTranslate } from '@/shared/i18n';
 import { NavigationItem } from './item';
 import type { NavItem } from './items';
 import styles from './section.module.scss';

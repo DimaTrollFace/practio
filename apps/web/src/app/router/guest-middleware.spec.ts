@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { sessionApi } from '@/shared/session/api';
-import { clearAccessToken } from '@/shared/api/base';
+import { sessionApi } from '@/shared/session';
+import { clearAccessToken } from '@/shared/api';
 import { store } from '@/shared/store';
 import { guestMiddleware } from './guest-middleware';
 

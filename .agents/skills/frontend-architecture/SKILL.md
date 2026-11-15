@@ -43,14 +43,17 @@ Structure a frontend so that a new engineer can find the code for a feature in u
 ## Workflow
 
 1. **Organize by feature, not by kind** — `features/checkout/` containing its components, hooks, api, and types beats `components/`, `hooks/`, `api/` each containing a slice of every feature.
-2. **Draw the import rules** — Dependencies flow one way: `app → features → shared`.
+2. **Organize `shared/` by capability, not by kind** — The same principle applies one layer down. `shared/` holds no business features, but it does hold capabilities: `api/`, `i18n/`, `form/`, `ui/`, `store/`, `session/`. Each module keeps its own hooks, helpers, and types. Folders named after a file kind (`hooks/`, `utils/`, `lib/`, `helpers/`) say nothing about what is inside and collect unrelated code. When new code fits no module, first ask whether it is really a feature; if not, give it a new module named after its purpose.
+3. **Draw the import rules** — Dependencies flow one way: `app → features → shared`.
    - `app/` may import features, but only through each feature's `index.ts`, never from inside it.
    - Features may import from `shared/`. Features may not import from each other; if two need the same thing, it moves to `shared/`.
    - `shared/` imports nothing from `features/` or `app/`.
+   - Code outside a shared module imports it only through its `index.ts` (`@/shared/i18n`, never `@/shared/i18n/i18n`). Files inside the module import each other with relative paths.
+   - Shared modules may import each other, but in one direction. Infrastructure modules (`api`, `i18n`, `router`) sit at the bottom and import no other shared module; domain modules such as `session` sit on top. When a low-level module needs to notify a higher one (the API client must tell the session that refresh failed), it exposes a callback or event the higher module registers with, instead of importing it.
    Enforce this with a lint rule, not a convention document.
-3. **Layer the state deliberately** — Server data in a query cache. Genuinely global client state (theme, session) in one store. Everything else stays local. Most "global state" is server state in disguise.
-4. **Centralize the API client** — One place that knows about base URLs, auth headers, error mapping, and retries. Feature code calls typed functions, not `fetch`.
-5. **Budget the bundle** — Set a size limit per route and fail the build when it is exceeded. Bundle size regresses one dependency at a time.
+4. **Layer the state deliberately** — Server data in a query cache. Genuinely global client state (theme, session) in one store. Everything else stays local. Most "global state" is server state in disguise.
+5. **Centralize the API client** — One place that knows about base URLs, auth headers, error mapping, and retries. Feature code calls typed functions, not `fetch`.
+6. **Budget the bundle** — Set a size limit per route and fail the build when it is exceeded. Bundle size regresses one dependency at a time.
 
 ## Component Structure
 
@@ -59,7 +62,7 @@ Colocate everything a component owns. The same rules apply in `features/`, `app/
 1. **Single file first, folder when it grows** — A simple component is one file (`user-avatar.tsx`). It becomes a folder once it has its own child components, hooks, styles, or tests. The folder's `index.tsx` is the component itself, not a re-export.
 2. **Flat inside the folder** — Keep private files next to `index.tsx`. Add `components/` and `hooks/` subfolders only when the folder gets crowded (roughly more than 5–6 files).
 3. **The folder is private** — Code outside imports only the folder (`order-table`), never its internals (`order-table/row`). Children never import their parent's `index.tsx`; that creates a cycle.
-4. **Promote on the second consumer** — When another component in the same feature needs a private child or hook, move it up to the feature's `components/` or `hooks/`. When another feature needs it, move it to `shared/`. Never import sideways out of another component's folder.
+4. **Promote on the second consumer** — When another component in the same feature needs a private child or hook, move it up to the feature's `components/` or `hooks/`. When another feature needs it, move it to the `shared/` module it belongs to. Never import sideways out of another component's folder.
 5. **At most two levels deep** — A complex component may have children; a child should not have its own children folder. Needing that depth means the child is really a feature-level component.
 6. **Tests and styles sit next to what they cover** — `order-table/order-table.spec.tsx`, not a spec outside the folder.
 
@@ -94,7 +97,9 @@ Put each redirect where its reason lives:
 - Configure one `src/` alias (e.g. `@/`) in a single source of truth — tsconfig `paths`, read by the bundler — and use it for imports across top-level modules (`@/shared/router`). Keep relative paths inside a module (`./row`, `../api`) so the module stays movable. Lint against relative paths that climb into another top-level folder.
 - A `utils/` folder is where code goes to be forgotten. If a function belongs to a feature, keep it in the feature.
 - Each feature has exactly one `index.ts` that exports only its public surface — the components, hooks, and types other code is allowed to use. Everything else stays private to the feature.
-- Avoid barrel files anywhere else (e.g. an `index.ts` re-exporting all of `shared/`). They defeat tree-shaking and create import cycles; import shared code from its source module.
+- Each shared module has the same: one `index.ts` listing what other code may use, so its internals can be renamed or split without touching consumers.
+- Avoid barrel files at any other level — never an `index.ts` re-exporting all of `shared/`, several modules at once, or a `components/` folder. Those defeat tree-shaking and create import cycles. If one module's `index.ts` grows heavy (a large `ui/` where importing one button loads twenty components), give its parts their own entry points (`@/shared/ui/button`) instead of one index.
+- Mocking a module that is imported through its `index.ts` replaces the whole public surface. Spread the real module (`vi.mock(path, async (importOriginal) => ({ ...(await importOriginal()), useThing }))`) and override only what the test needs.
 - Route-level code splitting is nearly free and pays for itself immediately. Component-level splitting rarely does.
 - Do not put server data in a global store. It has staleness, refetch, and error semantics that a store does not model — you will rebuild a query library, badly.
 - A shared component library inside the app is fine. Extracting it into a package before a second consumer exists is premature.
@@ -116,13 +121,17 @@ src/
       index.ts            # the feature's public surface
     orders/
     account/
-  shared/
-    components/           # design-system primitives, no business logic
-    hooks/                # generic hooks, no feature knowledge
-    api/                  # http client, auth, error mapping
+  shared/                 # one folder per capability, each with its own index.ts
+    api/                  # http client, auth tokens, error mapping, generated types
+    i18n/                 # translation setup and the translate hook
+    form/                 # form wiring: field props, validation messages
     router/index.ts       # typed URL map; the router itself stays in app/
-    lib/                  # genuinely cross-cutting helpers
+    store/                # the store and its typed hooks
+    session/              # the signed-in user: query, guard helper, formatting
+    ui/                   # design-system primitives and theme, no business logic
 ```
+
+Inside `shared/`, dependencies point down: `session → store → api`, `form → i18n`. `api`, `i18n`, and `router` import no other shared module.
 
 ```javascript
 // eslint.config.js — the boundaries are enforced, not merely documented.
@@ -147,18 +156,24 @@ const features = ["checkout", "orders", "account"];
         },
       ],
     }],
-    // app/ reaches a feature only through its index.ts.
+    // Features and shared modules are reached only through their index.ts.
     "no-restricted-imports": ["error", {
-      patterns: [{
-        group: ["**/features/*/*"],
-        message: "Import a feature through its index.ts, not its internals.",
-      }],
+      patterns: [
+        {
+          group: ["**/features/*/*"],
+          message: "Import a feature through its index.ts, not its internals.",
+        },
+        {
+          group: ["@/shared/*/*"],
+          message: "Import a shared module through its index.ts (@/shared/<module>).",
+        },
+      ],
     }],
   },
 }
 ```
 
-Scope the `no-restricted-imports` rule to files outside `src/features/` (or use relative imports inside a feature) so a feature's own files can still import each other.
+Scope the features pattern to files outside `src/features/` (or use relative imports inside a feature) so a feature's own files can still import each other. The shared pattern needs no scoping: files inside a shared module use relative paths, so it only catches imports from outside.
 
 **A bundle budget that fails the build:**
 

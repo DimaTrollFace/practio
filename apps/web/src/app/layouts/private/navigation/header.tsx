@@ -1,6 +1,6 @@
 import { Typography } from '@mui/material';
-import { useTranslate } from '@/shared/hooks/use-translate';
-import { PractioLogo } from '@/shared/ui/practio-logo';
+import { useTranslate } from '@/shared/i18n';
+import { PractioLogo } from '@/shared/ui';
 import styles from './header.module.scss';
 
 type NavigationHeaderProps = {

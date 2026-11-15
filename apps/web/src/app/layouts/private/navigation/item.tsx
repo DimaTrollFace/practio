@@ -1,6 +1,6 @@
 import { ListItemButton, ListItemIcon, Typography } from '@mui/material';
 import { Link as RouterLink, useMatch } from 'react-router';
-import { useTranslate } from '@/shared/hooks/use-translate';
+import { useTranslate } from '@/shared/i18n';
 import type { NavItem } from './items';
 import styles from './item.module.scss';
 

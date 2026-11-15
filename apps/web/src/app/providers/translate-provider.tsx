@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
-import { i18n } from '@/shared/lib/i18n';
+import { i18n } from '@/shared/i18n';
 
 type TranslateProviderProps = {
   children: ReactNode;
