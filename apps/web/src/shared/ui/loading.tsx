@@ -9,7 +9,7 @@ export type LoadingProps = BoxProps & {
   IconProps?: CircularProgressProps;
 };
 
-export const Loading = ({ IconProps, ...rest }: LoadingProps) => {
+export const Loading = ({ IconProps, ...rest }: LoadingProps) => (
   <Box
     {...rest}
     sx={{
@@ -26,7 +26,7 @@ export const Loading = ({ IconProps, ...rest }: LoadingProps) => {
     }}
   >
     <CircularProgress {...IconProps} />
-  </Box>;
-};
+  </Box>
+);
 
 export default Loading;
