@@ -1,6 +1,10 @@
 import { expect } from '@playwright/test';
 import { signedInTest as test } from './fixtures';
 
+// fullyParallel would spread these tests over several workers, and each
+// worker logs in once. In order on one worker, the file costs one login.
+test.describe.configure({ mode: 'default' });
+
 test('keeps the user signed in after a reload', async ({
   page,
   signedInUser,
