@@ -1,0 +1,104 @@
+import type { RouteObject } from 'react-router';
+import {
+  loadForgotPasswordPage,
+  loadLoginPage,
+  loadResetPasswordPage,
+} from '@/features/auth';
+import { App } from '@/app/app';
+import {
+  loadLoginLayout,
+  loadPrivateLayout,
+  loadPublicLayout,
+} from '@/app/layouts';
+import { RootLayout } from '@/app/layouts/root';
+import { routes } from '@/shared/router';
+import { authMiddleware } from './auth-middleware';
+import { guestMiddleware } from './guest-middleware';
+
+// Kept apart from router.tsx, so tests can mount the tree in a memory router
+// without also starting the browser router. A function, because React Router
+// writes resolved lazy props onto the route objects it is given: two routers
+// must not share one tree.
+export function createRouteConfig(): RouteObject[] {
+  return [
+    {
+      Component: App,
+      children: [
+        {
+          Component: RootLayout,
+          children: [
+            {
+              lazy: {
+                Component: loadPublicLayout,
+              },
+              children: [
+                {
+                  lazy: {
+                    Component: loadLoginLayout,
+                  },
+                  middleware: [guestMiddleware],
+                  children: [
+                    {
+                      path: routes.login.$path(),
+                      lazy: {
+                        Component: loadLoginPage,
+                      },
+                    },
+                    {
+                      path: routes.forgotPassword.$path(),
+                      lazy: {
+                        Component: loadForgotPasswordPage,
+                      },
+                    },
+                    {
+                      path: routes.resetPassword.$path(),
+                      lazy: {
+                        Component: loadResetPasswordPage,
+                      },
+                    },
+                  ],
+                },
+              ],
+            },
+            {
+              lazy: {
+                Component: loadPrivateLayout,
+              },
+              middleware: [authMiddleware],
+              children: [
+                {
+                  path: routes.$path(),
+                  element: null,
+                },
+                {
+                  path: routes.patients.$path(),
+                  element: null,
+                },
+                {
+                  path: routes.calendar.$path(),
+                  element: null,
+                },
+                {
+                  path: routes.employees.$path(),
+                  element: null,
+                },
+                {
+                  path: routes.settings.$path(),
+                  element: null,
+                },
+                {
+                  path: routes.permissions.$path(),
+                  element: null,
+                },
+                {
+                  path: routes.profile.$path(),
+                  element: null,
+                },
+              ],
+            },
+          ],
+        },
+      ],
+    },
+  ];
+}

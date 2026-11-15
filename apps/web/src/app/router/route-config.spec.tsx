@@ -1,0 +1,163 @@
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  vi,
+} from 'vitest';
+import { render, screen, waitFor } from '@testing-library/react';
+import { createMemoryRouter, RouterProvider } from 'react-router';
+import {
+  loadForgotPasswordPage,
+  loadLoginPage,
+  loadResetPasswordPage,
+} from '@/features/auth';
+import {
+  loadLoginLayout,
+  loadPrivateLayout,
+  loadPublicLayout,
+} from '@/app/layouts';
+import { clearAccessToken } from '@/shared/api/base/access-token';
+import { sessionApi } from '@/shared/session/api';
+import type { CurrentUser } from '@/shared/session/types';
+import { store } from '@/shared/store';
+import { createRouteConfig } from './route-config';
+
+const { fetchMock } = vi.hoisted(() => {
+  const fetchMock = vi.fn<typeof fetch>();
+  vi.stubGlobal('fetch', fetchMock);
+  return { fetchMock };
+});
+
+const ada: CurrentUser = {
+  id: 'user-1',
+  email: 'ada@example.com',
+  firstName: 'Ada',
+  lastName: 'Lovelace',
+};
+
+function pathOf(input: Parameters<typeof fetch>[0]): string {
+  const url = input instanceof Request ? input.url : String(input);
+
+  return new URL(url, window.location.origin).pathname;
+}
+
+// A guest gets 401 from every endpoint, refresh included.
+function answerAsGuest() {
+  fetchMock.mockImplementation(async () => new Response(null, { status: 401 }));
+}
+
+function answerAsSignedIn(user: CurrentUser) {
+  fetchMock.mockImplementation(async (input) => {
+    if (pathOf(input) === '/api/auth/me') {
+      return new Response(JSON.stringify(user), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    }
+
+    return new Response(null, { status: 401 });
+  });
+}
+
+const openRouters: ReturnType<typeof createMemoryRouter>[] = [];
+
+// Resolves once middleware and lazy routes have settled on a location.
+async function open(path: string) {
+  const router = createMemoryRouter(createRouteConfig(), {
+    initialEntries: [path],
+  });
+  openRouters.push(router);
+  render(<RouterProvider router={router} />);
+
+  await waitFor(() => {
+    expect(router.state.initialized).toBe(true);
+    expect(router.state.navigation.state).toBe('idle');
+  });
+
+  return router;
+}
+
+describe('router guards', () => {
+  // Cold lazy imports can take seconds under a parallel run. Load them once
+  // here, so each test only waits on the guards.
+  beforeAll(async () => {
+    await Promise.all([
+      loadPublicLayout(),
+      loadLoginLayout(),
+      loadPrivateLayout(),
+      loadLoginPage(),
+      loadForgotPasswordPage(),
+      loadResetPasswordPage(),
+    ]);
+  }, 30_000);
+
+  beforeEach(() => {
+    fetchMock.mockReset();
+    clearAccessToken();
+    store.dispatch(sessionApi.util.resetApiState());
+  });
+
+  afterEach(() => {
+    openRouters.splice(0).forEach((router) => router.dispose());
+  });
+
+  describe('as a guest', () => {
+    beforeEach(() => {
+      answerAsGuest();
+    });
+
+    it.each(['/', '/patients', '/calendar', '/profile'])(
+      'sends %s to login',
+      async (path) => {
+        const router = await open(path);
+
+        expect(router.state.location.pathname).toBe('/login');
+        expect(await screen.findByTestId('login-submit')).toBeTruthy();
+      },
+    );
+
+    it('opens the reset form from a reset link', async () => {
+      const router = await open('/reset-password?token=reset-token');
+
+      expect(router.state.location.pathname).toBe('/reset-password');
+      expect(await screen.findByTestId('reset-password-submit')).toBeTruthy();
+    });
+
+    it('opens the forgot-password form', async () => {
+      const router = await open('/forgot-password');
+
+      expect(router.state.location.pathname).toBe('/forgot-password');
+      expect(await screen.findByTestId('forgot-password-submit')).toBeTruthy();
+    });
+  });
+
+  describe('as a signed-in user', () => {
+    beforeEach(() => {
+      answerAsSignedIn(ada);
+    });
+
+    it('opens a private page inside the private layout', async () => {
+      const router = await open('/patients');
+
+      expect(router.state.location.pathname).toBe('/patients');
+      const link = await screen.findByTestId('nav-patients');
+      expect(link.getAttribute('aria-current')).toBe('page');
+    });
+
+    // A reset link opened while signed in also goes home: the guest
+    // guard covers every auth page, not only login.
+    it.each([
+      '/login',
+      '/forgot-password',
+      '/reset-password?token=reset-token',
+    ])('sends %s home', async (path) => {
+      const router = await open(path);
+
+      expect(router.state.location.pathname).toBe('/');
+      expect(await screen.findByTestId('nav-dashboard')).toBeTruthy();
+    });
+  });
+});
