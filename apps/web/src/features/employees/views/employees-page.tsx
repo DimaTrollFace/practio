@@ -12,8 +12,9 @@ import {
 } from '@/shared/ui';
 import { useEmployeesTable } from '../hooks/use-employees-table';
 import { sampleEmployees } from '../model/sample-employees';
+import { EmployeeDataProvider } from '../components/employee-data-provider';
 
-export function EmployeesPage() {
+function EmployeesView() {
   const { t } = useTranslate();
   // Swap for the employees query once the API exists; its isLoading goes to ListResult.
   const employees = sampleEmployees;
@@ -54,5 +55,13 @@ export function EmployeesPage() {
         )}
       </DataGridContainer>
     </>
+  );
+}
+
+export function EmployeesPage() {
+  return (
+    <EmployeeDataProvider>
+      <EmployeesView />
+    </EmployeeDataProvider>
   );
 }

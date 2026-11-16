@@ -1,0 +1,45 @@
+import { type ReactNode, useEffect } from 'react';
+import { ListStateProvider, useListState } from '@/shared/list-state';
+import { useSchemaSearchParams } from '@/shared/router';
+import {
+  type EmployeeSortField,
+  employeesListParamsSchema,
+} from '../model/employees-list-params';
+
+interface Props {
+  children: ReactNode;
+}
+
+// Seeds the list state from the URL and writes it back on every change.
+export function EmployeeDataProvider({ children }: Props) {
+  const { queryParams, defaultValues, setParams } = useSchemaSearchParams(
+    employeesListParamsSchema,
+  );
+
+  const methods = useListState({
+    filters: { search: queryParams.search },
+    defaultFilters: { search: defaultValues.search },
+    pagination: { page: queryParams.p, take: queryParams.t },
+    orderBy: queryParams.oF
+      ? { field: queryParams.oF, order: queryParams.oD ?? null }
+      : null,
+  });
+  const { state } = methods;
+
+  useEffect(() => {
+    // Replace, so typing or paging doesn't flood the browser history.
+    setParams(
+      {
+        search: state.filters.search,
+        p: state.pagination.page,
+        t: state.pagination.take,
+        // ListOrder.field is a plain string; an unknown field reads back as no sort.
+        oF: state.orderBy?.field as EmployeeSortField | undefined,
+        oD: state.orderBy?.order,
+      },
+      { replace: true },
+    );
+  }, [setParams, state]);
+
+  return <ListStateProvider value={methods}>{children}</ListStateProvider>;
+}
