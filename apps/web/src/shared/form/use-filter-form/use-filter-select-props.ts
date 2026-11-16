@@ -1,3 +1,4 @@
+import { composeFunctions } from '@practio/utils';
 import { type SyntheticEvent, useCallback } from 'react';
 import type {
   ControllerRenderProps,
@@ -73,6 +74,10 @@ export const useFilterSelectProps = <
       options?: UseFieldPropsOptions,
     ) => {
       const { onChangeItem, ...rest } = shared;
+      // Autocomplete calls onChange(event, value). react-hook-form would read
+      // the value from event.target, so the field gets the value alone.
+      const onFieldChange = (_event: SyntheticEvent, value: unknown) =>
+        renderProps.field.onChange(value);
 
       return {
         ...rest,
@@ -80,12 +85,7 @@ export const useFilterSelectProps = <
         label: undefined,
         helperText: undefined,
         fullWidth: true,
-        // Autocomplete calls onChange(event, value). react-hook-form would read
-        // the value from event.target, so pass it the value alone.
-        onChange: (_event: SyntheticEvent, value: unknown) => {
-          renderProps.field.onChange(value);
-          onChangeItem();
-        },
+        onChange: composeFunctions(onFieldChange, onChangeItem),
       };
     },
     [shared, getFieldProps],
