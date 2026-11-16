@@ -21,7 +21,7 @@ type FilterSelectShared<
   Value extends SelectOptionValue,
   Multiple extends boolean | undefined,
 > = Partial<SelectProps<Option, Value, Multiple>> & {
-  onChangeItem: () => void;
+  applyFilters: () => void;
 };
 
 type FilterSelectFieldProps<
@@ -45,13 +45,13 @@ export type FilterSelectPropsMapper<T> = <
   options?: UseFieldPropsOptions,
 ) => Omit<
   T,
-  'onChangeItem' | keyof FilterSelectFieldProps<TFieldValues, TName>
+  'applyFilters' | keyof FilterSelectFieldProps<TFieldValues, TName>
 > &
   FilterSelectFieldProps<TFieldValues, TName>;
 
 /**
  * Props for a `Select` in a filter form: a placeholder but no label or helper
- * text, and `onChangeItem` runs as soon as an option is picked.
+ * text, and `applyFilters` runs as soon as an option is picked.
  * Pass a stable `shared` object, or the mapper is recreated on every render.
  */
 export const useFilterSelectProps = <
@@ -73,7 +73,7 @@ export const useFilterSelectProps = <
       renderProps: FieldRenderProps<FieldValues, FieldPath<FieldValues>>,
       options?: UseFieldPropsOptions,
     ) => {
-      const { onChangeItem, ...rest } = shared;
+      const { applyFilters, ...rest } = shared;
       // Autocomplete calls onChange(event, value). react-hook-form would read
       // the value from event.target, so the field gets the value alone.
       const onFieldChange = (_event: SyntheticEvent, value: unknown) =>
@@ -85,7 +85,7 @@ export const useFilterSelectProps = <
         label: undefined,
         helperText: undefined,
         fullWidth: true,
-        onChange: composeFunctions(onFieldChange, onChangeItem),
+        onChange: composeFunctions(onFieldChange, applyFilters),
       };
     },
     [shared, getFieldProps],

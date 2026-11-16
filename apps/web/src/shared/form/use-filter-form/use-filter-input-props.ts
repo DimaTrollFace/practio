@@ -13,7 +13,7 @@ import {
 } from '../use-field-props';
 
 type FilterInputShared = Partial<InputProps> & {
-  onChangeItem: () => void;
+  applyFilters: () => void;
 };
 
 type FilterInputFieldProps<
@@ -36,12 +36,12 @@ export type FilterInputPropsMapper<T extends FilterInputShared> = <
 >(
   renderProps: FieldRenderProps<TFieldValues, TName>,
   options?: UseFieldPropsOptions,
-) => Omit<T, 'onChangeItem' | keyof FilterInputFieldProps<TFieldValues, TName>> &
+) => Omit<T, 'applyFilters' | keyof FilterInputFieldProps<TFieldValues, TName>> &
   FilterInputFieldProps<TFieldValues, TName>;
 
 /**
  * Props for an `Input` in a filter form: a placeholder but no label or helper
- * text, and `onChangeItem` runs on Enter, blur and clear.
+ * text, and `applyFilters` runs on Enter, blur and clear.
  * Pass a stable `shared` object, or the mapper is recreated on every render.
  */
 export const useFilterInputProps = <T extends FilterInputShared>(
@@ -54,16 +54,16 @@ export const useFilterInputProps = <T extends FilterInputShared>(
       renderProps: FieldRenderProps<FieldValues, FieldPath<FieldValues>>,
       options?: UseFieldPropsOptions,
     ) => {
-      const { onChangeItem, ...rest } = shared;
+      const { applyFilters, ...rest } = shared;
 
       return {
         ...rest,
         ...getFieldProps(renderProps, options),
         label: undefined,
         helperText: undefined,
-        onKeyDown: onKey('Enter', onChangeItem),
-        onBlur: composeFunctions(renderProps.field.onBlur, onChangeItem),
-        onClear: onChangeItem,
+        onKeyDown: onKey('Enter', applyFilters),
+        onBlur: composeFunctions(renderProps.field.onBlur, applyFilters),
+        onClear: applyFilters,
       };
     },
     [shared, getFieldProps],

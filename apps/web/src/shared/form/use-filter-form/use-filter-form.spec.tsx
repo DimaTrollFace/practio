@@ -18,8 +18,8 @@ type HookProps = Partial<UseFilterFormProps<Filters>>;
 /** Renders the hook with both fields registered, like a mounted filter panel. */
 const renderFilterForm = (initialProps: HookProps = {}) =>
   renderHook(
-    ({ defaultValues = APPLIED, onUpdate = vi.fn(), ...props }: HookProps) => {
-      const form = useFilterForm<Filters>({ defaultValues, onUpdate, ...props });
+    ({ defaultValues = APPLIED, onApply = vi.fn(), ...props }: HookProps) => {
+      const form = useFilterForm<Filters>({ defaultValues, onApply, ...props });
       form.register('search', { minLength: 2 });
       form.register('status');
       return form;
@@ -50,38 +50,38 @@ function renderProps(): FieldRenderProps {
 }
 
 describe('useFilterForm', () => {
-  describe('onChangeItem', () => {
-    it('does not call onUpdate when nothing changed', async () => {
-      const onUpdate = vi.fn();
-      const { result } = renderFilterForm({ onUpdate });
+  describe('applyFilters', () => {
+    it('does not call onApply when nothing changed', async () => {
+      const onApply = vi.fn();
+      const { result } = renderFilterForm({ onApply });
 
-      await act(() => result.current.onChangeItem());
+      await act(() => result.current.applyFilters());
 
-      expect(onUpdate).not.toHaveBeenCalled();
+      expect(onApply).not.toHaveBeenCalled();
     });
 
-    it('calls onUpdate with the changed values', async () => {
-      const onUpdate = vi.fn();
-      const { result } = renderFilterForm({ onUpdate });
+    it('calls onApply with the changed values', async () => {
+      const onApply = vi.fn();
+      const { result } = renderFilterForm({ onApply });
 
       act(() => result.current.setValue('search', 'bob'));
-      await act(() => result.current.onChangeItem());
+      await act(() => result.current.applyFilters());
 
-      expect(onUpdate).toHaveBeenCalledWith({
+      expect(onApply).toHaveBeenCalledWith({
         search: 'bob',
         status: 'active',
         page: 2,
       });
     });
 
-    it('does not call onUpdate when the values are invalid', async () => {
-      const onUpdate = vi.fn();
-      const { result } = renderFilterForm({ onUpdate });
+    it('does not call onApply when the values are invalid', async () => {
+      const onApply = vi.fn();
+      const { result } = renderFilterForm({ onApply });
 
       act(() => result.current.setValue('search', 'b'));
-      await act(() => result.current.onChangeItem());
+      await act(() => result.current.applyFilters());
 
-      expect(onUpdate).not.toHaveBeenCalled();
+      expect(onApply).not.toHaveBeenCalled();
     });
   });
 
@@ -135,21 +135,21 @@ describe('useFilterForm', () => {
       expect(result.current.getValues('status')).toBe('archived');
     });
 
-    it('compares onChangeItem against the latest values', async () => {
-      const onUpdate = vi.fn();
-      const { result, rerender } = renderFilterForm({ onUpdate });
+    it('compares applyFilters against the latest values', async () => {
+      const onApply = vi.fn();
+      const { result, rerender } = renderFilterForm({ onApply });
 
-      rerender({ onUpdate, defaultValues: { ...APPLIED, search: 'bob' } });
-      await act(() => result.current.onChangeItem());
+      rerender({ onApply, defaultValues: { ...APPLIED, search: 'bob' } });
+      await act(() => result.current.applyFilters());
 
-      expect(onUpdate).not.toHaveBeenCalled();
+      expect(onApply).not.toHaveBeenCalled();
     });
   });
 
   it('keeps Date values as dates', () => {
     const from = new Date('2026-01-15T00:00:00Z');
     const { result } = renderHook(() =>
-      useFilterForm({ defaultValues: { from }, onUpdate: vi.fn() }),
+      useFilterForm({ defaultValues: { from }, onApply: vi.fn() }),
     );
 
     const value = result.current.getValues('from');
@@ -161,7 +161,7 @@ describe('useFilterForm', () => {
 
 describe('useFilterInputProps', () => {
   it('keeps the placeholder, hides the label and helper text', () => {
-    const shared = { onChangeItem: vi.fn(), size: 'small' as const };
+    const shared = { applyFilters: vi.fn(), size: 'small' as const };
     const { result } = renderHook(() => useFilterInputProps(shared), {
       wrapper: I18nWrapper,
     });
@@ -172,11 +172,11 @@ describe('useFilterInputProps', () => {
     expect(props.label).toBeUndefined();
     expect(props.helperText).toBeUndefined();
     expect(props.size).toBe('small');
-    expect(props).not.toHaveProperty('onChangeItem');
+    expect(props).not.toHaveProperty('applyFilters');
   });
 
-  it('calls onChangeItem on Enter, blur and clear only', () => {
-    const shared = { onChangeItem: vi.fn() };
+  it('calls applyFilters on Enter, blur and clear only', () => {
+    const shared = { applyFilters: vi.fn() };
     const { result } = renderHook(() => useFilterInputProps(shared), {
       wrapper: I18nWrapper,
     });
@@ -184,18 +184,18 @@ describe('useFilterInputProps', () => {
     const props = result.current(field);
 
     props.onKeyDown({ key: 'a' } as KeyboardEvent);
-    expect(shared.onChangeItem).not.toHaveBeenCalled();
+    expect(shared.applyFilters).not.toHaveBeenCalled();
 
     props.onKeyDown({ key: 'Enter' } as KeyboardEvent);
     props.onBlur();
     props.onClear();
 
     expect(field.field.onBlur).toHaveBeenCalledTimes(1);
-    expect(shared.onChangeItem).toHaveBeenCalledTimes(3);
+    expect(shared.applyFilters).toHaveBeenCalledTimes(3);
   });
 
   it('keeps the same mapper while shared is stable', () => {
-    const shared = { onChangeItem: vi.fn() };
+    const shared = { applyFilters: vi.fn() };
     const { result, rerender } = renderHook(() => useFilterInputProps(shared), {
       wrapper: I18nWrapper,
     });
@@ -209,7 +209,7 @@ describe('useFilterInputProps', () => {
 
 describe('useFilterSelectProps', () => {
   it('passes the picked value, not the event, to the field', () => {
-    const shared = { onChangeItem: vi.fn() };
+    const shared = { applyFilters: vi.fn() };
     const { result } = renderHook(() => useFilterSelectProps(shared), {
       wrapper: I18nWrapper,
     });
@@ -218,6 +218,6 @@ describe('useFilterSelectProps', () => {
     result.current(field).onChange({ target: {} } as SyntheticEvent, 3);
 
     expect(field.field.onChange).toHaveBeenCalledWith(3);
-    expect(shared.onChangeItem).toHaveBeenCalledTimes(1);
+    expect(shared.applyFilters).toHaveBeenCalledTimes(1);
   });
 });

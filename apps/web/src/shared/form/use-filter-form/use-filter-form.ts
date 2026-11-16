@@ -19,15 +19,15 @@ export type UseFilterFormProps<
    */
   defaultValues: TFieldValues;
   /** Receives the form values once they are valid and differ from `defaultValues`. */
-  onUpdate: (values: TFieldValues) => void;
+  onApply: (values: TFieldValues) => void;
 };
 
 export type UseFilterFormReturn<
   TFieldValues extends FieldValues = FieldValues,
   TContext = unknown,
 > = UseFormReturn<TFieldValues, TContext> & {
-  /** Validates the form and calls `onUpdate` if the values changed. */
-  onChangeItem: () => Promise<void>;
+  /** Validates the form and calls `onApply` if the values changed. */
+  applyFilters: () => Promise<void>;
 };
 
 export const useFilterForm = <
@@ -35,7 +35,7 @@ export const useFilterForm = <
   TContext = unknown,
 >({
   defaultValues,
-  onUpdate,
+  onApply,
   ...props
 }: UseFilterFormProps<TFieldValues, TContext>): UseFilterFormReturn<
   TFieldValues,
@@ -49,7 +49,7 @@ export const useFilterForm = <
 
   const { getValues, trigger } = result;
 
-  const onChangeItem = useCallback(async () => {
+  const applyFilters = useCallback(async () => {
     const values = getValues();
 
     // `defaultValues` may hold keys without a field (e.g. page), so compare fields only.
@@ -61,8 +61,8 @@ export const useFilterForm = <
 
     if (!isValid) return;
 
-    onUpdate(values);
-  }, [getValues, defaultValues, onUpdate, trigger]);
+    onApply(values);
+  }, [getValues, defaultValues, onApply, trigger]);
 
-  return { ...result, onChangeItem };
+  return { ...result, applyFilters };
 };
