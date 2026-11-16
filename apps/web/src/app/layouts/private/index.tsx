@@ -1,6 +1,7 @@
 import { useMediaQuery, useTheme } from '@mui/material';
 import { useState } from 'react';
 import { Outlet } from 'react-router';
+import { NativeScroll } from '@/shared/ui';
 import { PrivateHeader } from './header';
 import { MobileNavigation } from './mobile';
 import { NavigationRail } from './rail';
@@ -21,12 +22,12 @@ export function PrivateLayout() {
           onToggleCollapsed={() => setCollapsed((value) => !value)}
         />
       )}
-      <div
-        className={styles.content}
-        data-collapsed={!isMobile && collapsed ? 'true' : undefined}
-      >
+      <div className={styles.content}>
         {isMobile ? null : <PrivateHeader />}
-        <Outlet />
+        {/* Long pages scroll here; pages with height: 100% scroll inside. */}
+        <NativeScroll>
+          <Outlet />
+        </NativeScroll>
       </div>
     </div>
   );

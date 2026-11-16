@@ -1,0 +1,39 @@
+@mixin scrollbar {
+  &::-webkit-scrollbar {
+    background-color: var(--mui-palette-grey-200);
+  }
+  &::-webkit-scrollbar-track {
+    background-color: var(--mui-palette-grey-200);
+  }
+  &::-webkit-scrollbar-thumb {
+    background-color: var(--mui-palette-grey-400);
+    &:hover {
+      background-color: var(--mui-palette-grey-600);
+    }
+  }
+}
+
+.root {
+  &::-webkit-scrollbar {
+    width: 0.6rem;
+    height: 0.6rem;
+    background-color: transparent;
+    border-radius: 0;
+    cursor: pointer;
+  }
+
+  &::-webkit-scrollbar-track {
+    border-radius: 0;
+    background-color: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    border-radius: 0;
+    background-color: transparent;
+  }
+
+  &.all,
+  &:hover {
+    @include scrollbar;
+  }
+}

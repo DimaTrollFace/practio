@@ -1,23 +1,22 @@
-import { Paper } from '@mui/material';
 import { useTable } from '@tanstack/react-table';
 import { DataTable } from '@/shared/ui';
 import { useEmployeesColumns } from '../hooks/use-employees-columns';
 import { employeesTableFeatures } from '../model/employees-table-features';
-import { sampleEmployees } from '../model/sample-employees';
+import type { Employee } from '../types/employee';
 
-export function EmployeesTable() {
+export interface EmployeesTableProps {
+  employees: Employee[];
+}
+
+export function EmployeesTable({ employees }: EmployeesTableProps) {
   const columns = useEmployeesColumns();
 
   const table = useTable({
     features: employeesTableFeatures,
     columns,
-    data: sampleEmployees,
+    data: employees,
     getRowId: (employee) => employee.id,
   });
 
-  return (
-    <Paper data-testid="employees-table" sx={{ overflowX: 'auto' }}>
-      <DataTable table={table} />
-    </Paper>
-  );
+  return <DataTable table={table} />;
 }

@@ -102,5 +102,5 @@ const generatedEmployees: Employee[] = lastNames.flatMap((last, l) =>
 
 export const sampleEmployees: Employee[] = [
   ...featuredEmployees,
-  ...generatedEmployees,
+  // ...generatedEmployees,
 ];
