@@ -1,5 +1,11 @@
 export { DataGridContainer, DataGridSegment } from './data-grid';
 export type { DataGridContainerProps, DataGridSegmentProps } from './data-grid';
+export {
+  onKey,
+  preventDefault,
+  stopAndPrevent,
+  stopPropagation,
+} from './event-handlers';
 export { HeaderSlotContent, HeaderSlotOutlet } from './header-slot';
 export { Input, InputLabel } from './input';
 export type { InputProps } from './input';
