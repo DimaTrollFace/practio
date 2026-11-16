@@ -13,6 +13,8 @@ export type { NativeScrollProps } from './native-scroll';
 export { DEFAULT_PAGE_SIZE_OPTIONS, Pagination } from './pagination';
 export type { PaginationProps } from './pagination';
 export { PractioLogo } from './practio-logo';
+export { Select } from './select';
+export type { SelectOption, SelectOptionValue, SelectProps } from './select';
 export {
   BodyCell,
   DataTable,

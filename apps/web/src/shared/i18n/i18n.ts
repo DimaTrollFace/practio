@@ -115,6 +115,8 @@ void i18n.use(initReactI18next).init({
         'pagination-page-size': 'Rows per page',
         'list-empty-title': 'No results',
         'list-empty-subtitle': 'Try changing your search or filters.',
+        'select-no-options': 'No options',
+        'select-loading': 'Loading…',
       },
     },
   },
