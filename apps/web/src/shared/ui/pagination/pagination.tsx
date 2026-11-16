@@ -1,69 +1,47 @@
-import { MenuItem, Pagination, Select } from '@mui/material';
-import type {
-  ReactTable,
-  RowData,
-  rowPaginationFeature,
-  TableFeatures,
-  TableState_RowPagination,
-  Table_RowPagination,
-} from '@tanstack/react-table';
+import { MenuItem, Pagination as MuiPagination, Select } from '@mui/material';
 import { useId } from 'react';
 import { useTranslate } from '@/shared/i18n';
-import styles from './table-pagination.module.scss';
-
-/** Feature sets passed to `TablePagination` must register `rowPaginationFeature`. */
-export type PaginationFeatures = TableFeatures & {
-  rowPaginationFeature: typeof rowPaginationFeature;
-};
+import styles from './pagination.module.scss';
 
 export const DEFAULT_PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
 
-export interface TablePaginationProps<
-  TFeatures extends PaginationFeatures,
-  TData extends RowData,
-  TValue = unknown,
-> {
-  table: ReactTable<TFeatures, TData, TValue>;
+export interface PaginationProps {
+  /** Zero-based index of the current page. */
+  pageIndex: number;
+  pageSize: number;
+  pageCount: number;
+  onPageIndexChange: (pageIndex: number) => void;
+  onPageSizeChange: (pageSize: number) => void;
   pageSizeOptions?: number[];
 }
 
-// TanStack can't resolve feature APIs for a generic feature set, so this
-// narrows the table type. It's safe: `PaginationFeatures` requires pagination.
-function paginated<TFeatures extends PaginationFeatures, TData extends RowData>(
-  table: ReactTable<TFeatures, TData, unknown>,
-) {
-  return table as unknown as Table_RowPagination<TFeatures, TData> & {
-    state: TableState_RowPagination;
-  };
-}
-
-/** Rows-per-page select on the left, page buttons on the right. */
-export const TablePagination = <
-  TFeatures extends PaginationFeatures,
-  TData extends RowData,
-  TValue = unknown,
->({
-  table,
+/**
+ * Page-size select on the left, page buttons on the right. Holds no state and
+ * knows nothing about where the items come from: a table, a card list or a
+ * server query all pass the same props.
+ */
+export const Pagination = ({
+  pageIndex,
+  pageSize,
+  pageCount,
+  onPageIndexChange,
+  onPageSizeChange,
   pageSizeOptions = DEFAULT_PAGE_SIZE_OPTIONS,
-}: TablePaginationProps<TFeatures, TData, TValue>) => {
+}: PaginationProps) => {
   const { t } = useTranslate();
   const labelId = useId();
-  const pagination = paginated(table as ReactTable<TFeatures, TData, unknown>);
-  const { pageIndex, pageSize } = pagination.state.pagination;
 
   return (
     <div className={styles.root}>
       <div className={styles.pageSize}>
-        <span id={labelId}>{t('table-rows-per-page')}</span>
+        <span id={labelId}>{t('pagination-page-size')}</span>
         <Select
           size="small"
           className={styles.select}
           value={pageSize}
-          onChange={(event) =>
-            pagination.setPageSize(Number(event.target.value))
-          }
+          onChange={(event) => onPageSizeChange(Number(event.target.value))}
           inputProps={{ 'aria-labelledby': labelId }}
-          data-testid="table-page-size"
+          data-testid="pagination-page-size"
         >
           {pageSizeOptions.map((option) => (
             <MenuItem key={option} value={option}>
@@ -72,14 +50,14 @@ export const TablePagination = <
           ))}
         </Select>
       </div>
-      <Pagination
+      <MuiPagination
         className={styles.pages}
         color="primary"
         shape="rounded"
-        count={pagination.getPageCount()}
+        count={pageCount}
         page={pageIndex + 1}
-        onChange={(_, page) => pagination.setPageIndex(page - 1)}
-        data-testid="table-pages"
+        onChange={(_, page) => onPageIndexChange(page - 1)}
+        data-testid="pagination-pages"
       />
     </div>
   );

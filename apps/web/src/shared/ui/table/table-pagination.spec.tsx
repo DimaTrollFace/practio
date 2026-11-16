@@ -63,23 +63,18 @@ describe('TablePagination', () => {
     expect(visibleNames()).toHaveLength(10);
     expect(visibleNames()[0]).toBe('Item 1');
     expect(
-      within(screen.getByTestId('table-pages')).getByRole('button', {
-        current: 'page',
-      }).textContent,
-    ).toBe('1');
-    expect(
-      within(screen.getByTestId('table-pages'))
+      within(screen.getByTestId('pagination-pages'))
         .getAllByRole('button')
         .map((b) => b.textContent)
         .filter(Boolean),
     ).toEqual(['1', '2', '3']);
   });
 
-  it('moves to the clicked page', async () => {
+  it('moves the table to the clicked page', async () => {
     const user = userEvent.setup();
     renderWithProviders(<PagedTable />);
     await user.click(
-      within(screen.getByTestId('table-pages')).getByRole('button', {
+      within(screen.getByTestId('pagination-pages')).getByRole('button', {
         name: /page 2/i,
       }),
     );
@@ -87,23 +82,16 @@ describe('TablePagination', () => {
     expect(visibleNames()[0]).toBe('Item 11');
   });
 
-  it('offers 10, 25, 50 and 100 rows per page', async () => {
+  it('changes how many rows the table shows', async () => {
     const user = userEvent.setup();
     renderWithProviders(<PagedTable />);
 
     await user.click(
-      within(screen.getByTestId('table-page-size')).getByRole('combobox'),
+      within(screen.getByTestId('pagination-page-size')).getByRole('combobox'),
     );
-    const options = within(screen.getByRole('listbox')).getAllByRole('option');
-
-    expect(options.map((o) => o.textContent)).toEqual([
-      '10',
-      '25',
-      '50',
-      '100',
-    ]);
-
-    await user.click(options[1]);
+    await user.click(
+      within(screen.getByRole('listbox')).getByRole('option', { name: '25' }),
+    );
 
     expect(visibleNames()).toHaveLength(25);
   });

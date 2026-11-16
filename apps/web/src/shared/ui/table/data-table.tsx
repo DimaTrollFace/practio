@@ -1,10 +1,10 @@
 import { Table, TableBody, TableHead, TableRow } from '@mui/material';
 import type { ReactTable, RowData } from '@tanstack/react-table';
+import { BodyCell } from './body-cell';
 import {
-  BodyCell,
   SortableHeaderCell,
   type SortingFeatures,
-} from './components';
+} from './sortable-header-cell';
 import styles from './data-table.module.scss';
 
 /** Feature sets passed to `DataTable` must register `rowSortingFeature`. */

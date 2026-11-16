@@ -112,7 +112,7 @@ void i18n.use(initReactI18next).init({
         'employees-role-admin': 'Admin',
         'employees-status-active': 'Active',
         'employees-status-inactive': 'Inactive',
-        'table-rows-per-page': 'Rows per page',
+        'pagination-page-size': 'Rows per page',
         'list-empty-title': 'No results',
         'list-empty-subtitle': 'Try changing your search or filters.',
       },

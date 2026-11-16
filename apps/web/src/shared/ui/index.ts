@@ -10,11 +10,12 @@ export type { LoadingProps } from './loading';
 export { mergeSx } from './merge-sx';
 export { NativeScroll } from './native-scroll';
 export type { NativeScrollProps } from './native-scroll';
+export { DEFAULT_PAGE_SIZE_OPTIONS, Pagination } from './pagination';
+export type { PaginationProps } from './pagination';
 export { PractioLogo } from './practio-logo';
 export {
   BodyCell,
   DataTable,
-  DEFAULT_PAGE_SIZE_OPTIONS,
   HeaderCell,
   SortableHeaderCell,
   TablePagination,
