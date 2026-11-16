@@ -1,16 +1,22 @@
 // A full-height column of segments. Only `fill` segments stretch, so any
 // number and order of segments works without changing the container.
 .root {
+    // Margins sit outside `height`, so subtract them to fit the page exactly.
+    --gutter: 1.6rem;
+
     display: flex;
     flex-direction: column;
     gap: 1.6rem;
-    height: 100%;
+    height: calc(100% - 2 * var(--gutter));
     min-height: 0;
+    margin: var(--gutter);
     padding: 1.6rem;
 }
 
 @media (min-width: 600px) {
     .root {
+        --gutter: 2.4rem;
+
         padding: 2.4rem;
     }
 }

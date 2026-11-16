@@ -1,12 +1,12 @@
-import { Box, BoxProps } from '@mui/material';
+import { Paper, PaperProps } from '@mui/material';
 import clsx from 'clsx';
 import styles from './data-grid-container.module.scss';
 
-export type DataGridContainerProps = BoxProps;
+export type DataGridContainerProps = PaperProps;
 
 export const DataGridContainer = ({
   className,
   ...rest
 }: DataGridContainerProps) => (
-  <Box {...rest} className={clsx(styles.root, className)} />
+  <Paper {...rest} className={clsx(styles.root, className)} />
 );
