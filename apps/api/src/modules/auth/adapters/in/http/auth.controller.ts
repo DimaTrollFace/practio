@@ -32,9 +32,9 @@ import { RequestPasswordResetUseCase } from '../../../application/use-cases/requ
 import { ResetPasswordUseCase } from '../../../application/use-cases/reset-password.use-case';
 import { RotateRefreshTokenUseCase } from '../../../application/use-cases/rotate-refresh-token.use-case';
 import { InvalidRefreshTokenError } from '../../../domain/errors/invalid-refresh-token.error';
-import { AccessTokenGuard } from './access-token.guard';
 import { AuthExceptionFilter } from './auth-exception.filter';
 import { CurrentUser } from './current-user.decorator';
+import { Public } from './public.decorator';
 import { AuthErrorResponseDto } from './dto/auth-error.response.dto';
 import { CurrentUserResponseDto } from './dto/current-user.response.dto';
 import { ForgotPasswordRequestDto } from './dto/forgot-password.request.dto';
@@ -72,7 +72,6 @@ export class AuthController {
   ) {}
 
   @Get('me')
-  @UseGuards(AccessTokenGuard)
   @ApiBearerAuth()
   @ApiOkResponse({
     type: CurrentUserResponseDto,
@@ -89,6 +88,7 @@ export class AuthController {
   }
 
   @Post('login')
+  @Public()
   @HttpCode(HttpStatus.OK)
   @UseGuards(ThrottlerGuard)
   @SkipThrottle({ 'reset-email': true, 'reset-ip': true })
@@ -119,6 +119,7 @@ export class AuthController {
   }
 
   @Post('forgot-password')
+  @Public()
   @HttpCode(HttpStatus.ACCEPTED)
   @UseGuards(ThrottlerGuard)
   @SkipThrottle({ 'login-email': true, 'login-ip': true })
@@ -146,6 +147,7 @@ export class AuthController {
   }
 
   @Post('reset-password')
+  @Public()
   @HttpCode(HttpStatus.NO_CONTENT)
   @UseGuards(ThrottlerGuard)
   @SkipThrottle({
@@ -167,6 +169,7 @@ export class AuthController {
   }
 
   @Post('refresh')
+  @Public()
   @HttpCode(HttpStatus.OK)
   @ApiOkResponse({
     type: LoginResponseDto,
@@ -197,6 +200,7 @@ export class AuthController {
   }
 
   @Post('logout')
+  @Public()
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiNoContentResponse({
     description: 'Refresh session revoked and the refresh token cookie cleared.',

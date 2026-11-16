@@ -1,8 +1,10 @@
 import { Module } from '@nestjs/common';
 import { ConfigModule } from '@nestjs/config';
+import { APP_GUARD } from '@nestjs/core';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerModule } from '@nestjs/throttler';
-import { AuthModule } from '../modules/auth/auth.module';
+import { AccessTokenGuard, AuthModule } from '../modules/auth/auth.module';
+import { UsersModule } from '../modules/users/users.module';
 import { DatabaseModule } from '../shared/database/database.module';
 
 @Module({
@@ -39,8 +41,12 @@ import { DatabaseModule } from '../shared/database/database.module';
     }),
     DatabaseModule,
     AuthModule,
+    UsersModule,
   ],
   controllers: [],
-  providers: [],
+  providers: [
+    // Every route needs an access token unless it is marked @Public().
+    { provide: APP_GUARD, useExisting: AccessTokenGuard },
+  ],
 })
 export class AppModule {}

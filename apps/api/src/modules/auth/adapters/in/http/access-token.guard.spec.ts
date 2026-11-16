@@ -1,4 +1,5 @@
 import { ExecutionContext, UnauthorizedException } from '@nestjs/common';
+import { Reflector } from '@nestjs/core';
 import { describe, expect, it, vi } from 'vitest';
 import {
   AccessTokenClaims,
@@ -19,14 +20,16 @@ type GuardRequest = {
 function httpContext(request: GuardRequest): ExecutionContext {
   return {
     switchToHttp: () => ({ getRequest: () => request }),
-  } as ExecutionContext;
+    getHandler: () => httpContext,
+    getClass: () => Object,
+  } as unknown as ExecutionContext;
 }
 
 function createGuard(
   readAccess: AccessTokenReader['readAccess'] = vi.fn(async () => null),
 ) {
   return {
-    guard: new AccessTokenGuard({ readAccess }),
+    guard: new AccessTokenGuard({ readAccess }, new Reflector()),
     readAccess,
   };
 }

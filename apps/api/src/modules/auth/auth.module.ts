@@ -214,10 +214,12 @@ import { RotateRefreshTokenUseCase } from './application/use-cases/rotate-refres
       ],
     },
   ],
+  // AppModule registers this guard globally.
   exports: [AccessTokenGuard],
 })
 export class AuthModule {}
 
 export { AccessTokenGuard };
 export { CurrentUser } from './adapters/in/http/current-user.decorator';
+export { Public } from './adapters/in/http/public.decorator';
 export type { AccessTokenClaims } from './application/ports/out/access-token-reader';
