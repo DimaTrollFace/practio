@@ -35,9 +35,11 @@ const columns = helper.columns([
 function PeopleTable({
   sorting,
   onSortingChange,
+  stickyHeader,
 }: {
   sorting?: SortingState;
   onSortingChange?: (updater: unknown) => void;
+  stickyHeader?: boolean;
 }) {
   const table = useTable({
     features,
@@ -48,7 +50,7 @@ function PeopleTable({
       ? { manualSorting: true, state: { sorting }, onSortingChange }
       : {}),
   });
-  return <DataTable table={table} />;
+  return <DataTable table={table} stickyHeader={stickyHeader} />;
 }
 
 function names(): string[] {
@@ -107,5 +109,20 @@ describe('DataTable', () => {
 
     expect(onSortingChange).toHaveBeenCalledOnce();
     expect(names()).toEqual(['Grace', 'Ada', 'Linus']);
+  });
+
+  it('keeps header cells in place unless stickyHeader is false', () => {
+    const { unmount } = renderWithProviders(<PeopleTable />);
+    const isSticky = () =>
+      screen
+        .getAllByRole('columnheader')
+        .map((th) => th.classList.contains('MuiTableCell-stickyHeader'));
+
+    expect(isSticky()).toEqual([true, true]);
+
+    unmount();
+    renderWithProviders(<PeopleTable stickyHeader={false} />);
+
+    expect(isSticky()).toEqual([false, false]);
   });
 });

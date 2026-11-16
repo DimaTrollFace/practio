@@ -16,6 +16,12 @@ export interface DataTableProps<
   TValue = unknown,
 > {
   table: ReactTable<TFeatures, TData, TValue>;
+  /**
+   * Keeps the header row in view while rows scroll. It sticks to the nearest
+   * scrolling ancestor, so place the table inside one (e.g. `ListResult`).
+   * On by default; pass `false` to let the header scroll away.
+   */
+  stickyHeader?: boolean;
 }
 
 export const DataTable = <
@@ -24,9 +30,10 @@ export const DataTable = <
   TValue = unknown,
 >({
   table,
+  stickyHeader = true,
 }: DataTableProps<TFeatures, TData, TValue>) => {
   return (
-    <Table className={styles.root}>
+    <Table className={styles.root} stickyHeader={stickyHeader}>
       <TableHead>
         {table.getHeaderGroups().map((headerGroup) => (
           <TableRow key={headerGroup.id}>
