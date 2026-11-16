@@ -1,0 +1,38 @@
+.root {
+  display: flex;
+  justify-content: flex-end;
+}
+
+.paper {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  max-width: 36rem;
+}
+
+.header {
+  display: flex;
+  flex: none;
+  gap: 0.8rem;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0.8rem 0.8rem 0.8rem 1.6rem;
+  border-bottom: 1px solid var(--mui-palette-divider);
+}
+
+.fields {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  gap: 1.6rem;
+  padding: 1.6rem;
+  overflow-y: auto;
+}
+
+.footer {
+  display: flex;
+  flex: none;
+  gap: 1.2rem;
+  padding: 1.6rem;
+  border-top: 1px solid var(--mui-palette-divider);
+}

@@ -4,7 +4,9 @@ import {
   DataGridContainer,
   DataGridSegment,
   DataTable,
+  FilterPanel,
   HeaderSlotContent,
+  Input,
   ListResult,
   TablePagination,
 } from '@/shared/ui';
@@ -31,7 +33,15 @@ export function EmployeesPage() {
         </Typography>
       </HeaderSlotContent>
       <DataGridContainer>
-        <DataGridSegment>Filters</DataGridSegment>
+        <DataGridSegment>
+          {/* Placeholder until the employees filter form exists. */}
+          <FilterPanel onClear={() => undefined}>
+            <Input
+              size="small"
+              placeholder={t('employees-search-placeholder')}
+            />
+          </FilterPanel>
+        </DataGridSegment>
         <DataGridSegment fill>
           <ListResult isEmpty={isEmpty} data-testid="employees-table">
             {isEmpty ? null : <DataTable table={table} />}

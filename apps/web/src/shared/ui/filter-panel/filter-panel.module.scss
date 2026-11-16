@@ -1,0 +1,14 @@
+.root {
+  display: flex;
+  gap: 1.6rem;
+  align-items: center;
+}
+
+.fields {
+  display: flex;
+  flex: 1 1 auto;
+  flex-wrap: wrap;
+  gap: 1.2rem;
+  align-items: center;
+  min-width: 0;
+}

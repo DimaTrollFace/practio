@@ -16,9 +16,14 @@
 }
 
 // Mobile: the top bar stacks above the content; the drawer is a portal.
+// There is no desktop header, so the page takes the only row of `.content`.
 @include media.down(sm) {
   .root {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);
+  }
+
+  .content {
+    grid-template-rows: minmax(0, 1fr);
   }
 }

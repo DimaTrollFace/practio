@@ -1,0 +1,59 @@
+import { Button, useMediaQuery, useTheme } from '@mui/material';
+import type { ReactNode } from 'react';
+import { useTranslate } from '@/shared/i18n';
+import { FilterPanelDrawer } from './filter-panel-drawer';
+import styles from './filter-panel.module.scss';
+
+export type FilterPanelProps = {
+  /** The fields. The caller decides what to render and how. */
+  children: ReactNode;
+  onClear: () => void;
+  /** Called by the Apply button in the mobile drawer; the drawer then closes. */
+  onApply?: () => void;
+  /** Forces a layout. When omitted, the screen size decides. */
+  isMobile?: boolean;
+  /** Disables Clear and Apply, e.g. while the filtered list is loading. */
+  isLoading?: boolean;
+};
+
+/**
+ * Lays out filter fields: inline with a Clear button on desktop, behind a
+ * button that opens a right-side drawer with Clear and Apply on mobile.
+ * Holds no filter state.
+ */
+export const FilterPanel = ({
+  children,
+  onClear,
+  onApply,
+  isMobile,
+  isLoading = false,
+}: FilterPanelProps) => {
+  const { t } = useTranslate();
+  const theme = useTheme();
+  const isSmallScreen = useMediaQuery(theme.breakpoints.down('sm'));
+
+  if (isMobile ?? isSmallScreen) {
+    return (
+      <FilterPanelDrawer
+        onClear={onClear}
+        onApply={onApply}
+        isLoading={isLoading}
+      >
+        {children}
+      </FilterPanelDrawer>
+    );
+  }
+
+  return (
+    <div className={styles.root} data-testid="filter-panel">
+      <div className={styles.fields}>{children}</div>
+      <Button
+        onClick={onClear}
+        disabled={isLoading}
+        data-testid="filter-panel-clear"
+      >
+        {t('filter-panel-clear')}
+      </Button>
+    </div>
+  );
+};

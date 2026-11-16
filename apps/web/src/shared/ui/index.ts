@@ -6,6 +6,8 @@ export {
   stopAndPrevent,
   stopPropagation,
 } from './event-handlers';
+export { FilterPanel } from './filter-panel';
+export type { FilterPanelProps } from './filter-panel';
 export { HeaderSlotContent, HeaderSlotOutlet } from './header-slot';
 export { Input, InputLabel } from './input';
 export type { InputProps } from './input';
