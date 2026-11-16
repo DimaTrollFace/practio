@@ -1,12 +1,15 @@
 .root {
-    flex: none;
-    min-width: 0;
+  flex: none;
+  min-width: 0;
+  padding: 1.6rem;
 }
 
 // Takes the free height; its child stretches to it and scrolls inside.
+// No padding, so a table inside runs edge to edge of the card.
 .root[data-fill='true'] {
-    display: grid;
-    flex: 1 1 0;
-    grid-auto-rows: minmax(0, 1fr);
-    min-height: 0;
+  display: grid;
+  flex: 1 1 0;
+  grid-auto-rows: minmax(0, 1fr);
+  min-height: 0;
+  padding: 0;
 }

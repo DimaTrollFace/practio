@@ -5,6 +5,7 @@ import {
   SortableHeaderCell,
   type SortingFeatures,
 } from './components';
+import styles from './data-table.module.scss';
 
 /** Feature sets passed to `DataTable` must register `rowSortingFeature`. */
 export type DataTableFeatures = SortingFeatures;
@@ -25,7 +26,7 @@ export const DataTable = <
   table,
 }: DataTableProps<TFeatures, TData, TValue>) => {
   return (
-    <Table>
+    <Table className={styles.root}>
       <TableHead>
         {table.getHeaderGroups().map((headerGroup) => (
           <TableRow key={headerGroup.id}>

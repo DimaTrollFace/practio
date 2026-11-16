@@ -1,22 +1,22 @@
-// A full-height column of segments. Only `fill` segments stretch, so any
+// A full-height card of segments. Only `fill` segments stretch, so any
 // number and order of segments works without changing the container.
 .root {
-    // Margins sit outside `height`, so subtract them to fit the page exactly.
-    --gutter: 1.6rem;
+  // Margins sit outside `height`, so subtract them to fit the page exactly.
+  --gutter: 1.6rem;
 
-    display: flex;
-    flex-direction: column;
-    gap: 1.6rem;
-    height: calc(100% - 2 * var(--gutter));
-    min-height: 0;
-    margin: var(--gutter);
-    padding: 1.6rem;
+  display: flex;
+  flex-direction: column;
+  height: calc(100% - 2 * var(--gutter));
+  min-height: 0;
+  margin: var(--gutter);
+  overflow: hidden;
+  border: 0;
+  border-radius: 0.8rem;
+  box-shadow: 0 0.1rem 0.2rem rgba(0, 0, 0, 0.05);
 }
 
 @media (min-width: 600px) {
-    .root {
-        --gutter: 2.4rem;
-
-        padding: 2.4rem;
-    }
+  .root {
+    --gutter: 2.4rem;
+  }
 }

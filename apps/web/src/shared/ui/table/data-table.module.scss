@@ -1,0 +1,39 @@
+// Colors from the Stitch design (surface-container-low / surface-container).
+$header-background: #f2f3ff;
+$row-divider: #eaedff;
+
+.root {
+  :global(.MuiTableCell-root) {
+    padding: 1.2rem 0.8rem;
+    border-bottom: 1px solid $row-divider;
+    color: var(--mui-palette-text-primary);
+    font-size: 1.2rem;
+    line-height: 1.6rem;
+    letter-spacing: 0.01em;
+  }
+
+  :global(.MuiTableCell-root:first-child) {
+    padding-left: 1.6rem;
+  }
+
+  :global(.MuiTableCell-root:last-child) {
+    padding-right: 1.6rem;
+  }
+
+  :global(.MuiTableCell-head) {
+    border-bottom: 0;
+    background: $header-background;
+    color: var(--mui-palette-text-secondary);
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    text-transform: uppercase;
+  }
+
+  :global(.MuiTableBody-root .MuiTableRow-root) {
+    transition: background-color 150ms ease;
+
+    &:hover {
+      background: rgba($header-background, 0.6);
+    }
+  }
+}
