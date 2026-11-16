@@ -24,8 +24,9 @@ function EmployeesView() {
   // page/take and returns one page plus the total; isLoading goes to ListResult.
   const employees = sampleEmployees;
   const total = sampleEmployees.length;
-  const pageCount = Math.ceil(total / take);
   const isEmpty = total === 0;
+
+  const View = EmployeesDesktopView;
 
   return (
     <>
@@ -51,23 +52,19 @@ function EmployeesView() {
         </DataGridSegment>
         <DataGridSegment fill>
           <ListResult isEmpty={isEmpty} data-testid="employees-table">
-            {isEmpty ? null : <EmployeesDesktopView employees={employees} />}
+            <View employees={employees} />
           </ListResult>
         </DataGridSegment>
-        {isEmpty ? null : (
-          <DataGridSegment>
-            <Pagination
-              pageIndex={page - 1}
-              pageSize={take}
-              pageCount={pageCount}
-              onPageIndexChange={(index) => setPagination({ page: index + 1 })}
-              // A new page size changes what page N holds, so start over.
-              onPageSizeChange={(size) =>
-                setPagination({ take: size, page: 1 })
-              }
-            />
-          </DataGridSegment>
-        )}
+        <DataGridSegment>
+          <Pagination
+            page={page}
+            take={take}
+            count={total}
+            onPageChange={(next) => setPagination({ page: next })}
+            // A new page size changes what page N holds, so start over.
+            onTakeChange={(next) => setPagination({ take: next, page: 1 })}
+          />
+        </DataGridSegment>
       </DataGridContainer>
     </>
   );

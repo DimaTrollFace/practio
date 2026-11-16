@@ -6,12 +6,14 @@ import styles from './pagination.module.scss';
 export const DEFAULT_PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
 
 export interface PaginationProps {
-  /** Zero-based index of the current page. */
-  pageIndex: number;
-  pageSize: number;
-  pageCount: number;
-  onPageIndexChange: (pageIndex: number) => void;
-  onPageSizeChange: (pageSize: number) => void;
+  /** One-based number of the current page. */
+  page: number;
+  /** Items per page. */
+  take: number;
+  /** Total number of items across all pages. */
+  count: number;
+  onPageChange: (page: number) => void;
+  onTakeChange: (take: number) => void;
   pageSizeOptions?: number[];
 }
 
@@ -21,15 +23,16 @@ export interface PaginationProps {
  * server query all pass the same props.
  */
 export const Pagination = ({
-  pageIndex,
-  pageSize,
-  pageCount,
-  onPageIndexChange,
-  onPageSizeChange,
+  page,
+  take,
+  count,
+  onPageChange,
+  onTakeChange,
   pageSizeOptions = DEFAULT_PAGE_SIZE_OPTIONS,
 }: PaginationProps) => {
   const { t } = useTranslate();
   const labelId = useId();
+  const pageCount = Math.ceil(count / take);
 
   return (
     <div className={styles.root}>
@@ -38,8 +41,8 @@ export const Pagination = ({
         <Select
           size="small"
           className={styles.select}
-          value={pageSize}
-          onChange={(event) => onPageSizeChange(Number(event.target.value))}
+          value={take}
+          onChange={(event) => onTakeChange(Number(event.target.value))}
           inputProps={{ 'aria-labelledby': labelId }}
           data-testid="pagination-page-size"
         >
@@ -55,8 +58,8 @@ export const Pagination = ({
         color="primary"
         shape="rounded"
         count={pageCount}
-        page={pageIndex + 1}
-        onChange={(_, page) => onPageIndexChange(page - 1)}
+        page={page}
+        onChange={(_, next) => onPageChange(next)}
         data-testid="pagination-pages"
       />
     </div>

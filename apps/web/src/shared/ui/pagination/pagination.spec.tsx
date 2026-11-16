@@ -5,26 +5,26 @@ import { renderWithProviders } from '@/test/render';
 import { Pagination, type PaginationProps } from './pagination';
 
 function renderPagination(props: Partial<PaginationProps> = {}) {
-  const onPageIndexChange = vi.fn();
-  const onPageSizeChange = vi.fn();
+  const onPageChange = vi.fn();
+  const onTakeChange = vi.fn();
   renderWithProviders(
     <Pagination
-      pageIndex={0}
-      pageSize={10}
-      pageCount={3}
-      onPageIndexChange={onPageIndexChange}
-      onPageSizeChange={onPageSizeChange}
+      page={1}
+      take={10}
+      count={30}
+      onPageChange={onPageChange}
+      onTakeChange={onTakeChange}
       {...props}
     />,
   );
-  return { onPageIndexChange, onPageSizeChange };
+  return { onPageChange, onTakeChange };
 }
 
 const pages = () => within(screen.getByTestId('pagination-pages'));
 
 describe('Pagination', () => {
   it('shows one button per page and marks the current one', () => {
-    renderPagination({ pageIndex: 1 });
+    renderPagination({ page: 2 });
 
     expect(
       pages()
@@ -37,18 +37,29 @@ describe('Pagination', () => {
     );
   });
 
-  it('reports the zero-based index of the clicked page', async () => {
+  it('reports the one-based number of the clicked page', async () => {
     const user = userEvent.setup();
-    const { onPageIndexChange } = renderPagination();
+    const { onPageChange } = renderPagination();
 
     await user.click(pages().getByRole('button', { name: /page 3/i }));
 
-    expect(onPageIndexChange).toHaveBeenCalledWith(2);
+    expect(onPageChange).toHaveBeenCalledWith(3);
+  });
+
+  it('rounds a partial last page up', () => {
+    renderPagination({ count: 21 });
+
+    expect(
+      pages()
+        .getAllByRole('button')
+        .map((b) => b.textContent)
+        .filter(Boolean),
+    ).toEqual(['1', '2', '3']);
   });
 
   it('offers 10, 25, 50 and 100 per page by default and reports the choice', async () => {
     const user = userEvent.setup();
-    const { onPageSizeChange } = renderPagination();
+    const { onTakeChange } = renderPagination();
 
     await user.click(
       within(screen.getByTestId('pagination-page-size')).getByRole('combobox'),
@@ -64,12 +75,12 @@ describe('Pagination', () => {
 
     await user.click(options[1]);
 
-    expect(onPageSizeChange).toHaveBeenCalledWith(25);
+    expect(onTakeChange).toHaveBeenCalledWith(25);
   });
 
   it('accepts custom page size options', async () => {
     const user = userEvent.setup();
-    renderPagination({ pageSize: 5, pageSizeOptions: [5, 15] });
+    renderPagination({ take: 5, pageSizeOptions: [5, 15] });
 
     await user.click(
       within(screen.getByTestId('pagination-page-size')).getByRole('combobox'),

@@ -45,11 +45,11 @@ export const TablePagination = <
 
   return (
     <Pagination
-      pageIndex={pageIndex}
-      pageSize={pageSize}
-      pageCount={pagination.getPageCount()}
-      onPageIndexChange={(index) => pagination.setPageIndex(index)}
-      onPageSizeChange={(size) => pagination.setPageSize(size)}
+      page={pageIndex + 1}
+      take={pageSize}
+      count={pagination.getRowCount()}
+      onPageChange={(page) => pagination.setPageIndex(page - 1)}
+      onTakeChange={(take) => pagination.setPageSize(take)}
       pageSizeOptions={pageSizeOptions}
     />
   );
