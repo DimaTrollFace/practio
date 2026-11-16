@@ -1,3 +1,5 @@
+export { DataGridContainer, DataGridSegment } from './data-grid';
+export type { DataGridContainerProps, DataGridSegmentProps } from './data-grid';
 export { HeaderSlotContent, HeaderSlotOutlet } from './header-slot';
 export { Input, InputLabel } from './input';
 export type { InputProps } from './input';

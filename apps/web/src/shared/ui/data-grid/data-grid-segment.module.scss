@@ -1,0 +1,12 @@
+.root {
+    flex: none;
+    min-width: 0;
+}
+
+// Takes the free height; its child stretches to it and scrolls inside.
+.root[data-fill='true'] {
+    display: grid;
+    flex: 1 1 0;
+    grid-auto-rows: minmax(0, 1fr);
+    min-height: 0;
+}
