@@ -63,7 +63,7 @@
     padding: 2.4rem 1.6rem;
 }
 
-@media (min-width: 1024px) {
+@include media.up(md) {
     .root {
         flex-direction: row;
     }

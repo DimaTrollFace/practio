@@ -1,0 +1,41 @@
+// Breakpoint mixins. Available in every SCSS file as `media` (injected by
+// vite.config.ts). Values come from src/shared/ui/breakpoints.ts — do not
+// write raw px media queries.
+//
+//   @include media.up(sm)   { ... }  // >= sm
+//   @include media.down(sm) { ... }  //  < sm
+//   @include media.between(sm, md) { ... }
+@use 'sass:map';
+
+$breakpoints: () !default;
+
+@function value($name) {
+  @if not map.has-key($breakpoints, $name) {
+    @error 'Unknown breakpoint `#{$name}`. Expected one of: #{map.keys($breakpoints)}.';
+  }
+  @return map.get($breakpoints, $name);
+}
+
+// Same rule as MUI's `theme.breakpoints.down()`: subtract 0.05px so `up(x)`
+// and `down(x)` never both match.
+@function upper-bound($name) {
+  @return value($name) - 0.05px;
+}
+
+@mixin up($name) {
+  @media (min-width: value($name)) {
+    @content;
+  }
+}
+
+@mixin down($name) {
+  @media (max-width: upper-bound($name)) {
+    @content;
+  }
+}
+
+@mixin between($from, $to) {
+  @media (min-width: value($from)) and (max-width: upper-bound($to)) {
+    @content;
+  }
+}

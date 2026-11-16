@@ -121,7 +121,7 @@
     margin-block: 0.4rem;
 }
 
-@media (max-width: 599.95px) {
+@include media.down(sm) {
     .triggerName {
         display: none;
     }

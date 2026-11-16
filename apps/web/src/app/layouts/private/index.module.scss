@@ -16,7 +16,7 @@
 }
 
 // Mobile: the top bar stacks above the content; the drawer is a portal.
-@media (max-width: 599.95px) {
+@include media.down(sm) {
   .root {
     grid-template-columns: minmax(0, 1fr);
     grid-template-rows: auto minmax(0, 1fr);

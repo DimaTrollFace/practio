@@ -1,11 +1,16 @@
 import { createTheme } from '@mui/material/styles';
 
+import { breakpoints } from './breakpoints';
+
 const htmlFontSize = 10;
 
 const pxToRem = (px: number) => `${px / htmlFontSize}rem`;
 
 export const theme = createTheme({
   cssVariables: true,
+  breakpoints: {
+    values: breakpoints,
+  },
   palette: {
     primary: {
       main: '#4338CA',
