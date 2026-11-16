@@ -1,0 +1,17 @@
+.root {
+  display: flex;
+  gap: 0.4rem;
+  justify-content: flex-end;
+}
+
+.button {
+  color: var(--mui-palette-text-secondary);
+
+  &:hover {
+    color: var(--mui-palette-primary-main);
+  }
+}
+
+.danger:hover {
+  color: var(--mui-palette-error-main);
+}

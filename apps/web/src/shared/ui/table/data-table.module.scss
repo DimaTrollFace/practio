@@ -1,6 +1,8 @@
 // Colors from the Stitch design (surface-container-low / surface-container).
 $header-background: #f2f3ff;
 $row-divider: #eaedff;
+// Opaque version of the row hover color, so pinned cells hide what scrolls under them.
+$row-hover: color-mix(in srgb, $header-background 60%, #fff);
 
 .root {
   :global(.MuiTableCell-root) {
@@ -35,5 +37,31 @@ $row-divider: #eaedff;
     &:hover {
       background: rgba($header-background, 0.6);
     }
+  }
+
+  // Pinned cells are sticky (inline styles from TanStack offsets) and need
+  // a solid background plus a stacking order above the scrolling cells.
+  :global(.MuiTableCell-body[data-pinned]) {
+    z-index: 1;
+    background: var(--mui-palette-background-paper);
+  }
+
+  :global(
+    .MuiTableBody-root .MuiTableRow-root:hover .MuiTableCell-body[data-pinned]
+  ) {
+    background: $row-hover;
+  }
+
+  // Above both the sticky header row and pinned body cells.
+  :global(.MuiTableCell-head[data-pinned]) {
+    z-index: 3;
+  }
+
+  :global(.MuiTableCell-root[data-pinned='end']) {
+    box-shadow: inset 1px 0 0 $row-divider;
+  }
+
+  :global(.MuiTableCell-root[data-pinned='start']) {
+    box-shadow: inset -1px 0 0 $row-divider;
   }
 }

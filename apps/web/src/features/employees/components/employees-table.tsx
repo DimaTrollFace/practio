@@ -1,6 +1,9 @@
 import { useTable } from '@tanstack/react-table';
 import { DataTable } from '@/shared/ui';
-import { useEmployeesColumns } from '../hooks/use-employees-columns';
+import {
+  EMPLOYEE_ACTIONS_COLUMN,
+  useEmployeesColumns,
+} from '../hooks/use-employees-columns';
 import { employeesTableFeatures } from '../model/employees-table-features';
 import type { Employee } from '../types/employee';
 
@@ -16,6 +19,9 @@ export function EmployeesTable({ employees }: EmployeesTableProps) {
     columns,
     data: employees,
     getRowId: (employee) => employee.id,
+    initialState: {
+      columnPinning: { start: [], end: [EMPLOYEE_ACTIONS_COLUMN] },
+    },
   });
 
   return <DataTable table={table} />;

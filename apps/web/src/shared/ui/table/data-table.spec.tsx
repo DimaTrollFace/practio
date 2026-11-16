@@ -1,4 +1,6 @@
 import {
+  columnPinningFeature,
+  columnSizingFeature,
   createColumnHelper,
   createSortedRowModel,
   rowSortingFeature,
@@ -124,5 +126,67 @@ describe('DataTable', () => {
     renderWithProviders(<PeopleTable stickyHeader={false} />);
 
     expect(isSticky()).toEqual([false, false]);
+  });
+});
+
+const pinningFeatures = tableFeatures({
+  rowSortingFeature,
+  sortedRowModel: createSortedRowModel(),
+  sortFns: { alphanumeric: sortFn_alphanumeric },
+  columnSizingFeature,
+  columnPinningFeature,
+});
+const pinningHelper = createColumnHelper<typeof pinningFeatures, Person>();
+const pinningColumns = pinningHelper.columns([
+  pinningHelper.accessor('name', { header: 'Name' }),
+  pinningHelper.accessor('age', { header: 'Age' }),
+  pinningHelper.display({ id: 'actions', header: 'Actions', size: 80 }),
+]);
+
+function PinnedTable() {
+  const table = useTable({
+    features: pinningFeatures,
+    columns: pinningColumns,
+    data: people,
+    getRowId: (row) => row.id,
+    initialState: { columnPinning: { start: [], end: ['actions'] } },
+  });
+  return <DataTable table={table} />;
+}
+
+describe('DataTable column pinning', () => {
+  it('makes pinned header and body cells sticky with the column size', () => {
+    renderWithProviders(<PinnedTable />);
+    const headers = screen.getAllByRole('columnheader');
+    const actionsHeader = headers[2];
+    const [, body] = screen.getAllByRole('rowgroup');
+    const firstRowCells = within(
+      within(body).getAllByRole('row')[0],
+    ).getAllByRole('cell');
+
+    for (const cell of [actionsHeader, firstRowCells[2]]) {
+      expect(cell.getAttribute('data-pinned')).toBe('end');
+      expect(cell.style.position).toBe('sticky');
+      expect(cell.style.insetInlineEnd).toBe('0px');
+      expect(cell.style.width).toBe('80px');
+    }
+  });
+
+  it('leaves unpinned columns in the normal flow', () => {
+    renderWithProviders(<PinnedTable />);
+    const [nameHeader] = screen.getAllByRole('columnheader');
+
+    expect(nameHeader.hasAttribute('data-pinned')).toBe(false);
+    expect(nameHeader.style.position).toBe('');
+  });
+
+  it('ignores pinning for tables without the pinning feature', () => {
+    renderWithProviders(<PeopleTable />);
+
+    expect(
+      screen
+        .getAllByRole('columnheader')
+        .some((th) => th.hasAttribute('data-pinned')),
+    ).toBe(false);
   });
 });
