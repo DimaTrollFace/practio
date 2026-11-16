@@ -3,6 +3,7 @@ import { ListStateProvider, useListState } from '@/shared/list-state';
 import { useSchemaSearchParams } from '@/shared/router';
 import {
   type EmployeeSortField,
+  type EmployeesListFilters,
   employeesListParamsSchema,
 } from '../model/employees-list-params';
 
@@ -16,7 +17,7 @@ export function EmployeeDataProvider({ children }: Props) {
     employeesListParamsSchema,
   );
 
-  const methods = useListState({
+  const methods = useListState<EmployeesListFilters>({
     filters: { search: queryParams.search },
     defaultFilters: { search: defaultValues.search },
     pagination: { page: queryParams.p, take: queryParams.t },

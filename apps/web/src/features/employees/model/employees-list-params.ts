@@ -29,3 +29,5 @@ export const employeesListParamsSchema = object({
 });
 
 export type EmployeesListParams = InferType<typeof employeesListParamsSchema>;
+
+export type EmployeesListFilters = Pick<EmployeesListParams, 'search'>;

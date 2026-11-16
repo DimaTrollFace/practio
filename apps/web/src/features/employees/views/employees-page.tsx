@@ -1,25 +1,31 @@
 import { Typography } from '@mui/material';
 import { useTranslate } from '@/shared/i18n';
+import { useListStateContext } from '@/shared/list-state';
 import {
   DataGridContainer,
   DataGridSegment,
-  DataTable,
   FilterPanel,
   HeaderSlotContent,
   Input,
   ListResult,
-  TablePagination,
+  Pagination,
 } from '@/shared/ui';
-import { useEmployeesTable } from '../hooks/use-employees-table';
-import { sampleEmployees } from '../model/sample-employees';
 import { EmployeeDataProvider } from '../components/employee-data-provider';
+import { EmployeesDesktopView } from '../components/employees-desktop-view';
+import type { EmployeesListFilters } from '../model/employees-list-params';
+import { sampleEmployees } from '../model/sample-employees';
 
 function EmployeesView() {
   const { t } = useTranslate();
-  // Swap for the employees query once the API exists; its isLoading goes to ListResult.
+  const { state, setPagination } = useListStateContext<EmployeesListFilters>();
+  const { page, take } = state.pagination;
+
+  // Swap for the employees query once the API exists. The server pages by
+  // page/take and returns one page plus the total; isLoading goes to ListResult.
   const employees = sampleEmployees;
-  const isEmpty = employees.length === 0;
-  const table = useEmployeesTable(employees);
+  const total = sampleEmployees.length;
+  const pageCount = Math.ceil(total / take);
+  const isEmpty = total === 0;
 
   return (
     <>
@@ -45,12 +51,21 @@ function EmployeesView() {
         </DataGridSegment>
         <DataGridSegment fill>
           <ListResult isEmpty={isEmpty} data-testid="employees-table">
-            {isEmpty ? null : <DataTable table={table} />}
+            {isEmpty ? null : <EmployeesDesktopView employees={employees} />}
           </ListResult>
         </DataGridSegment>
         {isEmpty ? null : (
           <DataGridSegment>
-            <TablePagination table={table} />
+            <Pagination
+              pageIndex={page - 1}
+              pageSize={take}
+              pageCount={pageCount}
+              onPageIndexChange={(index) => setPagination({ page: index + 1 })}
+              // A new page size changes what page N holds, so start over.
+              onPageSizeChange={(size) =>
+                setPagination({ take: size, page: 1 })
+              }
+            />
           </DataGridSegment>
         )}
       </DataGridContainer>
