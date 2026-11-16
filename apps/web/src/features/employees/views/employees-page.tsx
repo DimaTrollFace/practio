@@ -3,10 +3,12 @@ import { useTranslate } from '@/shared/i18n';
 import {
   DataGridContainer,
   DataGridSegment,
+  DataTable,
   HeaderSlotContent,
   ListResult,
+  TablePagination,
 } from '@/shared/ui';
-import { EmployeesTable } from '../components/employees-table';
+import { useEmployeesTable } from '../hooks/use-employees-table';
 import { sampleEmployees } from '../model/sample-employees';
 
 export function EmployeesPage() {
@@ -14,6 +16,7 @@ export function EmployeesPage() {
   // Swap for the employees query once the API exists; its isLoading goes to ListResult.
   const employees = sampleEmployees;
   const isEmpty = employees.length === 0;
+  const table = useEmployeesTable(employees);
 
   return (
     <>
@@ -31,10 +34,14 @@ export function EmployeesPage() {
         <DataGridSegment>Filters</DataGridSegment>
         <DataGridSegment fill>
           <ListResult isEmpty={isEmpty} data-testid="employees-table">
-            {isEmpty ? null : <EmployeesTable employees={employees} />}
+            {isEmpty ? null : <DataTable table={table} />}
           </ListResult>
         </DataGridSegment>
-        <DataGridSegment>Pagination</DataGridSegment>
+        {isEmpty ? null : (
+          <DataGridSegment>
+            <TablePagination table={table} />
+          </DataGridSegment>
+        )}
       </DataGridContainer>
     </>
   );

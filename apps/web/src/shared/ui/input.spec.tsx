@@ -35,7 +35,11 @@ describe('Input', () => {
 
   it('hides the clear button when the value is null', () => {
     renderWithProviders(
-      <Input label="Name" value={null as unknown as string} onChange={vi.fn()} />,
+      <Input
+        label="Name"
+        value={null as unknown as string}
+        onChange={vi.fn()}
+      />,
     );
 
     expect(screen.queryByRole('button')).toBeNull();

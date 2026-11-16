@@ -11,13 +11,22 @@ export { mergeSx } from './merge-sx';
 export { NativeScroll } from './native-scroll';
 export type { NativeScrollProps } from './native-scroll';
 export { PractioLogo } from './practio-logo';
-export { BodyCell, DataTable, HeaderCell, SortableHeaderCell } from './table';
+export {
+  BodyCell,
+  DataTable,
+  DEFAULT_PAGE_SIZE_OPTIONS,
+  HeaderCell,
+  SortableHeaderCell,
+  TablePagination,
+} from './table';
 export type {
   BodyCellProps,
   DataTableFeatures,
   DataTableProps,
   HeaderCellProps,
+  PaginationFeatures,
   SortingFeatures,
+  TablePaginationProps,
 } from './table';
 export { theme } from './theme';
 export { mergeRef, useMergeRef } from './use-merge-ref';

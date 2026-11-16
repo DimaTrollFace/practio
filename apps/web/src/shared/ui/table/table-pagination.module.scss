@@ -1,0 +1,51 @@
+// Footer from the Stitch design: page size on the left, pages on the right.
+.root {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.6rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+.pageSize {
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+  color: var(--mui-palette-text-secondary);
+  font-size: 1.2rem;
+  font-weight: 500;
+  line-height: 1.6rem;
+  letter-spacing: 0.02em;
+}
+
+// Filled, borderless select (surface-container-low in the design).
+.select {
+  background: #f2f3ff;
+  color: var(--mui-palette-text-primary);
+  font-size: 1.2rem;
+  font-weight: 500;
+
+  :global(.MuiSelect-select) {
+    padding-block: 0.4rem;
+    padding-inline-start: 1rem;
+  }
+
+  :global(.MuiOutlinedInput-notchedOutline) {
+    border: 0;
+  }
+}
+
+.pages {
+  :global(.MuiPaginationItem-root) {
+    min-width: 3.2rem;
+    height: 3.2rem;
+    color: var(--mui-palette-text-secondary);
+    font-size: 1.2rem;
+    font-weight: 500;
+  }
+
+  :global(.MuiPaginationItem-root.Mui-selected) {
+    color: var(--mui-palette-primary-contrastText);
+    font-weight: 600;
+  }
+}
