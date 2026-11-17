@@ -1,4 +1,5 @@
 import { MenuItem, Pagination as MuiPagination, Select } from '@mui/material';
+import { getPageCount, getPageRange } from '@practio/utils';
 import { useId } from 'react';
 import { useTranslate } from '@/shared/i18n';
 import styles from './pagination.module.scss';
@@ -18,9 +19,14 @@ export interface PaginationProps {
 }
 
 /**
- * Page-size select on the left, page buttons on the right. Holds no state and
- * knows nothing about where the items come from: a table, a card list or a
- * server query all pass the same props.
+ * Page size and the shown range ("11–20 of 42") on the left, page buttons on
+ * the right. Holds no state and knows nothing about where the items come
+ * from: a table, a card list or a server query all pass the same props.
+ *
+ * Controls that would do nothing are hidden: page buttons when everything
+ * fits on one page, and the page-size select when even the smallest size
+ * holds every item. The range stays, so the total is always visible. With no
+ * items there is nothing to page, so nothing is rendered.
  */
 export const Pagination = ({
   page,
@@ -32,36 +38,50 @@ export const Pagination = ({
 }: PaginationProps) => {
   const { t } = useTranslate();
   const labelId = useId();
-  const pageCount = Math.ceil(count / take);
+
+  if (count === 0) return null;
+
+  const pageCount = getPageCount({ count, take });
+  const { from, to } = getPageRange({ page, take, count });
+  const canChangeTake = count > Math.min(...pageSizeOptions);
 
   return (
     <div className={styles.root}>
-      <div className={styles.pageSize}>
-        <span id={labelId}>{t('pagination-page-size')}</span>
-        <Select
-          size="small"
-          className={styles.select}
-          value={take}
-          onChange={(event) => onTakeChange(Number(event.target.value))}
-          inputProps={{ 'aria-labelledby': labelId }}
-          data-testid="pagination-page-size"
-        >
-          {pageSizeOptions.map((option) => (
-            <MenuItem key={option} value={option}>
-              {option}
-            </MenuItem>
-          ))}
-        </Select>
+      <div className={styles.summary}>
+        {canChangeTake && (
+          <div className={styles.pageSize}>
+            <span id={labelId}>{t('pagination-page-size')}</span>
+            <Select
+              size="small"
+              className={styles.select}
+              value={take}
+              onChange={(event) => onTakeChange(Number(event.target.value))}
+              inputProps={{ 'aria-labelledby': labelId }}
+              data-testid="pagination-page-size"
+            >
+              {pageSizeOptions.map((option) => (
+                <MenuItem key={option} value={option}>
+                  {option}
+                </MenuItem>
+              ))}
+            </Select>
+          </div>
+        )}
+        <span className={styles.range} data-testid="pagination-range">
+          {t('pagination-range', { from, to, count })}
+        </span>
       </div>
-      <MuiPagination
-        className={styles.pages}
-        color="primary"
-        shape="rounded"
-        count={pageCount}
-        page={page}
-        onChange={(_, next) => onPageChange(next)}
-        data-testid="pagination-pages"
-      />
+      {pageCount > 1 && (
+        <MuiPagination
+          className={styles.pages}
+          color="primary"
+          shape="rounded"
+          count={pageCount}
+          page={page}
+          onChange={(_, next) => onPageChange(next)}
+          data-testid="pagination-pages"
+        />
+      )}
     </div>
   );
 };

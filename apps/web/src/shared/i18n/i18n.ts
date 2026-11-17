@@ -93,6 +93,7 @@ void i18n.use(initReactI18next).init({
         'employees-action-delete': 'Delete {{name}}',
         'employees-joined-date': '{{date, datetime}}',
         'pagination-page-size': 'Rows per page',
+        'pagination-range': '{{from}}–{{to}} of {{count}}',
         'filter-panel-open': 'Filters',
         'filter-panel-title': 'Filters',
         'filter-panel-clear': 'Clear',

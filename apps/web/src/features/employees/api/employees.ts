@@ -1,3 +1,4 @@
+import { getPageOffset } from '@practio/utils';
 import { fetchApi, rtkApi, type components } from '@/shared/api';
 import type { SortOrder } from '@/shared/list-state';
 import { formatFullName } from '@/shared/session';
@@ -38,7 +39,7 @@ export const employeesApi = rtkApi.injectEndpoints({
               query: {
                 search: search || undefined,
                 limit: take,
-                offset: (page - 1) * take,
+                offset: getPageOffset({ page, take }),
                 orderBy,
                 order,
               },

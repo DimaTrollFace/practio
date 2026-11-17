@@ -7,15 +7,32 @@
   justify-content: space-between;
 }
 
-.pageSize {
+// Page size and range sit together on the left; the range stays when the
+// select is hidden, so the total is always shown.
+.summary {
   display: flex;
-  gap: 0.8rem;
+  flex-wrap: wrap;
+  gap: 1.6rem;
   align-items: center;
+}
+
+.pageSize,
+.range {
   color: var(--mui-palette-text-secondary);
   font-size: 1.2rem;
   font-weight: 500;
   line-height: 1.6rem;
   letter-spacing: 0.02em;
+}
+
+.pageSize {
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+}
+
+.range {
+  font-variant-numeric: tabular-nums;
 }
 
 // Filled, borderless select (surface-container-low in the design).

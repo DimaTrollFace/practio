@@ -56,6 +56,7 @@ Write React where state lives in one place, effects are rare, and re-renders are
 - Do not put a non-stable key on a list. Index keys break every time the list is reordered or filtered.
 - Context re-renders every consumer when its value changes. Split contexts by update frequency, or use an external store with selectors.
 - Lift state up only as far as needed. State in the root component re-renders the tree.
+- A function that returns JSX and is called as a function, not rendered as `<Component />`, is a render helper. Name it with a `render` prefix (`renderStatus(value)`) so it is not mistaken for a component or a plain utility. If it needs hooks or state, make it a PascalCase component instead.
 
 ## Examples
 
