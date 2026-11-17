@@ -55,6 +55,7 @@ export function EmployeesFilters({ isLoading = false }: Props) {
         render={(renderProps) => (
           <Input
             {...getInputProps(renderProps)}
+            size="small"
             required={isLoading}
             data-testid="employees-search"
           />

@@ -11,7 +11,7 @@ export const EMPLOYEE_ACTIONS_COLUMN = 'actions';
 const helper = createColumnHelper<typeof employeesTableFeatures, Employee>();
 
 // Supporting details are muted, as in the design; the name stands out.
-const secondary = (value: string) => (
+const renderSecondary = (value: string) => (
   <Typography component="span" variant="inherit" color="text.secondary">
     {value}
   </Typography>
@@ -35,12 +35,12 @@ export function useEmployeesColumns() {
         }),
         helper.accessor('email', {
           header: t('employees-column-email'),
-          cell: (info) => secondary(info.getValue()),
+          cell: (info) => renderSecondary(info.getValue()),
         }),
         helper.accessor('createdAt', {
           header: t('employees-column-joined'),
           cell: (info) =>
-            secondary(
+            renderSecondary(
               t('employees-joined-date', {
                 date: new Date(info.getValue()),
                 formatParams: { date: { dateStyle: 'medium' } },
