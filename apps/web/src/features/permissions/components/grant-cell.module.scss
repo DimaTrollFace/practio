@@ -1,0 +1,12 @@
+.root {
+  display: inline-flex;
+  vertical-align: middle;
+}
+
+.granted {
+  color: var(--mui-palette-success-main);
+}
+
+.denied {
+  color: var(--mui-palette-text-disabled);
+}

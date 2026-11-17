@@ -1,12 +1,5 @@
+// The scrolling ancestor DataTable's sticky header sticks to.
 .root {
   height: 100%;
   overflow: auto;
-}
-
-.granted {
-  color: var(--mui-palette-success-main);
-}
-
-.denied {
-  color: var(--mui-palette-text-disabled);
 }
