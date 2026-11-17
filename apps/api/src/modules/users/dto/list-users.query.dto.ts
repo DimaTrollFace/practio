@@ -38,7 +38,8 @@ export class ListUsersQueryDto {
   @Max(MAX_USERS_LIMIT)
   limit: number = DEFAULT_USERS_LIMIT;
 
-  @ApiPropertyOptional({ minimum: 0, default: 0 })
+  // Swagger reads `Object` from an unannotated `= 0`, so name the type.
+  @ApiPropertyOptional({ type: Number, minimum: 0, default: 0 })
   @IsOptional()
   @Type(() => Number)
   @IsInt()
