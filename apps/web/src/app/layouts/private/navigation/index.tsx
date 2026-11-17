@@ -1,3 +1,4 @@
+import { useMemo } from 'react';
 import { useTranslate } from '@/shared/i18n';
 import { useHasPermission } from '@/shared/session';
 import { NavigationHeader } from './header';
@@ -13,7 +14,8 @@ type NavigationProps = {
 export function Navigation({ collapsed, onNavigate }: NavigationProps) {
   const { t } = useTranslate();
   const can = useHasPermission();
-  const sections = visibleNavSections(navSections, can);
+  // Recomputed only when the role changes (login, logout, role switch).
+  const sections = useMemo(() => visibleNavSections(navSections, can), [can]);
 
   return (
     <nav aria-label={t('nav-label')} className={styles.nav}>

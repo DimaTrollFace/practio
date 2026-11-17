@@ -6,15 +6,13 @@ import {
   SettingsOutlined,
   ShieldOutlined,
 } from '@mui/icons-material';
-import { Permission } from '@practio/permissions';
-import { routes } from '@/shared/router';
+import type { Permission } from '@practio/permissions';
+import { permissionForPath, routes } from '@/shared/router';
 
 export type NavItem = {
   labelKey: string;
   to: string;
   Icon: typeof DashboardOutlined;
-  // Omitted: every signed-in user sees the item.
-  permission?: Permission;
 };
 
 export type NavSection = {
@@ -34,19 +32,16 @@ export const navSections: NavSection[] = [
       {
         labelKey: 'nav-patients',
         to: routes.patients.$path(),
-        permission: Permission.PatientsRead,
         Icon: PersonalInjuryOutlined,
       },
       {
         labelKey: 'nav-calendar',
         to: routes.calendar.$path(),
-        permission: Permission.CalendarRead,
         Icon: CalendarTodayOutlined,
       },
       {
         labelKey: 'nav-employees',
         to: routes.employees.$path(),
-        permission: Permission.EmployeesRead,
         Icon: BadgeOutlined,
       },
     ],
@@ -57,13 +52,11 @@ export const navSections: NavSection[] = [
       {
         labelKey: 'nav-settings',
         to: routes.settings.$path(),
-        permission: Permission.SettingsManage,
         Icon: SettingsOutlined,
       },
       {
         labelKey: 'nav-permissions',
         to: routes.permissions.$path(),
-        permission: Permission.PermissionsRead,
         Icon: ShieldOutlined,
       },
     ],
@@ -78,9 +71,11 @@ export function visibleNavSections(
   return sections
     .map((section) => ({
       ...section,
-      items: section.items.filter(
-        (item) => !item.permission || can(item.permission),
-      ),
+      items: section.items.filter((item) => {
+        // The routes are guarded by the same map, so a visible item always opens.
+        const permission = permissionForPath(item.to);
+        return !permission || can(permission);
+      }),
     }))
     .filter((section) => section.items.length > 0);
 }

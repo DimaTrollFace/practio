@@ -1,4 +1,3 @@
-import { Permission } from '@practio/permissions';
 import type { RouteObject } from 'react-router';
 import {
   loadForgotPasswordPage,
@@ -68,7 +67,8 @@ export function createRouteConfig(): RouteObject[] {
               lazy: {
                 Component: loadPrivateLayout,
               },
-              middleware: [authMiddleware],
+              // Auth first: the permission check reads the signed-in user.
+              middleware: [authMiddleware, permissionMiddleware],
               children: [
                 {
                   path: routes.$path(),
@@ -76,31 +76,24 @@ export function createRouteConfig(): RouteObject[] {
                 },
                 {
                   path: routes.patients.$path(),
-                  middleware: [permissionMiddleware(Permission.PatientsRead)],
                   element: null,
                 },
                 {
                   path: routes.calendar.$path(),
-                  middleware: [permissionMiddleware(Permission.CalendarRead)],
                   element: null,
                 },
                 {
                   path: routes.employees.$path(),
-                  middleware: [permissionMiddleware(Permission.EmployeesRead)],
                   lazy: {
                     Component: loadEmployeesPage,
                   },
                 },
                 {
                   path: routes.settings.$path(),
-                  middleware: [permissionMiddleware(Permission.SettingsManage)],
                   element: null,
                 },
                 {
                   path: routes.permissions.$path(),
-                  middleware: [
-                    permissionMiddleware(Permission.PermissionsRead),
-                  ],
                   lazy: {
                     Component: loadPermissionsPage,
                   },
