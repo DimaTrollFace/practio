@@ -24,15 +24,22 @@ export interface SeedUserOptions {
   password?: string;
   // A Role value from @practio/permissions.
   role?: string;
+  // Defaults give a unique email and the name Ada Lovelace.
+  email?: string;
+  firstName?: string;
+  lastName?: string;
 }
 
 export async function seedUser(
   databaseName: string,
-  { password = 'secret', role = 'receptionist' }: SeedUserOptions = {},
+  {
+    password = 'secret',
+    role = 'receptionist',
+    email = `auth-${randomUUID()}@example.com`,
+    firstName = 'Ada',
+    lastName = 'Lovelace',
+  }: SeedUserOptions = {},
 ): Promise<SeededUser> {
-  const email = `auth-${randomUUID()}@example.com`;
-  const firstName = 'Ada';
-  const lastName = 'Lovelace';
   const passwordHash = await hash(password, BCRYPT_COST);
 
   return withTestDatabase(databaseName, async (client) => {

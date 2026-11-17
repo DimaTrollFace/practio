@@ -54,15 +54,22 @@ export async function currentUser(
 }
 
 // GET /api/users is the first route behind @RequirePermissions.
-export async function listUsers(input: {
-  accessToken: string;
-  search?: string;
-}): Promise<AuthHttpResponse> {
-  const { accessToken, search } = input;
-  const query = search ? `?search=${encodeURIComponent(search)}` : '';
-  const response = await fetch(apiUrl(`/api/users${query}`), {
-    headers: { Authorization: `Bearer ${accessToken}` },
-  });
+// Without an access token the request goes out unauthenticated.
+export async function listUsers(
+  input: {
+    accessToken?: string;
+  } & Record<string, string | number | undefined>,
+): Promise<AuthHttpResponse> {
+  const { accessToken, ...params } = input;
+  const query = new URLSearchParams();
+  for (const [key, value] of Object.entries(params)) {
+    if (value !== undefined) query.set(key, String(value));
+  }
+  const suffix = query.size > 0 ? `?${query}` : '';
+  const headers: Record<string, string> = {};
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+
+  const response = await fetch(apiUrl(`/api/users${suffix}`), { headers });
   return toResponse(response);
 }
 
