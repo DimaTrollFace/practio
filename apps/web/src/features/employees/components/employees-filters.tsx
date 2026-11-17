@@ -11,6 +11,7 @@ import { useSourceRoles } from '@/shared/sources';
 import { FilterPanel, Input, Select } from '@/shared/ui';
 import type { EmployeesListFilters } from '../model/employees-list-params';
 import debounce from 'lodash/debounce';
+import { Grid } from '@mui/material';
 
 interface Props {
   /** Disables the panel while the list is loading. */
@@ -59,32 +60,40 @@ export function EmployeesFilters({ isLoading = false }: Props) {
       isLoading={isLoading}
       isClearable={isClearable}
     >
-      <Controller
-        control={control}
-        name="search"
-        render={(renderProps) => (
-          <Input
-            {...getInputProps(renderProps, { translateLabel: false })}
-            // The field name gives `search-placeholder`; this list has its own text.
-            placeholder={t('employees-search-placeholder')}
-            size="small"
-            required={isLoading}
-            data-testid="employees-search"
+      <Grid container spacing={2} sx={{ flex: { xs: 0, sm: 1 } }}>
+        <Grid size={{ xs: 12, sm: 3 }}>
+          <Controller
+            control={control}
+            name="search"
+            render={(renderProps) => (
+              <Input
+                {...getInputProps(renderProps, { translateLabel: false })}
+                readOnly={isLoading}
+                // The field name gives `search-placeholder`; this list has its own text.
+                placeholder={t('employees-search-placeholder')}
+                size="small"
+                required={isLoading}
+                data-testid="employees-search"
+              />
+            )}
           />
-        )}
-      />
-      <Controller
-        control={control}
-        name="role"
-        render={(renderProps) => (
-          <Select
-            {...getSelectProps(renderProps)}
-            options={sourceRoles.data}
-            size="small"
-            data-testid="employees-role"
+        </Grid>
+        <Grid size={{ xs: 12, sm: 3 }}>
+          <Controller
+            control={control}
+            name="role"
+            render={(renderProps) => (
+              <Select
+                {...getSelectProps(renderProps)}
+                readOnly={isLoading}
+                options={sourceRoles.data}
+                size="small"
+                data-testid="employees-role"
+              />
+            )}
           />
-        )}
-      />
+        </Grid>
+      </Grid>
     </FilterPanel>
   );
 }

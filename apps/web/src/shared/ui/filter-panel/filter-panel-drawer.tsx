@@ -1,4 +1,4 @@
-import { Close, FilterList } from '@mui/icons-material';
+import { Check, Close, FilterAltOff, FilterList } from '@mui/icons-material';
 import { Button, Drawer, IconButton, Typography } from '@mui/material';
 import { type ReactNode, useState } from 'react';
 import { useTranslate } from '@/shared/i18n';
@@ -63,6 +63,7 @@ export const FilterPanelDrawer = ({
           <Button
             variant="outlined"
             fullWidth
+            startIcon={<FilterAltOff />}
             onClick={onClear}
             disabled={isLoading || !isClearable}
             data-testid="filter-panel-clear"
@@ -72,6 +73,7 @@ export const FilterPanelDrawer = ({
           <Button
             variant="contained"
             fullWidth
+            startIcon={<Check />}
             onClick={apply}
             disabled={isLoading}
             data-testid="filter-panel-apply"

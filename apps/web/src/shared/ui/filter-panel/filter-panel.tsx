@@ -1,3 +1,4 @@
+import { FilterAltOff } from '@mui/icons-material';
 import { Button, useMediaQuery, useTheme } from '@mui/material';
 import type { ReactNode } from 'react';
 import { useTranslate } from '@/shared/i18n';
@@ -55,6 +56,7 @@ export const FilterPanel = ({
     <div className={styles.root} data-testid="filter-panel">
       <div className={styles.fields}>{children}</div>
       <Button
+        startIcon={<FilterAltOff />}
         onClick={onClear}
         disabled={isLoading || !isClearable}
         data-testid="filter-panel-clear"
