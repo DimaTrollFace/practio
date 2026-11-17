@@ -75,6 +75,33 @@ describe('FilterPanel', () => {
     });
   });
 
+  describe('isClearable prop', () => {
+    const isDisabled = (testId: string) =>
+      (screen.getByTestId(testId) as HTMLButtonElement).disabled;
+
+    it('enables Clear by default', () => {
+      renderPanel();
+
+      expect(isDisabled('filter-panel-clear')).toBe(false);
+    });
+
+    it('disables Clear on desktop when there is nothing to clear', () => {
+      renderPanel({ isClearable: false });
+
+      expect(isDisabled('filter-panel-clear')).toBe(true);
+    });
+
+    it('disables only Clear in the drawer when there is nothing to clear', async () => {
+      const user = userEvent.setup();
+      renderPanel({ isMobile: true, isClearable: false });
+
+      await user.click(screen.getByTestId('filter-panel-open'));
+
+      expect(isDisabled('filter-panel-clear')).toBe(true);
+      expect(isDisabled('filter-panel-apply')).toBe(false);
+    });
+  });
+
   describe('isMobile prop', () => {
     it('forces the drawer on a large screen', () => {
       renderPanel({ isMobile: true });

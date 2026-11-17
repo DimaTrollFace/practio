@@ -1,4 +1,7 @@
+// ListResult is a flex column, so this takes the height left under the list
+// (e.g. below the table header) and centers its content in it.
 .root {
+  flex: 1 1 auto;
   display: flex;
   flex-direction: column;
   gap: 8px;

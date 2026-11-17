@@ -1,21 +1,39 @@
 import { mixed, number, object, string, type InferType } from 'yup';
-import type { SortOrder } from '@/shared/list-state';
+import type { operations } from '@/shared/api';
+import type { ListOrder, SortOrder } from '@/shared/list-state';
 import { DEFAULT_PAGE_SIZE_OPTIONS } from '@/shared/ui';
-import type { Employee } from '../types/employee';
 
-// Columns with sorting enabled in use-employees-columns.
+type ApiSortField = NonNullable<
+  NonNullable<
+    operations['UsersController_list']['parameters']['query']
+  >['orderBy']
+>;
+
+// Fields the users API sorts by; each matches a sortable column id.
 export const EMPLOYEE_SORT_FIELDS = [
   'name',
-  'staffId',
   'email',
-  'role',
-  'department',
-  'joinedAt',
-] as const satisfies readonly (keyof Employee)[];
+  'createdAt',
+] as const satisfies readonly ApiSortField[];
 
 export type EmployeeSortField = (typeof EMPLOYEE_SORT_FIELDS)[number];
 
 const SORT_ORDERS: readonly SortOrder[] = ['asc', 'desc'];
+
+export const isEmployeeSortField = (
+  field: string,
+): field is EmployeeSortField =>
+  (EMPLOYEE_SORT_FIELDS as readonly string[]).includes(field);
+
+// The list order as the API takes it; unknown fields or no direction mean unsorted.
+export function toEmployeesSort(orderBy: ListOrder | null): {
+  orderBy?: EmployeeSortField;
+  order?: SortOrder;
+} {
+  if (!orderBy?.order || !isEmployeeSortField(orderBy.field)) return {};
+
+  return { orderBy: orderBy.field, order: orderBy.order };
+}
 
 // Short keys keep the URL compact: p = page, t = take, oF/oD = order field/direction.
 export const employeesListParamsSchema = object({

@@ -1,17 +1,14 @@
 import {
   columnPinningFeature,
   columnSizingFeature,
-  createSortedRowModel,
   rowSortingFeature,
-  sortFn_alphanumeric,
   tableFeatures,
 } from '@tanstack/react-table';
 
-// No pagination feature: the page passes one page of rows, paged by list-state.
+// No sorted or paginated row model: the server sorts and pages, and the
+// table renders the page it is given (manualSorting in use-employees-table).
 export const employeesTableFeatures = tableFeatures({
   rowSortingFeature,
-  sortedRowModel: createSortedRowModel(),
-  sortFns: { alphanumeric: sortFn_alphanumeric },
   // Sizing gives pinned columns the numeric widths their offsets rely on.
   columnSizingFeature,
   columnPinningFeature,

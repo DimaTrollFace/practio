@@ -14,6 +14,11 @@ export type FilterPanelProps = {
   isMobile?: boolean;
   /** Disables Clear and Apply, e.g. while the filtered list is loading. */
   isLoading?: boolean;
+  /**
+   * Whether any field holds a value Clear would remove. When false, Clear is
+   * disabled. Defaults to true.
+   */
+  isClearable?: boolean;
 };
 
 /**
@@ -27,6 +32,7 @@ export const FilterPanel = ({
   onApply,
   isMobile,
   isLoading = false,
+  isClearable = true,
 }: FilterPanelProps) => {
   const { t } = useTranslate();
   const theme = useTheme();
@@ -38,6 +44,7 @@ export const FilterPanel = ({
         onClear={onClear}
         onApply={onApply}
         isLoading={isLoading}
+        isClearable={isClearable}
       >
         {children}
       </FilterPanelDrawer>
@@ -49,7 +56,7 @@ export const FilterPanel = ({
       <div className={styles.fields}>{children}</div>
       <Button
         onClick={onClear}
-        disabled={isLoading}
+        disabled={isLoading || !isClearable}
         data-testid="filter-panel-clear"
       >
         {t('filter-panel-clear')}

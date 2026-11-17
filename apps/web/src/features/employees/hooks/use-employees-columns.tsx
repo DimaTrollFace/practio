@@ -3,7 +3,6 @@ import { createColumnHelper } from '@tanstack/react-table';
 import { useMemo } from 'react';
 import { useTranslate } from '@/shared/i18n';
 import { EmployeeActions } from '../components/employee-actions';
-import { EmployeeStatus } from '../components/employee-status';
 import { employeesTableFeatures } from '../model/employees-table-features';
 import type { Employee } from '../types/employee';
 
@@ -19,6 +18,7 @@ const secondary = (value: string) => (
 );
 
 // Rebuilt only when the language changes, so the table keeps stable columns.
+// Sortable column ids match EMPLOYEE_SORT_FIELDS, which the API sorts by.
 export function useEmployeesColumns() {
   const { t } = useTranslate();
 
@@ -33,43 +33,11 @@ export function useEmployeesColumns() {
             </Typography>
           ),
         }),
-        helper.accessor('staffId', {
-          header: t('employees-column-staff-id'),
-          cell: (info) => secondary(info.getValue()),
-        }),
         helper.accessor('email', {
           header: t('employees-column-email'),
           cell: (info) => secondary(info.getValue()),
         }),
-        helper.accessor('role', {
-          header: t('employees-column-role'),
-          cell: (info) => t(`employees-role-${info.getValue()}`),
-        }),
-        helper.accessor('department', {
-          header: t('employees-column-department'),
-          cell: (info) => t(`employees-department-${info.getValue()}`),
-        }),
-        helper.accessor('title', {
-          header: t('employees-column-title'),
-          enableSorting: false,
-        }),
-        helper.accessor('phone', {
-          header: t('employees-column-phone'),
-          enableSorting: false,
-          cell: (info) => secondary(info.getValue()),
-        }),
-        helper.accessor('status', {
-          header: t('employees-column-status'),
-          enableSorting: false,
-          cell: (info) => <EmployeeStatus status={info.getValue()} />,
-        }),
-        helper.accessor('location', {
-          header: t('employees-column-location'),
-          enableSorting: false,
-          cell: (info) => secondary(info.getValue()),
-        }),
-        // ISO dates sort correctly as text, so the default sort works.
-        helper.accessor('joinedAt', {
+        helper.accessor('createdAt', {
           header: t('employees-column-joined'),
           cell: (info) =>
             secondary(
@@ -79,7 +47,7 @@ export function useEmployeesColumns() {
               }),
             ),
         }),
-        // Pinned to the end in employees-table, so actions stay in view.
+        // Pinned to the end in use-employees-table, so actions stay in view.
         helper.display({
           id: EMPLOYEE_ACTIONS_COLUMN,
           header: t('employees-column-actions'),

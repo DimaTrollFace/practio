@@ -9,6 +9,7 @@ type FilterPanelDrawerProps = {
   onClear: () => void;
   onApply?: () => void;
   isLoading: boolean;
+  isClearable: boolean;
 };
 
 /** Mobile layout: a Filters button that opens the fields in a right drawer. */
@@ -17,6 +18,7 @@ export const FilterPanelDrawer = ({
   onClear,
   onApply,
   isLoading,
+  isClearable,
 }: FilterPanelDrawerProps) => {
   const { t } = useTranslate();
   const [open, setOpen] = useState(false);
@@ -62,7 +64,7 @@ export const FilterPanelDrawer = ({
             variant="outlined"
             fullWidth
             onClick={onClear}
-            disabled={isLoading}
+            disabled={isLoading || !isClearable}
             data-testid="filter-panel-clear"
           >
             {t('filter-panel-clear')}

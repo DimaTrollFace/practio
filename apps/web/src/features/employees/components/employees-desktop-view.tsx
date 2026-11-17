@@ -3,7 +3,7 @@ import { useEmployeesTable } from '../hooks/use-employees-table';
 import type { Employee } from '../types/employee';
 
 interface Props {
-  /** The current page of employees; paging happens outside the table. */
+  /** One page of employees, already sorted and paged by the server. */
   employees: Employee[];
 }
 

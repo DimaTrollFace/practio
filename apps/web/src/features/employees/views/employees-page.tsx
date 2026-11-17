@@ -4,27 +4,34 @@ import { useListStateContext } from '@/shared/list-state';
 import {
   DataGridContainer,
   DataGridSegment,
-  FilterPanel,
   HeaderSlotContent,
-  Input,
   ListResult,
   Pagination,
 } from '@/shared/ui';
+import { useEmployeesQuery } from '../api/employees';
 import { EmployeeDataProvider } from '../components/employee-data-provider';
+import { EmployeesFilters } from '../components/employees-filters';
 import { EmployeesDesktopView } from '../components/employees-desktop-view';
-import type { EmployeesListFilters } from '../model/employees-list-params';
-import { sampleEmployees } from '../model/sample-employees';
+import {
+  type EmployeesListFilters,
+  toEmployeesSort,
+} from '../model/employees-list-params';
 
 function EmployeesView() {
   const { t } = useTranslate();
   const { state, setPagination } = useListStateContext<EmployeesListFilters>();
   const { page, take } = state.pagination;
 
-  // Swap for the employees query once the API exists. The server pages by
-  // page/take and returns one page plus the total; isLoading goes to ListResult.
-  const employees = sampleEmployees;
-  const total = sampleEmployees.length;
-  const isEmpty = total === 0;
+  // `data` keeps the previous page while the next one loads.
+  const { data, isFetching } = useEmployeesQuery({
+    search: state.filters.search,
+    page,
+    take,
+    ...toEmployeesSort(state.orderBy),
+  });
+  const employees = data?.items ?? [];
+  const total = data?.total ?? 0;
+  const isEmpty = !isFetching && total === 0;
 
   const View = EmployeesDesktopView;
 
@@ -42,16 +49,14 @@ function EmployeesView() {
       </HeaderSlotContent>
       <DataGridContainer>
         <DataGridSegment>
-          {/* Placeholder until the employees filter form exists. */}
-          <FilterPanel onClear={() => undefined}>
-            <Input
-              size="small"
-              placeholder={t('employees-search-placeholder')}
-            />
-          </FilterPanel>
+          <EmployeesFilters isLoading={isFetching} />
         </DataGridSegment>
         <DataGridSegment fill>
-          <ListResult isEmpty={isEmpty} data-testid="employees-table">
+          <ListResult
+            isEmpty={isEmpty}
+            isLoading={isFetching}
+            data-testid="employees-table"
+          >
             <View employees={employees} />
           </ListResult>
         </DataGridSegment>
