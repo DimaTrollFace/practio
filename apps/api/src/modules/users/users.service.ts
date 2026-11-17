@@ -33,7 +33,7 @@ export class UsersService {
   }
 
   async list(query: ListUsersQuery): Promise<UsersPage> {
-    const { search, limit, offset, orderBy, order } = query;
+    const { search, role, limit, offset, orderBy, order } = query;
     const direction = order === 'desc' ? 'DESC' : 'ASC';
 
     const builder = this.users
@@ -48,7 +48,7 @@ export class UsersService {
       ]);
 
     if (search) {
-      builder.where(
+      builder.andWhere(
         // Backslash is Postgres' default LIKE escape, see escapeLikePattern.
         `(account.first_name ILIKE :pattern
           OR account.last_name ILIKE :pattern
@@ -57,6 +57,8 @@ export class UsersService {
         { pattern: `%${escapeLikePattern(search)}%` },
       );
     }
+
+    if (role) builder.andWhere('account.role = :role', { role });
 
     SORT_COLUMNS[orderBy].forEach((column, index) => {
       if (index === 0) builder.orderBy(column, direction);

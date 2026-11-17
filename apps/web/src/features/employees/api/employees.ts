@@ -1,3 +1,4 @@
+import type { Role } from '@practio/permissions';
 import { getPageOffset } from '@practio/utils';
 import { fetchApi, rtkApi, type components } from '@/shared/api';
 import type { SortOrder } from '@/shared/list-state';
@@ -13,6 +14,7 @@ export type EmployeesQuery = {
   take: number;
   orderBy?: EmployeeSortField;
   order?: SortOrder;
+  role?: Role;
 };
 
 export type EmployeesPage = {
@@ -33,7 +35,7 @@ export function toEmployee(user: UserListItem): Employee {
 export const employeesApi = rtkApi.injectEndpoints({
   endpoints: (build) => ({
     employees: build.query<EmployeesPage, EmployeesQuery>({
-      async queryFn({ search, page, take, orderBy, order }) {
+      async queryFn({ search, page, take, orderBy, order, role }) {
         try {
           const { data, error, response } = await fetchApi.GET('/api/users', {
             params: {
@@ -43,6 +45,7 @@ export const employeesApi = rtkApi.injectEndpoints({
                 offset: getPageOffset({ page, take }),
                 orderBy,
                 order,
+                role,
               },
             },
           });

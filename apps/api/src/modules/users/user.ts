@@ -29,6 +29,7 @@ export interface ListUsersQuery {
   offset: number;
   orderBy: UserSortField;
   order: SortOrder;
+  role?: Role;
 }
 
 export interface UsersPage {

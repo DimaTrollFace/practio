@@ -9,6 +9,7 @@ import {
   MaxLength,
   Min,
 } from 'class-validator';
+import { Role, ROLES } from '@practio/permissions';
 import { SORT_ORDERS, type SortOrder } from '../../../shared/sort-order';
 import { USER_SORT_FIELDS, type UserSortField } from '../user';
 
@@ -55,4 +56,9 @@ export class ListUsersQueryDto {
   @IsOptional()
   @IsIn(SORT_ORDERS)
   order: SortOrder = 'asc';
+
+  @ApiPropertyOptional({ enum: Role, enumName: 'Role' })
+  @IsOptional()
+  @IsIn(ROLES)
+  role?: Role;
 }

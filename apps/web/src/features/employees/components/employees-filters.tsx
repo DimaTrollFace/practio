@@ -1,10 +1,16 @@
 import { useMemo } from 'react';
 import { Controller } from 'react-hook-form';
-import { useFilterForm, useFilterInputProps } from '@/shared/form';
+import {
+  useFilterForm,
+  useFilterInputProps,
+  useFilterSelectProps,
+} from '@/shared/form';
+import { useTranslate } from '@/shared/i18n';
 import { useListStateContext } from '@/shared/list-state';
-import { FilterPanel, Input } from '@/shared/ui';
+import { useSourceRoles } from '@/shared/sources';
+import { FilterPanel, Input, Select } from '@/shared/ui';
 import type { EmployeesListFilters } from '../model/employees-list-params';
-import { debounce } from 'lodash';
+import debounce from 'lodash/debounce';
 
 interface Props {
   /** Disables the panel while the list is loading. */
@@ -13,6 +19,7 @@ interface Props {
 
 // Edits the filters in a form and writes them to list-state on apply.
 export function EmployeesFilters({ isLoading = false }: Props) {
+  const { t } = useTranslate();
   const { state, setFilters, resetFilters, hasFilters } =
     useListStateContext<EmployeesListFilters>();
 
@@ -39,8 +46,11 @@ export function EmployeesFilters({ isLoading = false }: Props) {
     resetFilters();
   };
 
-  const inputShared = useMemo(() => ({ applyFilters }), [applyFilters]);
-  const getInputProps = useFilterInputProps(inputShared);
+  const fieldShared = useMemo(() => ({ applyFilters }), [applyFilters]);
+  const getInputProps = useFilterInputProps(fieldShared);
+  const getSelectProps = useFilterSelectProps(fieldShared);
+
+  const sourceRoles = useSourceRoles();
 
   return (
     <FilterPanel
@@ -54,10 +64,24 @@ export function EmployeesFilters({ isLoading = false }: Props) {
         name="search"
         render={(renderProps) => (
           <Input
-            {...getInputProps(renderProps)}
+            {...getInputProps(renderProps, { translateLabel: false })}
+            // The field name gives `search-placeholder`; this list has its own text.
+            placeholder={t('employees-search-placeholder')}
             size="small"
             required={isLoading}
             data-testid="employees-search"
+          />
+        )}
+      />
+      <Controller
+        control={control}
+        name="role"
+        render={(renderProps) => (
+          <Select
+            {...getSelectProps(renderProps)}
+            options={sourceRoles.data}
+            size="small"
+            data-testid="employees-role"
           />
         )}
       />

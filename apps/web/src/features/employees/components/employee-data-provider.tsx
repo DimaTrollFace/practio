@@ -18,8 +18,8 @@ export function EmployeeDataProvider({ children }: Props) {
   );
 
   const methods = useListState<EmployeesListFilters>({
-    filters: { search: queryParams.search },
-    defaultFilters: { search: defaultValues.search },
+    filters: { search: queryParams.search, role: queryParams.r ?? null },
+    defaultFilters: { search: defaultValues.search, role: null },
     pagination: { page: queryParams.p, take: queryParams.t },
     orderBy: queryParams.oF
       ? { field: queryParams.oF, order: queryParams.oD ?? null }
@@ -37,6 +37,7 @@ export function EmployeeDataProvider({ children }: Props) {
         // ListOrder.field is a plain string; an unknown field reads back as no sort.
         oF: state.orderBy?.field as EmployeeSortField | undefined,
         oD: state.orderBy?.order,
+        r: state.filters.role ?? undefined,
       },
       { replace: true },
     );

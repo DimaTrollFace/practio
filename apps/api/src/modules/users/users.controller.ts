@@ -36,6 +36,7 @@ export class UsersController {
       offset: query.offset,
       orderBy: query.orderBy,
       order: query.order,
+      role: query.role,
     });
   }
 }

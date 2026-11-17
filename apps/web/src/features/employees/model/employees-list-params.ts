@@ -1,3 +1,4 @@
+import { Role, ROLES } from '@practio/permissions';
 import { mixed, number, object, string, type InferType } from 'yup';
 import type { operations } from '@/shared/api';
 import type { ListOrder, SortOrder } from '@/shared/list-state';
@@ -35,7 +36,7 @@ export function toEmployeesSort(orderBy: ListOrder | null): {
   return { orderBy: orderBy.field, order: orderBy.order };
 }
 
-// Short keys keep the URL compact: p = page, t = take, oF/oD = order field/direction.
+// Short keys keep the URL compact: p = page, t = take, oF/oD = order field/direction, r = role.
 export const employeesListParamsSchema = object({
   search: string().trim().default(''),
   p: number().integer().min(1).default(1),
@@ -44,8 +45,12 @@ export const employeesListParamsSchema = object({
     .default(DEFAULT_PAGE_SIZE_OPTIONS[0]),
   oF: mixed<EmployeeSortField>().oneOf(EMPLOYEE_SORT_FIELDS),
   oD: mixed<SortOrder>().oneOf(SORT_ORDERS),
+  r: mixed<Role>().oneOf(ROLES),
 });
 
 export type EmployeesListParams = InferType<typeof employeesListParamsSchema>;
 
-export type EmployeesListFilters = Pick<EmployeesListParams, 'search'>;
+// `null` means any role; the select needs it to show an empty value.
+export type EmployeesListFilters = Pick<EmployeesListParams, 'search'> & {
+  role: Role | null;
+};

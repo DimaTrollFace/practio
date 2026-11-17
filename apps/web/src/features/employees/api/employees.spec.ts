@@ -1,3 +1,4 @@
+import { Role } from '@practio/permissions';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearAccessToken } from '@/shared/api';
 import { store } from '@/shared/store';
@@ -63,7 +64,17 @@ describe('employeesApi', () => {
     });
   });
 
-  it('leaves out an empty search and an unset sort', async () => {
+  it('passes the role filter to the users query', async () => {
+    fetchMock.mockResolvedValue(
+      jsonResponse({ items: [], total: 0, limit: 10, offset: 0 }),
+    );
+
+    await fetchEmployees({ ...baseQuery, role: Role.Doctor });
+
+    expect(requestedUrl().searchParams.get('role')).toBe('doctor');
+  });
+
+  it('leaves out an empty search, an unset sort and an unset role', async () => {
     fetchMock.mockResolvedValue(
       jsonResponse({ items: [], total: 0, limit: 10, offset: 0 }),
     );

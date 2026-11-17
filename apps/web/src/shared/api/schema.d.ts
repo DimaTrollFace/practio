@@ -385,6 +385,7 @@ export interface operations {
         offset?: number;
         orderBy?: 'name' | 'email' | 'createdAt';
         order?: 'asc' | 'desc';
+        role?: components['schemas']['Role'];
       };
       header?: never;
       path?: never;

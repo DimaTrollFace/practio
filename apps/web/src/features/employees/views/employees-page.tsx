@@ -25,6 +25,7 @@ function EmployeesView() {
   // `data` keeps the previous page while the next one loads.
   const { data, isFetching } = useEmployeesQuery({
     search: state.filters.search,
+    role: state.filters.role ?? undefined,
     page,
     take,
     ...toEmployeesSort(state.orderBy),

@@ -101,6 +101,7 @@ void i18n.use(initReactI18next).init({
         'role-doctor': 'Doctor',
         'role-nurse': 'Nurse',
         'role-receptionist': 'Receptionist',
+        'role-placeholder': 'All roles',
         'permission-patients:read': 'View patients',
         'permission-patients:write': 'Edit patients',
         'permission-medical-records:read': 'View medical records',

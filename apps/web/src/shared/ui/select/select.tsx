@@ -92,6 +92,7 @@ const Component = <
   className,
   classes,
   slots,
+  slotProps,
   getOptionValue = getDefaultOptionValue as (option: Option) => Value,
   getOptionLabel = getDefaultOptionLabel,
   getOptionDisabled = isDefaultOptionDisabled,
@@ -135,7 +136,11 @@ const Component = <
         popupIndicator: styles.popupIndicator,
         ...classes,
       }}
-      slots={{ listbox: SelectListBox, ...slots }}
+      slots={slots}
+      slotProps={{
+        ...slotProps,
+        listbox: { component: SelectListBox, ...slotProps?.listbox },
+      }}
       renderInput={renderInput ?? renderDefaultInput}
     />
   );
