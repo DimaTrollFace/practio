@@ -1,3 +1,4 @@
+import type { Role } from '@practio/permissions';
 import type { SortOrder } from '../../shared/sort-order';
 
 export interface User {
@@ -5,6 +6,7 @@ export interface User {
   email: string;
   firstName: string;
   lastName: string;
+  role: Role;
   passwordHash: string;
 }
 
@@ -14,6 +16,7 @@ export interface UserSummary {
   email: string;
   firstName: string;
   lastName: string;
+  role: Role;
   createdAt: Date;
 }
 

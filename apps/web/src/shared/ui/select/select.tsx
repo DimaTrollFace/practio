@@ -16,7 +16,9 @@ import styles from './select.module.scss';
 export type SelectOptionValue = string | number;
 
 /** Option shape the default getters understand. Other shapes pass their own getters. */
-export interface SelectOption<Value extends SelectOptionValue = SelectOptionValue> {
+export interface SelectOption<
+  Value extends SelectOptionValue = SelectOptionValue,
+> {
   id: Value;
   title: string;
   /** `false` renders the option disabled. */
@@ -47,7 +49,12 @@ export type SelectProps<
   'freeSolo' | 'renderInput' | 'ref'
 > & {
   /** Defaults to an `Input` built from `label`, `placeholder` and the error props. */
-  renderInput?: BaseProps<Option, Value, Multiple, DisableClearable>['renderInput'];
+  renderInput?: BaseProps<
+    Option,
+    Value,
+    Multiple,
+    DisableClearable
+  >['renderInput'];
   /** Forwarded to the text input, e.g. so a form can focus the field. */
   ref?: Ref<HTMLInputElement>;
   label?: ReactNode;
@@ -58,8 +65,7 @@ export type SelectProps<
 };
 
 // The defaults assume the SelectOption shape; any other shape must pass its own getters.
-const getDefaultOptionValue = (option: unknown) =>
-  (option as SelectOption).id;
+const getDefaultOptionValue = (option: unknown) => (option as SelectOption).id;
 const getDefaultOptionLabel = (option: unknown) =>
   (option as SelectOption).title;
 const isDefaultOptionDisabled = (option: unknown) =>

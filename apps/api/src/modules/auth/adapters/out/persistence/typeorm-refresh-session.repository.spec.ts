@@ -22,8 +22,7 @@ const THIRD_USER_ID = '33333333-3333-4333-8333-333333333333';
 const MISSING_ID = '00000000-0000-4000-8000-000000000000';
 const DEFAULT_EXPIRES_AT = new Date('2026-11-09T12:00:00.000Z');
 const LATER_EXPIRES_AT = new Date('2026-12-09T12:00:00.000Z');
-const UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const connection = {
   host: process.env.DB_HOST ?? 'localhost',
@@ -170,7 +169,9 @@ describe('TypeOrmRefreshSessionRepository', () => {
       vi.setSystemTime(revokedAt);
 
       try {
-        await expect(repository.rotate({ currentId: saved.id, successor: next })).resolves.toBe(true);
+        await expect(
+          repository.rotate({ currentId: saved.id, successor: next }),
+        ).resolves.toBe(true);
       } finally {
         vi.useRealTimers();
       }
@@ -193,7 +194,9 @@ describe('TypeOrmRefreshSessionRepository', () => {
       const keptRow = await getSession(kept.tokenHash);
       const next = createSession();
 
-      await expect(repository.rotate({ currentId: MISSING_ID, successor: next })).resolves.toBe(false);
+      await expect(
+        repository.rotate({ currentId: MISSING_ID, successor: next }),
+      ).resolves.toBe(false);
 
       await expect(
         repository.findByTokenHash(next.tokenHash),
@@ -211,7 +214,9 @@ describe('TypeOrmRefreshSessionRepository', () => {
       const revoked = await getSession(current.tokenHash);
       const successor = await getSession(next.tokenHash);
 
-      await expect(repository.rotate({ currentId: saved.id, successor: extra })).resolves.toBe(false);
+      await expect(
+        repository.rotate({ currentId: saved.id, successor: extra }),
+      ).resolves.toBe(false);
 
       expect(await getSession(current.tokenHash)).toEqual(revoked);
       expect(await getSession(next.tokenHash)).toEqual(successor);
@@ -296,7 +301,10 @@ describe('TypeOrmRefreshSessionRepository', () => {
       const outsider = createSession();
       await repository.save(outsider);
       const outsiderRow = await getSession(outsider.tokenHash);
-      await repository.rotate({ currentId: outsiderRow.id, successor: createSession() });
+      await repository.rotate({
+        currentId: outsiderRow.id,
+        successor: createSession(),
+      });
       await rows.update(outsiderRow.id, {
         revokedAt: new Date('2026-11-04T00:00:00.000Z'),
       });

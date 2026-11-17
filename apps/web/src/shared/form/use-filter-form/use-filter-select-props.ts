@@ -5,11 +5,7 @@ import type {
   FieldPath,
   FieldValues,
 } from 'react-hook-form';
-import type {
-  SelectOption,
-  SelectOptionValue,
-  SelectProps,
-} from '@/shared/ui';
+import type { SelectOption, SelectOptionValue, SelectProps } from '@/shared/ui';
 import {
   type FieldRenderProps,
   useFieldProps,

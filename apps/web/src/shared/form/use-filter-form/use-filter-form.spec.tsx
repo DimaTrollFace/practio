@@ -89,7 +89,9 @@ describe('useFilterForm', () => {
     it('shows the new values right after the rerender', () => {
       const { result, rerender } = renderFilterForm();
 
-      rerender({ defaultValues: { search: 'zed', status: 'archived', page: 1 } });
+      rerender({
+        defaultValues: { search: 'zed', status: 'archived', page: 1 },
+      });
 
       expect(result.current.getValues()).toEqual({
         search: 'zed',

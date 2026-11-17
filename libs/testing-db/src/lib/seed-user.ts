@@ -10,6 +10,8 @@ export interface SeededUser {
   email: string;
   firstName: string;
   lastName: string;
+  // A Role value from @practio/permissions.
+  role: string;
   password: string;
 }
 
@@ -18,9 +20,15 @@ export interface SeededResetToken {
 }
 
 // There is no signup route, so a test inserts the account the API will look up.
+export interface SeedUserOptions {
+  password?: string;
+  // A Role value from @practio/permissions.
+  role?: string;
+}
+
 export async function seedUser(
   databaseName: string,
-  password = 'secret',
+  { password = 'secret', role = 'receptionist' }: SeedUserOptions = {},
 ): Promise<SeededUser> {
   const email = `auth-${randomUUID()}@example.com`;
   const firstName = 'Ada';
@@ -33,11 +41,12 @@ export async function seedUser(
       email: string;
       first_name: string;
       last_name: string;
+      role: string;
     }>(
-      `insert into users (email, password_hash, first_name, last_name)
-       values ($1, $2, $3, $4)
-       returning id, email, first_name, last_name`,
-      [email, passwordHash, firstName, lastName],
+      `insert into users (email, password_hash, first_name, last_name, role)
+       values ($1, $2, $3, $4, $5)
+       returning id, email, first_name, last_name, role`,
+      [email, passwordHash, firstName, lastName, role],
     );
     const row = inserted.rows[0];
     if (!row) throw new Error('Inserting a test user returned no row');
@@ -47,6 +56,7 @@ export async function seedUser(
       email: row.email,
       firstName: row.first_name,
       lastName: row.last_name,
+      role: row.role,
       password,
     };
   });

@@ -3,6 +3,7 @@ import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import { UsersModule } from '../users/users.module';
 import { AccessTokenGuard } from './adapters/in/http/access-token.guard';
+import { PermissionsGuard } from './adapters/in/http/permissions.guard';
 import { AuthController } from './adapters/in/http/auth.controller';
 import { PurgeExpiredRefreshSessionsScheduler } from './adapters/in/schedule/purge-expired-refresh-sessions.scheduler';
 import { EnvPasswordResetConfig } from './adapters/out/config/env-password-reset-config';
@@ -29,8 +30,14 @@ import {
   REFRESH_TOKEN_READER,
   RefreshTokenReader,
 } from './application/ports/out/refresh-token-reader';
-import { TOKEN_DIGEST, TokenDigest } from './application/ports/out/token-digest';
-import { TOKEN_ISSUER, TokenIssuer } from './application/ports/out/token-issuer';
+import {
+  TOKEN_DIGEST,
+  TokenDigest,
+} from './application/ports/out/token-digest';
+import {
+  TOKEN_ISSUER,
+  TokenIssuer,
+} from './application/ports/out/token-issuer';
 import { USER_LOOKUP, UserLookup } from './application/ports/out/user-lookup';
 import {
   USER_PROFILE_LOOKUP,
@@ -75,6 +82,7 @@ import { RotateRefreshTokenUseCase } from './application/use-cases/rotate-refres
     JwtTokenIssuer,
     Sha256TokenDigest,
     AccessTokenGuard,
+    PermissionsGuard,
     UsersModuleUserLookup,
     { provide: USER_LOOKUP, useExisting: UsersModuleUserLookup },
     { provide: USER_PROFILE_LOOKUP, useExisting: UsersModuleUserLookup },
@@ -214,12 +222,12 @@ import { RotateRefreshTokenUseCase } from './application/use-cases/rotate-refres
       ],
     },
   ],
-  // AppModule registers this guard globally.
-  exports: [AccessTokenGuard],
+  // AppModule registers these guards globally.
+  exports: [AccessTokenGuard, PermissionsGuard],
 })
 export class AuthModule {}
 
-export { AccessTokenGuard };
+export { AccessTokenGuard, PermissionsGuard };
 export { CurrentUser } from './adapters/in/http/current-user.decorator';
 export { Public } from './adapters/in/http/public.decorator';
 export type { AccessTokenClaims } from './application/ports/out/access-token-reader';

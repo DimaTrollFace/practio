@@ -39,10 +39,13 @@
   "include": ["src/**/*.js", "src/**/*.jsx", "src/**/*.ts", "src/**/*.tsx"],
   "references": [
     {
+      "path": "../../libs/utils/tsconfig.lib.json"
+    },
+    {
       "path": "../../libs/types/tsconfig.lib.json"
     },
     {
-      "path": "../../libs/utils/tsconfig.lib.json"
+      "path": "../../libs/permissions/tsconfig.lib.json"
     }
   ]
 }

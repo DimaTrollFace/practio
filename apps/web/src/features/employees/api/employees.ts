@@ -25,6 +25,7 @@ export function toEmployee(user: UserListItem): Employee {
     id: user.id,
     name: formatFullName(user),
     email: user.email,
+    role: user.role,
     createdAt: user.createdAt,
   };
 }

@@ -135,13 +135,15 @@ export class AuthController {
     // Not awaited. A known email writes a token and sends a notification, an
     // unknown one does neither, so waiting would let response time reveal
     // whether the account exists.
-    void this.requestPasswordResetUseCase.execute(body).catch((error: unknown) => {
-      // No email or token in the log line.
-      this.logger.error(
-        'Password reset request failed',
-        error instanceof Error ? error.stack : undefined,
-      );
-    });
+    void this.requestPasswordResetUseCase
+      .execute(body)
+      .catch((error: unknown) => {
+        // No email or token in the log line.
+        this.logger.error(
+          'Password reset request failed',
+          error instanceof Error ? error.stack : undefined,
+        );
+      });
 
     return { message: FORGOT_PASSWORD_RESPONSE_MESSAGE };
   }
@@ -203,7 +205,8 @@ export class AuthController {
   @Public()
   @HttpCode(HttpStatus.NO_CONTENT)
   @ApiNoContentResponse({
-    description: 'Refresh session revoked and the refresh token cookie cleared.',
+    description:
+      'Refresh session revoked and the refresh token cookie cleared.',
   })
   async logout(
     @Req() request: Request,
@@ -211,7 +214,9 @@ export class AuthController {
   ): Promise<void> {
     const refreshToken = request.cookies[REFRESH_TOKEN_COOKIE];
     await this.logoutUseCase.execute(
-      typeof refreshToken === 'string' && refreshToken ? refreshToken : undefined,
+      typeof refreshToken === 'string' && refreshToken
+        ? refreshToken
+        : undefined,
     );
     this.clearRefreshCookie(response);
   }

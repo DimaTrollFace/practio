@@ -3,6 +3,8 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { renderWithProviders } from '@/test/render';
+import { sessionApi, type CurrentUser } from '@/shared/session';
+import { store } from '@/shared/store';
 import { PrivateLayout } from './index';
 
 const links = [
@@ -13,6 +15,24 @@ const links = [
   ['nav-settings', '/settings'],
   ['nav-permissions', '/permissions'],
 ] as const;
+
+const { fetchMock } = vi.hoisted(() => {
+  const fetchMock = vi.fn<typeof fetch>();
+  vi.stubGlobal('fetch', fetchMock);
+  return { fetchMock };
+});
+
+async function signIn(role: CurrentUser['role']) {
+  await store.dispatch(
+    sessionApi.util.upsertQueryData('currentUser', undefined, {
+      id: 'user-1',
+      email: 'ada@example.com',
+      firstName: 'Ada',
+      lastName: 'Lovelace',
+      role,
+    }),
+  );
+}
 
 function installMatchMedia(mobile: boolean) {
   vi.stubGlobal('matchMedia', (query: string) => ({
@@ -46,8 +66,16 @@ function renderLayout(path = '/') {
 }
 
 describe('PrivateLayout navigation', () => {
+  beforeEach(async () => {
+    fetchMock.mockReset();
+    fetchMock.mockResolvedValue(new Response(null, { status: 401 }));
+    store.dispatch(sessionApi.util.resetApiState());
+    await signIn('admin');
+  });
+
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.stubGlobal('fetch', fetchMock);
   });
 
   describe('desktop rail', () => {
@@ -73,6 +101,24 @@ describe('PrivateLayout navigation', () => {
       expect(within(nav).getByText('nav-main')).toBeTruthy();
       expect(within(nav).getByText('nav-system')).toBeTruthy();
       expect(screen.queryByRole('button', { name: 'nav-open' })).toBeNull();
+    });
+
+    it('should hide items the role may not open', async () => {
+      await signIn('receptionist');
+      renderLayout();
+      const nav = screen.getByRole('navigation');
+
+      expect(
+        within(nav).getByRole('link', { name: 'nav-patients' }),
+      ).toBeTruthy();
+      expect(
+        within(nav).queryByRole('link', { name: 'nav-settings' }),
+      ).toBeNull();
+      expect(
+        within(nav).queryByRole('link', { name: 'nav-permissions' }),
+      ).toBeNull();
+      // Its only items are gone, so the System section is dropped too.
+      expect(within(nav).queryByText('nav-system')).toBeNull();
     });
 
     it('should hide labels when the rail collapses and show them again', async () => {

@@ -1,6 +1,7 @@
 import { useTranslate } from '@/shared/i18n';
+import { useHasPermission } from '@/shared/session';
 import { NavigationHeader } from './header';
-import { navSections } from './items';
+import { navSections, visibleNavSections } from './items';
 import { NavigationSection } from './section';
 import styles from './index.module.scss';
 
@@ -11,12 +12,14 @@ type NavigationProps = {
 
 export function Navigation({ collapsed, onNavigate }: NavigationProps) {
   const { t } = useTranslate();
+  const can = useHasPermission();
+  const sections = visibleNavSections(navSections, can);
 
   return (
     <nav aria-label={t('nav-label')} className={styles.nav}>
       <NavigationHeader collapsed={collapsed} />
       <div className={styles.sections}>
-        {navSections.map((section, index) => (
+        {sections.map((section, index) => (
           <NavigationSection
             key={section.labelKey}
             collapsed={collapsed}

@@ -9,5 +9,11 @@
     "emitDeclarationOnly": false,
     "noEmit": false
   },
-  "include": ["src/database/seed.ts"]
+  "include": ["src/database/seed.ts"],
+  "ts-node": {
+    "experimentalResolver": true,
+    "moduleTypes": {
+      "../../libs/*/src/**/*.ts": "cjs"
+    }
+  }
 }

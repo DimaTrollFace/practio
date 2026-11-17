@@ -19,6 +19,7 @@ const ada: CurrentUser = {
   email: 'ada@example.com',
   firstName: 'Ada',
   lastName: 'Lovelace',
+  role: 'admin',
 };
 
 function installMatchMedia(mobile: boolean) {

@@ -43,6 +43,7 @@ export class UsersService {
         'account.email',
         'account.firstName',
         'account.lastName',
+        'account.role',
         'account.createdAt',
       ]);
 
@@ -83,6 +84,7 @@ function toUserSummary(row: UserOrmEntity): UserSummary {
     email: row.email,
     firstName: row.firstName,
     lastName: row.lastName,
+    role: row.role,
     createdAt: row.createdAt,
   };
 }

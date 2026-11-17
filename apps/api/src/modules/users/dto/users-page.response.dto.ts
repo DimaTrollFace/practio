@@ -1,4 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
+import { Role } from '@practio/permissions';
 
 export class UserListItemResponseDto {
   @ApiProperty()
@@ -12,6 +13,9 @@ export class UserListItemResponseDto {
 
   @ApiProperty({ description: 'Empty when not set.' })
   lastName!: string;
+
+  @ApiProperty({ enum: Role, enumName: 'Role' })
+  role!: Role;
 
   @ApiProperty({ type: String, format: 'date-time' })
   createdAt!: Date;

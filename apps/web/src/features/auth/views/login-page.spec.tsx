@@ -2,20 +2,21 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import {
-  clearAccessToken,
-  readAccessToken,
-} from '@/shared/api';
+import { clearAccessToken, readAccessToken } from '@/shared/api';
 import { renderWithProviders } from '@/test/render';
 import { LoginPage } from './login-page';
 
-const { performLogin, performCurrentUser, useLoginMutation, useLazyCurrentUserQuery } =
-  vi.hoisted(() => ({
-    performLogin: vi.fn(),
-    performCurrentUser: vi.fn(),
-    useLoginMutation: vi.fn(),
-    useLazyCurrentUserQuery: vi.fn(),
-  }));
+const {
+  performLogin,
+  performCurrentUser,
+  useLoginMutation,
+  useLazyCurrentUserQuery,
+} = vi.hoisted(() => ({
+  performLogin: vi.fn(),
+  performCurrentUser: vi.fn(),
+  useLoginMutation: vi.fn(),
+  useLazyCurrentUserQuery: vi.fn(),
+}));
 
 vi.mock('../api/auth', () => ({
   useLoginMutation,
@@ -93,9 +94,7 @@ describe('LoginPage', () => {
     await fillCredentials(user);
     await user.click(screen.getByRole('button', { name: 'login-submit' }));
 
-    expect(
-      await screen.findByText('login-invalid-credentials'),
-    ).toBeTruthy();
+    expect(await screen.findByText('login-invalid-credentials')).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Home' })).toBeNull();
     expect(readAccessToken()).toBeUndefined();
   });
@@ -108,9 +107,7 @@ describe('LoginPage', () => {
     await fillCredentials(user);
     await user.click(screen.getByRole('button', { name: 'login-submit' }));
 
-    expect(
-      await screen.findByText('login-too-many-requests'),
-    ).toBeTruthy();
+    expect(await screen.findByText('login-too-many-requests')).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Home' })).toBeNull();
   });
 
@@ -167,8 +164,11 @@ describe('LoginPage', () => {
     await user.click(screen.getByRole('button', { name: 'login-submit' }));
 
     expect(
-      (screen.getByRole('button', { name: 'login-submit' }) as HTMLButtonElement)
-        .disabled,
+      (
+        screen.getByRole('button', {
+          name: 'login-submit',
+        }) as HTMLButtonElement
+      ).disabled,
     ).toBe(true);
   });
 
@@ -176,7 +176,9 @@ describe('LoginPage', () => {
     renderLogin();
 
     expect(
-      screen.getByRole('link', { name: 'login-forgot-password' }).getAttribute('href'),
+      screen
+        .getByRole('link', { name: 'login-forgot-password' })
+        .getAttribute('href'),
     ).toBe('/forgot-password');
   });
 });

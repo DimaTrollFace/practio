@@ -1,7 +1,9 @@
 import type { ApiError } from './rtk-api';
 import type { SerializedError } from '@reduxjs/toolkit';
 
-export const isRtkApiError = <E = ApiError | SerializedError>(result: unknown): result is { error: E } => {
+export const isRtkApiError = <E = ApiError | SerializedError>(
+  result: unknown,
+): result is { error: E } => {
   if (!result) return false;
 
   if (typeof result !== 'object') return false;
@@ -17,6 +19,8 @@ export const isRtkApiError = <E = ApiError | SerializedError>(result: unknown): 
   return true;
 };
 
-export const isRtkApiSuccess = <T = unknown>(result: unknown): result is { data: T } => {
+export const isRtkApiSuccess = <T = unknown>(
+  result: unknown,
+): result is { data: T } => {
   return !isRtkApiError(result);
 };

@@ -4,6 +4,7 @@ import {
   type AuthHttpResponse,
   currentUser,
   forgotPassword,
+  listUsers,
   login,
   logout,
   refresh,
@@ -22,7 +23,7 @@ const database = databaseNames.e2e;
 
 describe('auth session', () => {
   it('logs in, reads the current user, refreshes, and logs out', async () => {
-    const user = await seedUser(database);
+    const user = await seedUser(database, { role: 'nurse' });
 
     try {
       const loggedIn = await login({
@@ -43,6 +44,15 @@ describe('auth session', () => {
         email: user.email,
         firstName: user.firstName,
         lastName: user.lastName,
+        role: user.role,
+      });
+
+      // The nurse role grants employees:read, which GET /users requires.
+      const users = await listUsers({ accessToken, search: user.email });
+
+      expect(users.status).toBe(200);
+      expect(users.body).toMatchObject({
+        items: [expect.objectContaining({ id: user.id, role: 'nurse' })],
       });
 
       const rotated = await refresh(loggedIn.refreshToken);
@@ -65,6 +75,7 @@ describe('auth session', () => {
         email: user.email,
         firstName: user.firstName,
         lastName: user.lastName,
+        role: user.role,
       });
 
       const ended = await logout(rotated.refreshToken);
@@ -92,6 +103,7 @@ describe('auth session', () => {
         email: user.email,
         firstName: user.firstName,
         lastName: user.lastName,
+        role: user.role,
       });
     } finally {
       await deleteSeededUser(database, user.id);
@@ -160,6 +172,7 @@ describe('rejected auth requests', () => {
         email: user.email,
         firstName: user.firstName,
         lastName: user.lastName,
+        role: user.role,
       });
     } finally {
       await deleteSeededUser(database, user.id);
@@ -250,7 +263,9 @@ describe('forgot password', () => {
       await expect
         .poll(() => countPasswordResetTokens(database, user.id))
         .toBe(1);
-      expect(await countPasswordResetTokensForEmail(database, unknownEmail)).toBe(0);
+      expect(
+        await countPasswordResetTokensForEmail(database, unknownEmail),
+      ).toBe(0);
     } finally {
       await deleteSeededUser(database, user.id);
     }
@@ -289,7 +304,7 @@ describe('reset password', () => {
   });
 
   it('rejects the current password and the old password still logs in', async () => {
-    const user = await seedUser(database, 'long-secret');
+    const user = await seedUser(database, { password: 'long-secret' });
 
     try {
       const reset = await seedPasswordResetToken(database, user.id);

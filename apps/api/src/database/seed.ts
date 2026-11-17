@@ -1,15 +1,48 @@
 import 'reflect-metadata';
 import { hash } from 'bcrypt';
 import { existsSync } from 'node:fs';
+import { Role } from '@practio/permissions';
 import { DataSource } from 'typeorm';
 import { PasswordResetTokenOrmEntity } from '../modules/auth/adapters/out/persistence/password-reset-token.orm-entity';
 import { RefreshSessionOrmEntity } from '../modules/auth/adapters/out/persistence/refresh-session.orm-entity';
 import { UserOrmEntity } from '../modules/users/user.orm-entity';
 
-const DEMO_EMAIL = 'demo@practio.dev';
 const DEMO_PASSWORD = 'practio';
-const DEMO_FIRST_NAME = 'Demo';
-const DEMO_LAST_NAME = 'User';
+
+interface DemoUser {
+  email: string;
+  firstName: string;
+  lastName: string;
+  role: Role;
+}
+
+// One account per role, all sharing DEMO_PASSWORD.
+const DEMO_USERS: DemoUser[] = [
+  {
+    email: 'demo@practio.dev',
+    firstName: 'Demo',
+    lastName: 'Admin',
+    role: Role.Admin,
+  },
+  {
+    email: 'doctor@practio.dev',
+    firstName: 'Demo',
+    lastName: 'Doctor',
+    role: Role.Doctor,
+  },
+  {
+    email: 'nurse@practio.dev',
+    firstName: 'Demo',
+    lastName: 'Nurse',
+    role: Role.Nurse,
+  },
+  {
+    email: 'reception@practio.dev',
+    firstName: 'Demo',
+    lastName: 'Receptionist',
+    role: Role.Receptionist,
+  },
+];
 // Same cost as BcryptPasswordHasher.
 const BCRYPT_COST = 10;
 
@@ -42,25 +75,14 @@ async function seed(): Promise<void> {
   try {
     const users = dataSource.getRepository(UserOrmEntity);
     const passwordHash = await hash(DEMO_PASSWORD, BCRYPT_COST);
-    const existing = await users.findOneBy({ email: DEMO_EMAIL });
 
-    if (existing) {
-      existing.passwordHash = passwordHash;
-      existing.firstName = DEMO_FIRST_NAME;
-      existing.lastName = DEMO_LAST_NAME;
-      await users.save(existing);
-    } else {
+    for (const demo of DEMO_USERS) {
+      const existing = await users.findOneBy({ email: demo.email });
       await users.save(
-        users.create({
-          email: DEMO_EMAIL,
-          passwordHash,
-          firstName: DEMO_FIRST_NAME,
-          lastName: DEMO_LAST_NAME,
-        }),
+        users.merge(existing ?? users.create(), { ...demo, passwordHash }),
       );
+      console.log(`Demo ${demo.role} ready: ${demo.email} / ${DEMO_PASSWORD}`);
     }
-
-    console.log(`Demo user ready: ${DEMO_EMAIL} / ${DEMO_PASSWORD}`);
   } finally {
     await dataSource.destroy();
   }

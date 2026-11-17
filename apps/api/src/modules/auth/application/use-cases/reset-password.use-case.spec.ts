@@ -100,7 +100,6 @@ class FakePasswordResetTokenRepository implements PasswordResetTokenRepository {
 
     return { ...token };
   }
-
 }
 
 class FakePasswordResetCompletion implements PasswordResetCompletion {

@@ -1,15 +1,15 @@
 :global {
-    html {
-        font-size: 62.5%;
-        min-height: calc(var(--vh, 1vh) * 100 - 0.01px);
-        height: 100%;
-        overflow: visible;
-    }
+  html {
+    font-size: 62.5%;
+    min-height: calc(var(--vh, 1vh) * 100 - 0.01px);
+    height: 100%;
+    overflow: visible;
+  }
 
-    body,
-    #root {
-        height: 100%;
-        padding: 0;
-        margin: 0;
-    }
+  body,
+  #root {
+    height: 100%;
+    padding: 0;
+    margin: 0;
+  }
 }

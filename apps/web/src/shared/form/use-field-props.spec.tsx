@@ -10,9 +10,10 @@ function I18nWrapper({ children }: { children: ReactNode }) {
   return <I18nextProvider i18n={i18n}>{children}</I18nextProvider>;
 }
 
-function renderProps(
-  error?: { type: string; message: string },
-): FieldRenderProps {
+function renderProps(error?: {
+  type: string;
+  message: string;
+}): FieldRenderProps {
   return {
     field: {
       name: 'firstName' as FieldPath<FieldValues>,

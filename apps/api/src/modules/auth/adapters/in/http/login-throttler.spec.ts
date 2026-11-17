@@ -29,7 +29,9 @@ describe('loginTracker', () => {
   });
 
   it('falls back to the IP when the email is blank', () => {
-    expect(loginTracker({ body: { email: '   ' }, ip: clientIp })).toBe(clientIp);
+    expect(loginTracker({ body: { email: '   ' }, ip: clientIp })).toBe(
+      clientIp,
+    );
   });
 
   it('uses an empty key when neither an email nor an IP is present', () => {

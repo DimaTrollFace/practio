@@ -37,6 +37,12 @@ export function useEmployeesColumns() {
           header: t('employees-column-email'),
           cell: (info) => renderSecondary(info.getValue()),
         }),
+        // Not in EMPLOYEE_SORT_FIELDS: the API does not sort by role.
+        helper.accessor('role', {
+          header: t('employees-column-role'),
+          enableSorting: false,
+          cell: (info) => renderSecondary(t(`role-${info.getValue()}`)),
+        }),
         helper.accessor('createdAt', {
           header: t('employees-column-joined'),
           cell: (info) =>

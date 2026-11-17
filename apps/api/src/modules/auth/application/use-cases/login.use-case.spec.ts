@@ -188,9 +188,9 @@ describe('LoginUseCase', () => {
       forcePasswordMatch: true,
     });
 
-    await expect(
-      useCase.execute({ email, password }),
-    ).rejects.toBeInstanceOf(InvalidCredentialsError);
+    await expect(useCase.execute({ email, password })).rejects.toBeInstanceOf(
+      InvalidCredentialsError,
+    );
 
     expect(users.emailsLookedUp).toEqual([email]);
     expect(passwords.comparisons).toEqual([{ password, hash: '' }]);
@@ -249,9 +249,9 @@ describe('LoginUseCase', () => {
       users: [],
     });
 
-    await expect(
-      useCase.execute({ email, password }),
-    ).rejects.toBeInstanceOf(InvalidCredentialsError);
+    await expect(useCase.execute({ email, password })).rejects.toBeInstanceOf(
+      InvalidCredentialsError,
+    );
 
     expect(users.emailsLookedUp).toEqual([email]);
     expect(passwords.comparisons).toEqual([{ password, hash: '' }]);

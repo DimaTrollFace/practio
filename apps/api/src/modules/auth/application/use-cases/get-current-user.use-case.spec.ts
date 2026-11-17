@@ -1,3 +1,4 @@
+import { Role } from '@practio/permissions';
 import { describe, expect, it } from 'vitest';
 import { UserProfile } from '../../domain/entities/user-profile';
 import { UserNotFoundError } from '../../domain/errors/user-not-found.error';
@@ -7,6 +8,7 @@ import { GetCurrentUserUseCase } from './get-current-user.use-case';
 const ada: UserProfile = {
   id: 'user-1',
   email: 'ada@example.com',
+  role: Role.Doctor,
   firstName: 'Ada',
   lastName: 'Lovelace',
 };

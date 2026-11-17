@@ -40,12 +40,8 @@ async function bootstrap() {
   const port = process.env.PORT || 3000;
   await app.listen(port);
   await signalNxReady(app.getHttpServer());
-  Logger.log(
-    `🚀 Application: http://localhost:${port}/${globalPrefix}`,
-  );
-  Logger.log(
-    `Swagger: http://localhost:${port}/${globalPrefix}/docs`,
-  );
+  Logger.log(`🚀 Application: http://localhost:${port}/${globalPrefix}`);
+  Logger.log(`Swagger: http://localhost:${port}/${globalPrefix}/docs`);
 }
 
 // Set when Nx waits for this server to be ready.

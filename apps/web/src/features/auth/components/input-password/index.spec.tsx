@@ -22,14 +22,18 @@ describe('InputPassword', () => {
 
     expect(passwordInput().type).toBe('password');
 
-    await user.click(screen.getByRole('button', { name: 'login-show-password' }));
+    await user.click(
+      screen.getByRole('button', { name: 'login-show-password' }),
+    );
 
     expect(passwordInput().type).toBe('text');
     expect(
       screen.getByRole('button', { name: 'login-hide-password' }),
     ).toBeTruthy();
 
-    await user.click(screen.getByRole('button', { name: 'login-hide-password' }));
+    await user.click(
+      screen.getByRole('button', { name: 'login-hide-password' }),
+    );
 
     expect(passwordInput().type).toBe('password');
     expect(

@@ -1,3 +1,4 @@
+import { Permission } from '@practio/permissions';
 import type { RouteObject } from 'react-router';
 import {
   loadForgotPasswordPage,
@@ -5,6 +6,7 @@ import {
   loadResetPasswordPage,
 } from '@/features/auth';
 import { loadEmployeesPage } from '@/features/employees';
+import { loadPermissionsPage } from '@/features/permissions';
 import { App } from '@/app/app';
 import {
   loadLoginLayout,
@@ -15,6 +17,7 @@ import { RootLayout } from '@/app/layouts/root';
 import { routes } from '@/shared/router';
 import { authMiddleware } from './auth-middleware';
 import { guestMiddleware } from './guest-middleware';
+import { permissionMiddleware } from './permission-middleware';
 
 // Kept apart from router.tsx, so tests can mount the tree in a memory router
 // without also starting the browser router. A function, because React Router
@@ -73,25 +76,34 @@ export function createRouteConfig(): RouteObject[] {
                 },
                 {
                   path: routes.patients.$path(),
+                  middleware: [permissionMiddleware(Permission.PatientsRead)],
                   element: null,
                 },
                 {
                   path: routes.calendar.$path(),
+                  middleware: [permissionMiddleware(Permission.CalendarRead)],
                   element: null,
                 },
                 {
                   path: routes.employees.$path(),
+                  middleware: [permissionMiddleware(Permission.EmployeesRead)],
                   lazy: {
                     Component: loadEmployeesPage,
                   },
                 },
                 {
                   path: routes.settings.$path(),
+                  middleware: [permissionMiddleware(Permission.SettingsManage)],
                   element: null,
                 },
                 {
                   path: routes.permissions.$path(),
-                  element: null,
+                  middleware: [
+                    permissionMiddleware(Permission.PermissionsRead),
+                  ],
+                  lazy: {
+                    Component: loadPermissionsPage,
+                  },
                 },
                 {
                   path: routes.profile.$path(),

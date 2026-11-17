@@ -159,7 +159,10 @@ function createUseCase(options: CreateOptions = {}) {
     'claims' in options
       ? (options.claims ?? null)
       : { userId: USER_ID, expiresAt: new Date(EXPIRES_AT) };
-  const stored = options.stored ?? [row({ session: buildSession() }), bystanderRow()];
+  const stored = options.stored ?? [
+    row({ session: buildSession() }),
+    bystanderRow(),
+  ];
   const sessions = new FakeRefreshSessionRepository(stored);
 
   return {
@@ -250,7 +253,11 @@ describe('LogoutUseCase', () => {
     const current = buildSession({ id: 'session-current' });
     const otherLogin = otherLoginRow();
     const { useCase, sessions } = createUseCase({
-      stored: [row({ session: presented }), row({ session: current, token: 'current-token' }), otherLogin],
+      stored: [
+        row({ session: presented }),
+        row({ session: current, token: 'current-token' }),
+        otherLogin,
+      ],
     });
 
     await useCase.execute(PRESENTED_TOKEN);

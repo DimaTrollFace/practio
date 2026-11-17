@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
+import { isRole, type Role } from '@practio/permissions';
 import {
   AccessTokenClaims,
   AccessTokenReader,
@@ -22,6 +23,7 @@ export const REFRESH_TOKEN_TTL_SECONDS = 7 * 24 * 60 * 60;
 interface AccessTokenPayload {
   sub: string;
   email: string;
+  role: Role;
   type: 'access';
 }
 
@@ -31,7 +33,9 @@ interface RefreshTokenPayload {
 }
 
 @Injectable()
-export class JwtTokenIssuer implements TokenIssuer, RefreshTokenReader, AccessTokenReader {
+export class JwtTokenIssuer
+  implements TokenIssuer, RefreshTokenReader, AccessTokenReader
+{
   private readonly accessSecret: string;
   private readonly refreshSecret: string;
 
@@ -48,6 +52,7 @@ export class JwtTokenIssuer implements TokenIssuer, RefreshTokenReader, AccessTo
     const accessPayload: AccessTokenPayload = {
       sub: user.id,
       email: user.email,
+      role: user.role,
       type: 'access',
     };
 
@@ -73,7 +78,11 @@ export class JwtTokenIssuer implements TokenIssuer, RefreshTokenReader, AccessTo
     ]);
 
     const decoded = this.jwt.decode(refreshToken);
-    if (!decoded || typeof decoded === 'string' || typeof decoded.exp !== 'number') {
+    if (
+      !decoded ||
+      typeof decoded === 'string' ||
+      typeof decoded.exp !== 'number'
+    ) {
       throw new Error('Refresh token is missing an expiry');
     }
 
@@ -89,7 +98,9 @@ export class JwtTokenIssuer implements TokenIssuer, RefreshTokenReader, AccessTo
   private refreshExpiresIn(refreshTokenExpiresAt?: Date): number {
     if (!refreshTokenExpiresAt) return REFRESH_TOKEN_TTL_SECONDS;
 
-    const expiresIn = Math.floor((refreshTokenExpiresAt.getTime() - Date.now()) / 1000);
+    const expiresIn = Math.floor(
+      (refreshTokenExpiresAt.getTime() - Date.now()) / 1000,
+    );
     if (expiresIn < 1) {
       throw new Error('Refresh token expiry is not in the future');
     }
@@ -99,11 +110,14 @@ export class JwtTokenIssuer implements TokenIssuer, RefreshTokenReader, AccessTo
 
   async read(token: string): Promise<RefreshTokenClaims | null> {
     try {
-      const payload = await this.jwt.verifyAsync<RefreshTokenPayload & { exp?: number }>(
-        token,
-        { secret: this.refreshSecret },
-      );
-      if (payload.type !== 'refresh' || !payload.sub || typeof payload.exp !== 'number') {
+      const payload = await this.jwt.verifyAsync<
+        RefreshTokenPayload & { exp?: number }
+      >(token, { secret: this.refreshSecret });
+      if (
+        payload.type !== 'refresh' ||
+        !payload.sub ||
+        typeof payload.exp !== 'number'
+      ) {
         return null;
       }
 
@@ -119,11 +133,16 @@ export class JwtTokenIssuer implements TokenIssuer, RefreshTokenReader, AccessTo
       const payload = await this.jwt.verifyAsync<AccessTokenPayload>(token, {
         secret: this.accessSecret,
       });
-      if (payload.type !== 'access' || !payload.sub || !payload.email) {
+      if (
+        payload.type !== 'access' ||
+        !payload.sub ||
+        !payload.email ||
+        !isRole(payload.role)
+      ) {
         return null;
       }
 
-      return { userId: payload.sub, email: payload.email };
+      return { userId: payload.sub, email: payload.email, role: payload.role };
     } catch {
       // Expired or malformed tokens are indistinguishable from a missing one.
       return null;

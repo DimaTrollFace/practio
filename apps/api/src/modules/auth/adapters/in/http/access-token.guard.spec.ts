@@ -1,3 +1,4 @@
+import { Role } from '@practio/permissions';
 import { ExecutionContext, UnauthorizedException } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 import { describe, expect, it, vi } from 'vitest';
@@ -10,6 +11,7 @@ import { AccessTokenGuard } from './access-token.guard';
 const claims: AccessTokenClaims = {
   userId: 'user-1',
   email: 'ada@example.com',
+  role: Role.Doctor,
 };
 
 type GuardRequest = {
@@ -37,7 +39,10 @@ function createGuard(
 describe('AccessTokenGuard', () => {
   it.each([
     ['the header is missing', {}],
-    ['the header is not a string', { authorization: ['Bearer', 'access-token'] }],
+    [
+      'the header is not a string',
+      { authorization: ['Bearer', 'access-token'] },
+    ],
     ['the scheme is not Bearer', { authorization: 'Basic access-token' }],
     ['the token is empty', { authorization: 'Bearer ' }],
     ['the header has no token', { authorization: 'Bearer' }],
@@ -49,9 +54,9 @@ describe('AccessTokenGuard', () => {
     const request: GuardRequest = { headers };
     const { guard, readAccess } = createGuard();
 
-    await expect(guard.canActivate(httpContext(request))).rejects.toBeInstanceOf(
-      UnauthorizedException,
-    );
+    await expect(
+      guard.canActivate(httpContext(request)),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
     expect(request).not.toHaveProperty('user');
     expect(readAccess).not.toHaveBeenCalled();
   });
@@ -62,9 +67,9 @@ describe('AccessTokenGuard', () => {
     };
     const { guard, readAccess } = createGuard(vi.fn().mockResolvedValue(null));
 
-    await expect(guard.canActivate(httpContext(request))).rejects.toBeInstanceOf(
-      UnauthorizedException,
-    );
+    await expect(
+      guard.canActivate(httpContext(request)),
+    ).rejects.toBeInstanceOf(UnauthorizedException);
     expect(request).not.toHaveProperty('user');
     expect(readAccess).toHaveBeenCalledWith('access-token');
   });
@@ -73,7 +78,9 @@ describe('AccessTokenGuard', () => {
     const request: GuardRequest = {
       headers: { authorization: 'Bearer access-token' },
     };
-    const { guard, readAccess } = createGuard(vi.fn().mockResolvedValue(claims));
+    const { guard, readAccess } = createGuard(
+      vi.fn().mockResolvedValue(claims),
+    );
 
     await expect(guard.canActivate(httpContext(request))).resolves.toBe(true);
     expect(request.user).toEqual(claims);

@@ -12,7 +12,9 @@ import { RefreshSession } from '../../../domain/entities/refresh-session';
 import { RefreshSessionOrmEntity } from './refresh-session.orm-entity';
 
 @Injectable()
-export class TypeOrmRefreshSessionRepository implements RefreshSessionRepository {
+export class TypeOrmRefreshSessionRepository
+  implements RefreshSessionRepository
+{
   constructor(
     @InjectRepository(RefreshSessionOrmEntity)
     private readonly sessions: Repository<RefreshSessionOrmEntity>,

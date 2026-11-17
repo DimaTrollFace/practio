@@ -5,9 +5,9 @@ const email = 'ada@example.com';
 
 describe('formatFullName', () => {
   it('joins first and last name', () => {
-    expect(formatFullName({ email, firstName: 'Ada', lastName: 'Lovelace' })).toBe(
-      'Ada Lovelace',
-    );
+    expect(
+      formatFullName({ email, firstName: 'Ada', lastName: 'Lovelace' }),
+    ).toBe('Ada Lovelace');
   });
 
   it('uses whichever part is set', () => {
@@ -26,9 +26,9 @@ describe('formatFullName', () => {
 
 describe('formatInitials', () => {
   it('takes the first letter of each name part', () => {
-    expect(formatInitials({ email, firstName: 'ada', lastName: 'lovelace' })).toBe(
-      'AL',
-    );
+    expect(
+      formatInitials({ email, firstName: 'ada', lastName: 'lovelace' }),
+    ).toBe('AL');
   });
 
   it('falls back to the first letter of the email', () => {

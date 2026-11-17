@@ -10,8 +10,7 @@ const USER_ID = '11111111-1111-4111-8111-111111111111';
 const OTHER_USER_ID = '22222222-2222-4222-8222-222222222222';
 const EXPIRES_AT = new Date('2026-11-09T12:00:00.000Z');
 const LATER_EXPIRES_AT = new Date('2026-11-09T12:30:00.000Z');
-const UUID =
-  /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 const connection = {
   host: process.env.DB_HOST ?? 'localhost',
@@ -99,5 +98,4 @@ describe('TypeOrmPasswordResetTokenRepository', () => {
       });
     });
   });
-
 });

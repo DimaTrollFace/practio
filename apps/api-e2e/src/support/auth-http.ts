@@ -53,6 +53,19 @@ export async function currentUser(
   return toResponse(response);
 }
 
+// GET /api/users is the first route behind @RequirePermissions.
+export async function listUsers(input: {
+  accessToken: string;
+  search?: string;
+}): Promise<AuthHttpResponse> {
+  const { accessToken, search } = input;
+  const query = search ? `?search=${encodeURIComponent(search)}` : '';
+  const response = await fetch(apiUrl(`/api/users${query}`), {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  return toResponse(response);
+}
+
 export async function refresh(
   refreshToken?: string,
 ): Promise<AuthHttpResponse> {

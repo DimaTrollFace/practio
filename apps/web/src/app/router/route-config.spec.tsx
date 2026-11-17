@@ -35,6 +35,7 @@ const ada: CurrentUser = {
   email: 'ada@example.com',
   firstName: 'Ada',
   lastName: 'Lovelace',
+  role: 'admin',
 };
 
 function pathOf(input: Parameters<typeof fetch>[0]): string {
@@ -144,6 +145,15 @@ describe('router guards', () => {
       expect(router.state.location.pathname).toBe('/patients');
       const link = await screen.findByTestId('nav-patients');
       expect(link.getAttribute('aria-current')).toBe('page');
+    });
+
+    it('sends a role without the permission to the dashboard', async () => {
+      answerAsSignedIn({ ...ada, role: 'receptionist' });
+
+      const router = await open('/settings');
+
+      expect(router.state.location.pathname).toBe('/');
+      expect(await screen.findByTestId('nav-dashboard')).toBeTruthy();
     });
 
     // A reset link opened while signed in also goes home: the guest

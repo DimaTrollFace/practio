@@ -1,3 +1,4 @@
+import { Role } from '@practio/permissions';
 import 'reflect-metadata';
 import { HttpStatus, Logger } from '@nestjs/common';
 import { HTTP_CODE_METADATA } from '@nestjs/common/constants';
@@ -109,7 +110,8 @@ async function createController(nodeEnv: string) {
   const login = vi.fn<(command: LoginCommand) => Promise<AuthTokens>>();
   const requestPasswordReset =
     vi.fn<(command: RequestPasswordResetCommand) => Promise<void>>();
-  const resetPassword = vi.fn<(command: ResetPasswordCommand) => Promise<void>>();
+  const resetPassword =
+    vi.fn<(command: ResetPasswordCommand) => Promise<void>>();
   const rotate = vi.fn<(refreshToken: string) => Promise<AuthTokens>>();
   const logout = vi.fn<(refreshToken: string | undefined) => Promise<void>>();
   const getCurrentUser = vi.fn<(userId: string) => Promise<CurrentUser>>();
@@ -123,6 +125,7 @@ async function createController(nodeEnv: string) {
     email: 'ada@example.com',
     firstName: 'Ada',
     lastName: 'Lovelace',
+    role: Role.Doctor,
   });
 
   testingModule = await Test.createTestingModule({
@@ -170,6 +173,7 @@ function accessTokenClaims(
   return {
     userId: 'user-1',
     email: 'stale@example.com',
+    role: Role.Doctor,
     ...overrides,
   };
 }
@@ -194,6 +198,7 @@ describe('AuthController', () => {
       email: 'ada@example.com',
       firstName: 'Ada',
       lastName: 'Lovelace',
+      role: Role.Doctor,
     };
     getCurrentUser.mockResolvedValue(currentUser);
 

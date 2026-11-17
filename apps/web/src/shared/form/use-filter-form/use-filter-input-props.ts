@@ -36,7 +36,10 @@ export type FilterInputPropsMapper<T extends FilterInputShared> = <
 >(
   renderProps: FieldRenderProps<TFieldValues, TName>,
   options?: UseFieldPropsOptions,
-) => Omit<T, 'applyFilters' | keyof FilterInputFieldProps<TFieldValues, TName>> &
+) => Omit<
+  T,
+  'applyFilters' | keyof FilterInputFieldProps<TFieldValues, TName>
+> &
   FilterInputFieldProps<TFieldValues, TName>;
 
 /**

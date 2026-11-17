@@ -64,15 +64,17 @@ describe('Select', () => {
     const list = await openList(user);
 
     expect(
-      list.getByRole('option', { name: 'Radiology' }).getAttribute(
-        'aria-disabled',
-      ),
+      list
+        .getByRole('option', { name: 'Radiology' })
+        .getAttribute('aria-disabled'),
     ).toBe('true');
   });
 
   it('shows the translated empty state', async () => {
     const user = userEvent.setup();
-    renderWithProviders(<Select options={[]} value={null} onChange={vi.fn()} />);
+    renderWithProviders(
+      <Select options={[]} value={null} onChange={vi.fn()} />,
+    );
 
     await user.click(screen.getByRole('combobox'));
 

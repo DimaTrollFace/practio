@@ -1,20 +1,20 @@
 .bar {
-    display: flex;
-    position: sticky;
-    top: 0;
-    z-index: 10;
-    align-items: center;
-    justify-content: space-between;
-    height: 6.4rem;
-    padding: 0 0.8rem;
-    background: var(--mui-palette-background-paper);
-    border-bottom: 1px solid var(--mui-palette-divider);
+  display: flex;
+  position: sticky;
+  top: 0;
+  z-index: 10;
+  align-items: center;
+  justify-content: space-between;
+  height: 6.4rem;
+  padding: 0 0.8rem;
+  background: var(--mui-palette-background-paper);
+  border-bottom: 1px solid var(--mui-palette-divider);
 }
 
 .slot {
-    display: flex;
-    flex: 1;
-    gap: 0.8rem;
-    align-items: center;
-    min-width: 0;
+  display: flex;
+  flex: 1;
+  gap: 0.8rem;
+  align-items: center;
+  min-width: 0;
 }

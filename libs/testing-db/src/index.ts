@@ -6,4 +6,8 @@ export {
   seedPasswordResetToken,
   seedUser,
 } from './lib/seed-user.js';
-export type { SeededResetToken, SeededUser } from './lib/seed-user.js';
+export type {
+  SeededResetToken,
+  SeededUser,
+  SeedUserOptions,
+} from './lib/seed-user.js';

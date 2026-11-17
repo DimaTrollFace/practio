@@ -51,7 +51,9 @@ export class RotateRefreshTokenUseCase {
     return this.reuseRevokedSession(current);
   }
 
-  private async reuseRevokedSession(session: RefreshSession): Promise<AuthTokens> {
+  private async reuseRevokedSession(
+    session: RefreshSession,
+  ): Promise<AuthTokens> {
     const revokedAt = session.revokedAt?.getTime() ?? 0;
     const withinGrace = Date.now() - revokedAt <= REUSE_GRACE_MS;
     const head = await this.sessions.findFamilyHead(session.familyId);
@@ -69,7 +71,9 @@ export class RotateRefreshTokenUseCase {
 
   // Returns null when another request rotated this row first. The caller decides
   // whether that race is a grace reuse. A missing account still revokes the family.
-  private async rotateSession(current: RefreshSession): Promise<AuthTokens | null> {
+  private async rotateSession(
+    current: RefreshSession,
+  ): Promise<AuthTokens | null> {
     // JWT exp is whole seconds, so the last partial second cannot be signed
     // inside the family deadline.
     if (current.expiresAt.getTime() - Date.now() < 1000) {

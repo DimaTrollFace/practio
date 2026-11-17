@@ -33,6 +33,7 @@ export class UsersModuleUserLookup implements UserLookup, UserProfileLookup {
       email: user.email,
       firstName: user.firstName,
       lastName: user.lastName,
+      role: user.role,
     };
   }
 }
@@ -41,6 +42,7 @@ function toAuthUser(user: User): AuthUser {
   return {
     id: user.id,
     email: user.email,
+    role: user.role,
     passwordHash: user.passwordHash,
   };
 }

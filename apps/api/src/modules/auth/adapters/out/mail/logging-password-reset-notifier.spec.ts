@@ -12,7 +12,9 @@ describe('LoggingPasswordResetNotifier', () => {
   });
 
   it('logs the reset url for the configured origin', async () => {
-    const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+    const log = vi
+      .spyOn(Logger.prototype, 'log')
+      .mockImplementation(() => undefined);
     const notifier = new LoggingPasswordResetNotifier(
       new ConfigService({ WEB_ORIGIN: 'https://practio.test' }),
     );
@@ -25,7 +27,9 @@ describe('LoggingPasswordResetNotifier', () => {
   });
 
   it('logs localhost when WEB_ORIGIN is missing', async () => {
-    const log = vi.spyOn(Logger.prototype, 'log').mockImplementation(() => undefined);
+    const log = vi
+      .spyOn(Logger.prototype, 'log')
+      .mockImplementation(() => undefined);
     const notifier = new LoggingPasswordResetNotifier(new ConfigService());
 
     await notifier.notify({ email: EMAIL, rawToken: RAW_TOKEN });

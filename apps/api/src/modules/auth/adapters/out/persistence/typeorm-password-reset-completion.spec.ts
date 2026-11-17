@@ -82,9 +82,7 @@ describe('TypeOrmPasswordResetCompletion', () => {
   async function stateOf(userId: string) {
     const [user, tokens, sessions] = await Promise.all([
       dataSource.getRepository(UserOrmEntity).findOneBy({ id: userId }),
-      dataSource
-        .getRepository(PasswordResetTokenOrmEntity)
-        .countBy({ userId }),
+      dataSource.getRepository(PasswordResetTokenOrmEntity).countBy({ userId }),
       dataSource.getRepository(RefreshSessionOrmEntity).countBy({ userId }),
     ]);
 

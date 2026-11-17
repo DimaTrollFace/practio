@@ -5,6 +5,7 @@ import {
   PrimaryGeneratedColumn,
   UpdateDateColumn,
 } from 'typeorm';
+import { Role } from '@practio/permissions';
 
 @Entity({ name: 'users' })
 export class UserOrmEntity {
@@ -22,6 +23,9 @@ export class UserOrmEntity {
 
   @Column({ name: 'last_name', type: 'varchar', length: 100, default: '' })
   lastName!: string;
+
+  @Column({ type: 'enum', enum: Role, default: Role.Receptionist })
+  role!: Role;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
