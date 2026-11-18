@@ -9,3 +9,10 @@
   flex-direction: column;
   gap: 0.4rem;
 }
+
+// Pushes the form's own buttons to the end of the footer.
+.startActions {
+  display: flex;
+  gap: 0.8rem;
+  margin-inline-end: auto;
+}

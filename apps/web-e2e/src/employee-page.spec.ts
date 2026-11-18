@@ -1,14 +1,15 @@
 import { randomBytes } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
-import { deleteSeededUser } from '@practio/testing-db';
+import { deleteSeededUser, seedUser } from '@practio/testing-db';
 import { database, signedInTest as test } from './fixtures';
 
-// Only an admin may create and edit employees.
+// Only an admin may create, edit and delete employees.
 test.use({ sessionRole: 'admin' });
 // One worker in order, so the file costs one login (see session.spec.ts).
 test.describe.configure({ mode: 'default' });
 
-// Users the app created; removed after each test.
+// Users the app or a test created; removed after each test. Deleting one
+// the app already deleted is a no-op.
 const createdIds: string[] = [];
 
 test.afterEach(async () => {
@@ -66,4 +67,32 @@ test('creates an employee, edits it and finds the change in the list', async ({
   const rows = page.getByTestId('employees-table').locator('tbody tr');
   await expect(rows).toHaveCount(1);
   await expect(rows.first()).toContainText(`King${tag}`);
+});
+
+test('deletes an employee from the list after confirming', async ({ page }) => {
+  const tag = `p${randomBytes(4).toString('hex')}`;
+  const user = await seedUser(database, {
+    email: `delete.${tag}@example.com`,
+    lastName: `Lovelace${tag}`,
+  });
+  createdIds.push(user.id);
+
+  await page.getByTestId('nav-employees').click();
+  const search = page.getByTestId('employees-search').locator('input');
+  await search.fill(tag);
+  await search.press('Enter');
+  const rows = page.getByTestId('employees-table').locator('tbody tr');
+  await expect(rows).toHaveCount(1);
+
+  // Declining keeps the employee.
+  await rows.first().getByTestId('employee-delete').click();
+  await page.getByTestId('confirm-dialog-decline').click();
+  await expect(page.getByTestId('confirm-dialog')).toHaveCount(0);
+  await expect(rows).toHaveCount(1);
+
+  await rows.first().getByTestId('employee-delete').click();
+  await page.getByTestId('confirm-dialog-agree').click();
+
+  await expect(page.getByTestId('confirm-dialog')).toHaveCount(0);
+  await expect(page.getByTestId('list-result-empty')).toBeVisible();
 });

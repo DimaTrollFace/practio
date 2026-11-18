@@ -1,10 +1,14 @@
+import { DeleteOutlined } from '@mui/icons-material';
+import { Button } from '@mui/material';
 import { Permission } from '@practio/permissions';
 import { useCallback } from 'react';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { FormProvider, useForm } from 'react-hook-form';
 import { toast } from 'react-toastify';
+import { useNavigate } from 'react-router';
 import { useTypedParams } from 'react-router-typesafe-routes';
 import { isRtkApiError } from '@/shared/api';
+import { LEAVE_WITHOUT_ASKING } from '@/shared/form';
 import { useTranslate } from '@/shared/i18n';
 import { routes } from '@/shared/router';
 import { useHasPermission } from '@/shared/session';
@@ -15,6 +19,7 @@ import {
   EmployeeGeneralForm,
   type EmployeeFormResult,
 } from '../components/employee-general-form';
+import { useEmployeeDelete } from '../hooks/use-employee-delete';
 import {
   type EmployeeInput,
   employeeInputSchema,
@@ -49,7 +54,17 @@ export function EmployeeGeneralTab() {
 function EmployeeGeneralTabForm({ employee }: { employee: EmployeeDetails }) {
   const { t } = useTranslate();
   const hasPermission = useHasPermission();
+  const navigate = useNavigate();
   const [updateEmployee] = useUpdateEmployeeMutation();
+  const { canDelete, onDelete, dialog } = useEmployeeDelete({
+    employee,
+    // The employee is gone: back to the list, past any unsaved edits.
+    onDeleted: () =>
+      navigate(routes.employees.$buildPath({}), {
+        replace: true,
+        state: LEAVE_WITHOUT_ASKING,
+      }),
+  });
 
   // Read once on mount; later refetches don't reset what the user is editing.
   const form = useForm({
@@ -83,7 +98,20 @@ function EmployeeGeneralTabForm({ employee }: { employee: EmployeeDetails }) {
         onSubmit={onSubmit}
         submitLabel={t('employee-save-submit')}
         readOnly={!hasPermission(Permission.EmployeesWrite)}
+        startActions={
+          <Button
+            variant="outlined"
+            color="error"
+            startIcon={<DeleteOutlined />}
+            disabled={!canDelete}
+            onClick={onDelete}
+            data-testid="employee-delete"
+          >
+            {t('action-delete')}
+          </Button>
+        }
       />
+      {dialog}
     </FormProvider>
   );
 }

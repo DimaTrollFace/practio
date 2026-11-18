@@ -306,4 +306,60 @@ describe('employeesApi', () => {
       list.unsubscribe();
     });
   });
+
+  describe('deleteEmployee', () => {
+    async function deleteEmployee(id: string) {
+      const request = store.dispatch(
+        employeesApi.endpoints.deleteEmployee.initiate(id),
+      );
+      const result = await request;
+      request.reset();
+      return result;
+    }
+
+    it('deletes the user by id and succeeds on an empty 204', async () => {
+      fetchMock.mockResolvedValue(new Response(null, { status: 204 }));
+
+      const result = await deleteEmployee('u1');
+
+      const [input] = fetchMock.mock.calls[0];
+      expect(input instanceof Request && input.method).toBe('DELETE');
+      expect(requestedUrl().pathname).toBe('/api/users/u1');
+      expect(result.error).toBeUndefined();
+    });
+
+    it.each([404, 409])(
+      'returns the response status %i when the delete is refused',
+      async (status) => {
+        fetchMock.mockResolvedValue(
+          jsonResponse({ statusCode: status }, status),
+        );
+
+        const result = await deleteEmployee('u1');
+
+        expect(result.error).toMatchObject({ code: status });
+      },
+    );
+
+    it('refetches a loaded list after a delete', async () => {
+      fetchMock.mockImplementation(async (input) =>
+        (input as Request).method === 'DELETE'
+          ? new Response(null, { status: 204 })
+          : jsonResponse({ items: [], total: 0, limit: 10, offset: 0 }),
+      );
+      const listRequests = () =>
+        fetchMock.mock.calls.filter(
+          ([input]) => (input as Request).method === 'GET',
+        );
+      const list = store.dispatch(
+        employeesApi.endpoints.employees.initiate(baseQuery),
+      );
+      await list;
+
+      await deleteEmployee('u1');
+
+      await waitFor(() => expect(listRequests()).toHaveLength(2));
+      list.unsubscribe();
+    });
+  });
 });

@@ -1,5 +1,5 @@
 import { Button, Grid, Typography } from '@mui/material';
-import { useId } from 'react';
+import { type ReactNode, useId } from 'react';
 import { Controller, useFormContext } from 'react-hook-form';
 import { UnsavedChangesGuard, useFieldProps } from '@/shared/form';
 import { useTranslate } from '@/shared/i18n';
@@ -24,6 +24,8 @@ export interface EmployeeGeneralFormProps {
   onSubmit: (values: EmployeeInput) => Promise<EmployeeFormResult>;
   submitLabel: string;
   readOnly?: boolean;
+  /** Extra actions at the start of the footer, e.g. Delete. Shown even when read-only. */
+  startActions?: ReactNode;
 }
 
 // The General tab's fields, shared by create and edit.
@@ -32,6 +34,7 @@ export function EmployeeGeneralForm({
   onSubmit,
   submitLabel,
   readOnly = false,
+  startActions,
 }: EmployeeGeneralFormProps) {
   const { t } = useTranslate();
   const getFieldProps = useFieldProps();
@@ -40,8 +43,11 @@ export function EmployeeGeneralForm({
   // The buttons render in the page footer, outside the <form>; `form` links them.
   const formId = useId();
 
-  const { control, handleSubmit, formState, reset, setError } =
-    useFormContext<EmployeeFormValues, unknown, EmployeeInput>();
+  const { control, handleSubmit, formState, reset, setError } = useFormContext<
+    EmployeeFormValues,
+    unknown,
+    EmployeeInput
+  >();
   const isLocked = readOnly || formState.isSubmitting;
 
   const submit = handleSubmit(async (values) => {
@@ -147,24 +153,31 @@ export function EmployeeGeneralForm({
           />
         </Grid>
       </Grid>
-      {readOnly ? null : (
+      {readOnly && !startActions ? null : (
         <InnerPageFooter>
-          <Button
-            onClick={goBack}
-            variant="outlined"
-            data-testid="employee-cancel"
-          >
-            {t('employee-cancel')}
-          </Button>
-          <Button
-            type="submit"
-            form={formId}
-            variant="contained"
-            loading={formState.isSubmitting}
-            data-testid="employee-submit"
-          >
-            {submitLabel}
-          </Button>
+          {startActions ? (
+            <div className={styles.startActions}>{startActions}</div>
+          ) : null}
+          {readOnly ? null : (
+            <>
+              <Button
+                onClick={goBack}
+                variant="outlined"
+                data-testid="employee-cancel"
+              >
+                {t('employee-cancel')}
+              </Button>
+              <Button
+                type="submit"
+                form={formId}
+                variant="contained"
+                loading={formState.isSubmitting}
+                data-testid="employee-submit"
+              >
+                {submitLabel}
+              </Button>
+            </>
+          )}
         </InnerPageFooter>
       )}
     </form>

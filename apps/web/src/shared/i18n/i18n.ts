@@ -121,6 +121,12 @@ void i18n.use(initReactI18next).init({
         'employee-save-submit': 'Save changes',
         'employee-saved': 'Changes saved.',
         'employee-save-failed': 'Could not save the changes. Try again.',
+        'employee-delete-title': 'Delete employee?',
+        'employee-delete-message':
+          '{{name}} will be removed permanently. This cannot be undone.',
+        'employee-deleted': '{{name}} was deleted.',
+        'employee-delete-failed': 'Could not delete the employee. Try again.',
+        'employee-delete-self': 'You cannot delete your own account.',
         'employee-not-found-title': 'Employee not found',
         'employee-not-found': 'This employee does not exist or was removed.',
         'employee-load-failed-title': "Couldn't load the employee",
@@ -129,6 +135,7 @@ void i18n.use(initReactI18next).init({
         retry: 'Retry',
         'action-cancel': 'Cancel',
         'action-confirm': 'Confirm',
+        'action-delete': 'Delete',
         'unsaved-changes-title': 'Discard changes?',
         'unsaved-changes-text':
           'You have unsaved changes. If you leave this page, they will be lost.',

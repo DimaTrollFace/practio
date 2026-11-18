@@ -1,0 +1,75 @@
+import { Permission } from '@practio/permissions';
+import type { ReactNode } from 'react';
+import { toast } from 'react-toastify';
+import { isRtkApiError } from '@/shared/api';
+import { useTranslate } from '@/shared/i18n';
+import { useCurrentUserQuery, useHasPermission } from '@/shared/session';
+import { DialogConfirm, useOpen } from '@/shared/ui';
+import { useDeleteEmployeeMutation } from '../api/employees';
+import type { Employee } from '../types/employee';
+
+const CONFLICT = 409;
+
+export interface UseEmployeeDeleteOptions {
+  employee: Pick<Employee, 'id' | 'name'>;
+  /** Runs after a successful delete, e.g. to leave the employee's page. */
+  onDeleted?: () => void;
+}
+
+export interface UseEmployeeDeleteResult {
+  /** False without the permission, and on the signed-in user's own account. */
+  canDelete: boolean;
+  /** Asks for confirmation; the delete runs on agree. */
+  onDelete: () => void;
+  /** The confirmation dialog; render it next to the button. */
+  dialog: ReactNode;
+}
+
+// The delete flow without the button, so each place picks its own button.
+// The dialog stays open with a progress bar until the request settles.
+export function useEmployeeDelete({
+  employee,
+  onDeleted,
+}: UseEmployeeDeleteOptions): UseEmployeeDeleteResult {
+  const { t } = useTranslate();
+  const hasPermission = useHasPermission();
+  const { data: currentUser } = useCurrentUserQuery();
+  const { isOpen, onOpen, onClose } = useOpen();
+  const [deleteEmployee, { isLoading }] = useDeleteEmployeeMutation();
+
+  // The API refuses to delete your own account.
+  const canDelete =
+    hasPermission(Permission.EmployeesWrite) &&
+    currentUser !== undefined &&
+    currentUser.id !== employee.id;
+
+  const handleAgree = async () => {
+    const result = await deleteEmployee(employee.id);
+    onClose();
+
+    if (isRtkApiError(result)) {
+      const isSelf = 'code' in result.error && result.error.code === CONFLICT;
+      toast.error(
+        t(isSelf ? 'employee-delete-self' : 'employee-delete-failed'),
+      );
+      return;
+    }
+
+    toast.success(t('employee-deleted', { name: employee.name }));
+    onDeleted?.();
+  };
+
+  const dialog = isOpen ? (
+    <DialogConfirm
+      title={t('employee-delete-title')}
+      isLoading={isLoading}
+      onAgree={handleAgree}
+      onDecline={onClose}
+      ButtonAgreeProps={{ color: 'error', children: t('action-delete') }}
+    >
+      {t('employee-delete-message', { name: employee.name })}
+    </DialogConfirm>
+  ) : null;
+
+  return { canDelete, onDelete: onOpen, dialog };
+}

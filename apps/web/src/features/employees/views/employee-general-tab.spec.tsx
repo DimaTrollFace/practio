@@ -48,21 +48,31 @@ interface Answers {
   loadStatus?: number;
   /** Status of PATCH /api/users/u1. */
   saveStatus?: number;
+  /** Status of DELETE /api/users/u1; once it succeeds, loads answer 404. */
+  deleteStatus?: number;
 }
 
 function respond({
   currentUser = admin,
   loadStatus = 200,
   saveStatus = 200,
+  deleteStatus = 204,
 }: Answers = {}) {
   // The stored employee, so a refetch after a save returns the saved values.
   let stored = ada;
+  let deleted = false;
 
   fetchMock.mockImplementation(async (input) => {
     const request = input as Request;
     const { pathname } = new URL(request.url);
 
     if (pathname === '/api/auth/me') return jsonResponse(currentUser);
+    if (request.method === 'DELETE') {
+      if (deleteStatus !== 204) return jsonResponse(null, deleteStatus);
+      deleted = true;
+      return new Response(null, { status: 204 });
+    }
+    if (deleted) return jsonResponse(null, 404);
     if (request.method === 'PATCH') {
       if (saveStatus !== 200) return jsonResponse(null, saveStatus);
       stored = { ...stored, ...(await request.clone().json()) };
@@ -78,6 +88,11 @@ const patchRequests = () =>
   fetchMock.mock.calls
     .map(([input]) => input as Request)
     .filter((request) => request.method === 'PATCH');
+
+const deleteRequests = () =>
+  fetchMock.mock.calls
+    .map(([input]) => input as Request)
+    .filter((request) => request.method === 'DELETE');
 
 const openRouters: ReturnType<typeof createMemoryRouter>[] = [];
 
@@ -285,5 +300,66 @@ describe('EmployeeGeneralTab', () => {
 
     expect(await form()).toBeTruthy();
     expect(screen.queryByTestId('employee-load-failed')).toBeNull();
+  });
+
+  describe('delete', () => {
+    const deleteButton = () =>
+      screen.getByTestId<HTMLButtonElement>('employee-delete');
+
+    async function confirmDelete(user: ReturnType<typeof setupUser>) {
+      await waitFor(() => expect(deleteButton().disabled).toBe(false));
+      await user.click(deleteButton());
+      await user.click(await screen.findByTestId('confirm-dialog-agree'));
+    }
+
+    it('deletes after confirming and leaves for the list without asking', async () => {
+      const user = setupUser();
+      respond();
+      const router = renderPage();
+      await editableForm();
+      // Unsaved edits don't matter once the employee is gone.
+      await user.type(textbox('employee-first-name'), 'x');
+
+      await confirmDelete(user);
+
+      await waitFor(() =>
+        expect(router.state.location.pathname).toBe('/employees'),
+      );
+      expect(new URL(deleteRequests()[0].url).pathname).toBe('/api/users/u1');
+      expect(screen.queryByTestId('unsaved-changes-dialog')).toBeNull();
+      expect(await screen.findByText('employee-deleted')).toBeTruthy();
+    });
+
+    it('stays on the employee when the delete fails', async () => {
+      const user = setupUser();
+      respond({ deleteStatus: 500 });
+      const router = renderPage();
+      await editableForm();
+
+      await confirmDelete(user);
+
+      expect(await screen.findByText('employee-delete-failed')).toBeTruthy();
+      expect(router.state.location.pathname).toBe('/employees/u1/general');
+      expect(screen.getByTestId('employee-general-form')).toBeTruthy();
+    });
+
+    it('is disabled for a role that may not edit', async () => {
+      respond({ currentUser: { ...admin, role: 'doctor' } });
+      renderPage();
+      await form();
+
+      await waitFor(() =>
+        expect(screen.queryByTestId('employee-submit')).toBeNull(),
+      );
+      expect(deleteButton().disabled).toBe(true);
+    });
+
+    it("is disabled on the signed-in user's own account", async () => {
+      respond({ currentUser: { ...admin, id: ada.id } });
+      renderPage();
+      await editableForm();
+
+      expect(deleteButton().disabled).toBe(true);
+    });
   });
 });

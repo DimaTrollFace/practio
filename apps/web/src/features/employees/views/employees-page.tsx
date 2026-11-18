@@ -1,6 +1,7 @@
 import { AddOutlined } from '@mui/icons-material';
 import { Button, Typography } from '@mui/material';
 import { Permission } from '@practio/permissions';
+import { useEffect } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { useTranslate } from '@/shared/i18n';
 import { useListStateContext } from '@/shared/list-state';
@@ -40,6 +41,15 @@ function EmployeesView() {
   const employees = data?.items ?? [];
   const total = data?.total ?? 0;
   const isEmpty = !isFetching && total === 0;
+  const lastPage = Math.max(1, Math.ceil(total / take));
+
+  // Deleting the only row on the last page leaves the page past the end:
+  // move to the new last page instead of showing an empty table.
+  useEffect(() => {
+    if (!isFetching && data && page > lastPage) {
+      setPagination({ page: lastPage });
+    }
+  }, [isFetching, data, page, lastPage, setPagination]);
 
   const View = EmployeesDesktopView;
 

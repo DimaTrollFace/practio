@@ -7,6 +7,7 @@ import { sessionApi, type CurrentUser } from '@/shared/session';
 import { store } from '@/shared/store';
 import { HeaderSlotOutlet } from '@/shared/ui';
 import { renderWithProviders } from '@/test/render';
+import { setupUser } from '@/test/user';
 import { employeesApi } from '../api/employees';
 import { EmployeesPage } from './employees-page';
 
@@ -16,9 +17,9 @@ const { fetchMock } = vi.hoisted(() => {
   return { fetchMock };
 });
 
-function jsonResponse(body: unknown): Response {
+function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
-    status: 200,
+    status,
     headers: { 'content-type': 'application/json' },
   });
 }
@@ -47,18 +48,38 @@ function urlOf(input: Parameters<typeof fetch>[0]): URL {
   return new URL(input instanceof Request ? input.url : String(input));
 }
 
-// Answers the current user, and every users request with one row and the given total.
-function respondWith(total: number) {
-  fetchMock.mockImplementation(async (input) =>
-    urlOf(input).pathname === '/api/auth/me'
-      ? jsonResponse(currentUser)
-      : jsonResponse({
-          items: total ? [ada] : [],
-          total,
-          limit: 10,
-          offset: 0,
-        }),
-  );
+function methodOf(input: Parameters<typeof fetch>[0]): string {
+  return input instanceof Request ? input.method : 'GET';
+}
+
+// Answers the current user, and every users request with one row and the
+// given total. A delete answers `deleteStatus`; once one succeeds, the list
+// comes back empty.
+function respondWith(total: number, deleteStatus = 204) {
+  let deleted = false;
+  fetchMock.mockImplementation(async (input) => {
+    if (urlOf(input).pathname === '/api/auth/me') {
+      return jsonResponse(currentUser);
+    }
+    if (methodOf(input) === 'DELETE') {
+      if (deleteStatus !== 204) {
+        return jsonResponse({ statusCode: deleteStatus }, deleteStatus);
+      }
+      deleted = true;
+      return new Response(null, { status: 204 });
+    }
+    const left = deleted ? 0 : total;
+    return jsonResponse({
+      items: left ? [ada] : [],
+      total: left,
+      limit: 10,
+      offset: 0,
+    });
+  });
+}
+
+function deleteRequests() {
+  return fetchMock.mock.calls.filter(([input]) => methodOf(input) === 'DELETE');
 }
 
 // The query of each users request, in order.
@@ -183,5 +204,112 @@ describe('EmployeesPage', () => {
     await waitFor(() =>
       expect(lastQuery()).toMatchObject({ search: 'ada', offset: '0' }),
     );
+  });
+
+  describe('delete', () => {
+    const isDeleteDisabled = () =>
+      within(bodyRows()[0])
+        .getByTestId<HTMLButtonElement>('employee-delete')
+        .hasAttribute('disabled');
+
+    async function openDeleteDialog(user: ReturnType<typeof setupUser>) {
+      // Enabled once the current user has loaded.
+      await waitFor(() => expect(isDeleteDisabled()).toBe(false));
+      await user.click(within(bodyRows()[0]).getByTestId('employee-delete'));
+      return screen.findByTestId('confirm-dialog');
+    }
+
+    it('disables delete for a role that may only read employees', async () => {
+      currentUser = { ...admin, role: 'doctor' };
+      respondWith(1);
+      renderPage();
+
+      await waitFor(() => expect(bodyRows()).toHaveLength(1));
+      await waitFor(() =>
+        expect(
+          fetchMock.mock.calls.some(
+            ([input]) => urlOf(input).pathname === '/api/auth/me',
+          ),
+        ).toBe(true),
+      );
+      expect(isDeleteDisabled()).toBe(true);
+    });
+
+    it("disables delete on the signed-in user's own row", async () => {
+      currentUser = { ...admin, id: ada.id };
+      respondWith(1);
+      renderPage();
+
+      await waitFor(() => expect(bodyRows()).toHaveLength(1));
+      await waitFor(() =>
+        expect(
+          fetchMock.mock.calls.some(
+            ([input]) => urlOf(input).pathname === '/api/auth/me',
+          ),
+        ).toBe(true),
+      );
+      expect(isDeleteDisabled()).toBe(true);
+    });
+
+    it('asks first and sends nothing when declined', async () => {
+      const user = setupUser();
+      respondWith(1);
+      renderPage();
+
+      await openDeleteDialog(user);
+      await user.click(screen.getByTestId('confirm-dialog-decline'));
+
+      await waitFor(() =>
+        expect(screen.queryByTestId('confirm-dialog')).toBeNull(),
+      );
+      expect(deleteRequests()).toHaveLength(0);
+    });
+
+    it('deletes on agree, refreshes the list and confirms', async () => {
+      const user = setupUser();
+      respondWith(1);
+      renderPage();
+
+      await openDeleteDialog(user);
+      await user.click(screen.getByTestId('confirm-dialog-agree'));
+
+      expect(await screen.findByText('employee-deleted')).toBeTruthy();
+      const [[input]] = deleteRequests();
+      expect(urlOf(input).pathname).toBe('/api/users/u1');
+      expect(await screen.findByTestId('list-result-empty')).toBeTruthy();
+      await waitFor(() =>
+        expect(screen.queryByTestId('confirm-dialog')).toBeNull(),
+      );
+    });
+
+    it('explains a refused self-delete', async () => {
+      const user = setupUser();
+      respondWith(1, 409);
+      renderPage();
+
+      await openDeleteDialog(user);
+      await user.click(screen.getByTestId('confirm-dialog-agree'));
+
+      expect(await screen.findByText('employee-delete-self')).toBeTruthy();
+      expect(bodyRows()).toHaveLength(1);
+    });
+
+    it('reports any other failure', async () => {
+      const user = setupUser();
+      respondWith(1, 500);
+      renderPage();
+
+      await openDeleteDialog(user);
+      await user.click(screen.getByTestId('confirm-dialog-agree'));
+
+      expect(await screen.findByText('employee-delete-failed')).toBeTruthy();
+    });
+  });
+
+  it('moves to the last page when the current one is past the end', async () => {
+    respondWith(10);
+    renderPage('/employees?p=3');
+
+    await waitFor(() => expect(lastQuery()).toMatchObject({ offset: '0' }));
   });
 });

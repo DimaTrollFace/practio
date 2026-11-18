@@ -10,7 +10,7 @@ type UserListItem = components['schemas']['UserListItemResponseDto'];
 export type CreateEmployeeInput = components['schemas']['CreateUserRequestDto'];
 export type UpdateEmployeeInput = components['schemas']['UpdateUserRequestDto'];
 
-// Creating or changing an employee refreshes every cached page of the list.
+// Creating, changing or deleting an employee refreshes every cached page of the list.
 const EMPLOYEE_LIST_TAG = 'EmployeeList';
 // One employee, by id: saving it refreshes the employee page.
 const EMPLOYEE_TAG = 'Employee';
@@ -145,6 +145,29 @@ export const employeesApi = rtkApi
           EMPLOYEE_LIST_TAG,
         ],
       }),
+      deleteEmployee: build.mutation<void, string>({
+        async queryFn(id) {
+          try {
+            // 204: success carries no body, so only the status matters.
+            const { error, response } = await fetchApi.DELETE(
+              '/api/users/{id}',
+              { params: { path: { id } } },
+            );
+
+            if (!response.ok) {
+              return { error: { code: response.status, data: error } };
+            }
+
+            return { data: undefined };
+          } catch (cause) {
+            return { error: { code: 0, data: cause } };
+          }
+        },
+        invalidatesTags: (_result, _error, id) => [
+          { type: EMPLOYEE_TAG, id },
+          EMPLOYEE_LIST_TAG,
+        ],
+      }),
     }),
   });
 
@@ -153,4 +176,5 @@ export const {
   useCreateEmployeeMutation,
   useEmployeeQuery,
   useUpdateEmployeeMutation,
+  useDeleteEmployeeMutation,
 } = employeesApi;
