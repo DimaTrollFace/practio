@@ -1,6 +1,5 @@
 import { Role } from '@practio/permissions';
 import { screen, waitFor, within } from '@testing-library/react';
-import userEvent from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearAccessToken } from '@/shared/api';
@@ -8,6 +7,7 @@ import { sessionApi, type CurrentUser } from '@/shared/session';
 import { store } from '@/shared/store';
 import { HeaderSlotOutlet } from '@/shared/ui';
 import { renderWithProviders } from '@/test/render';
+import { setupUser } from '@/test/user';
 import { employeesApi } from '../api/employees';
 import { EmployeeGeneralTab } from './employee-general-tab';
 import { EmployeeLayout } from './employee-layout';
@@ -116,8 +116,7 @@ const form = () => screen.findByTestId('employee-general-form');
 // loaded before any private page renders.
 const editableForm = () => screen.findByTestId('employee-submit');
 
-// Typing into several fields is slow when the whole suite runs in parallel.
-describe('EmployeeGeneralTab', { timeout: 15_000 }, () => {
+describe('EmployeeGeneralTab', () => {
   beforeEach(() => {
     fetchMock.mockReset();
     clearAccessToken();
@@ -156,7 +155,7 @@ describe('EmployeeGeneralTab', { timeout: 15_000 }, () => {
   });
 
   it('saves the changes and leaves without asking afterwards', async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     respond();
     const router = renderPage();
     await editableForm();
@@ -188,7 +187,7 @@ describe('EmployeeGeneralTab', { timeout: 15_000 }, () => {
   // The defaults are built from the response; they must match what the form
   // holds, or the guard would ask about changes nobody made.
   it('leaves an untouched form without asking', async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     respond();
     const router = renderPage();
     await editableForm();
@@ -202,7 +201,7 @@ describe('EmployeeGeneralTab', { timeout: 15_000 }, () => {
   });
 
   it('marks the email when another employee already has it', async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     respond({ saveStatus: 409 });
     renderPage();
     await editableForm();
@@ -219,7 +218,7 @@ describe('EmployeeGeneralTab', { timeout: 15_000 }, () => {
   });
 
   it('keeps the changes when saving fails', async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     respond({ saveStatus: 500 });
     renderPage();
     await editableForm();
@@ -254,7 +253,7 @@ describe('EmployeeGeneralTab', { timeout: 15_000 }, () => {
   });
 
   it('leads back to the list from a missing employee', async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     respond({ loadStatus: 404 });
     const router = renderPage();
 
@@ -275,7 +274,7 @@ describe('EmployeeGeneralTab', { timeout: 15_000 }, () => {
   });
 
   it('loads the employee again on retry', async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     respond({ loadStatus: 500 });
     renderPage();
     await screen.findByTestId('employee-load-failed');

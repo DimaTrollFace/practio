@@ -1,12 +1,13 @@
 import { ROLES } from '@practio/permissions';
 import { screen, waitFor, within } from '@testing-library/react';
-import userEvent, { type UserEvent } from '@testing-library/user-event';
+import type { UserEvent } from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearAccessToken } from '@/shared/api';
 import { store } from '@/shared/store';
 import { HeaderSlotOutlet } from '@/shared/ui';
 import { renderWithProviders } from '@/test/render';
+import { setupUser } from '@/test/user';
 import { employeesApi } from '../api/employees';
 import { EmployeeCreatePage } from './employee-create-page';
 
@@ -92,8 +93,7 @@ async function fillForm(user: UserEvent) {
   await user.keyboard('{ArrowDown}{Enter}');
 }
 
-// Typing into several fields is slow when the whole suite runs in parallel.
-describe('EmployeeCreatePage', { timeout: 15_000 }, () => {
+describe('EmployeeCreatePage', () => {
   beforeEach(() => {
     fetchMock.mockReset();
     clearAccessToken();
@@ -105,7 +105,7 @@ describe('EmployeeCreatePage', { timeout: 15_000 }, () => {
   });
 
   it('creates the employee and replaces the new page with its General tab', async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     respondToCreate(201);
     const router = renderPage();
 
@@ -128,7 +128,7 @@ describe('EmployeeCreatePage', { timeout: 15_000 }, () => {
   });
 
   it('sends nothing while a required field is empty', async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     respondToCreate(201);
     const router = renderPage();
 
@@ -144,7 +144,7 @@ describe('EmployeeCreatePage', { timeout: 15_000 }, () => {
   });
 
   it('marks the email when another employee already has it', async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     respondToCreate(409);
     const router = renderPage();
 
@@ -160,7 +160,7 @@ describe('EmployeeCreatePage', { timeout: 15_000 }, () => {
   });
 
   it('stays on the form when the server fails', async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     respondToCreate(500);
     const router = renderPage();
 
@@ -180,7 +180,7 @@ describe('EmployeeCreatePage', { timeout: 15_000 }, () => {
   });
 
   it('asks before leaving with unsaved changes', async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     const router = renderPage();
 
     await user.type(textbox('employee-first-name'), 'Ada');
@@ -202,7 +202,7 @@ describe('EmployeeCreatePage', { timeout: 15_000 }, () => {
   });
 
   it('cancels back to the list with the filters it had', async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     const router = renderPage('/employees?search=ada&r=doctor&p=2');
 
     await user.click(screen.getByTestId('employee-cancel'));
@@ -214,7 +214,7 @@ describe('EmployeeCreatePage', { timeout: 15_000 }, () => {
   });
 
   it('leaves an untouched form without asking', async () => {
-    const user = userEvent.setup();
+    const user = setupUser();
     const router = renderPage();
 
     await user.click(screen.getByTestId('employee-cancel'));
