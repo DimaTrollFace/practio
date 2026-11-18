@@ -1,5 +1,5 @@
 import { Module } from '@nestjs/common';
-import { ConfigModule } from '@nestjs/config';
+import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerModule } from '@nestjs/throttler';
@@ -18,30 +18,21 @@ import { DatabaseModule } from '../shared/database/database.module';
       envFilePath: ['apps/api/.env', '.env'],
     }),
     ScheduleModule.forRoot(),
-    ThrottlerModule.forRoot({
-      errorMessage: 'Too Many Requests',
-      throttlers: [
-        {
-          name: 'login-ip',
-          ttl: 900_000,
-          limit: 20,
-        },
-        {
-          name: 'login-email',
-          ttl: 900_000,
-          limit: 5,
-        },
-        {
-          name: 'reset-ip',
-          ttl: 900_000,
-          limit: 20,
-        },
-        {
-          name: 'reset-email',
-          ttl: 900_000,
-          limit: 5,
-        },
-      ],
+    ThrottlerModule.forRootAsync({
+      inject: [ConfigService],
+      useFactory: (config: ConfigService) => {
+        const ipLimit = readIpLimit(config);
+
+        return {
+          errorMessage: 'Too Many Requests',
+          throttlers: [
+            { name: 'login-ip', ttl: 900_000, limit: ipLimit },
+            { name: 'login-email', ttl: 900_000, limit: 5 },
+            { name: 'reset-ip', ttl: 900_000, limit: ipLimit },
+            { name: 'reset-email', ttl: 900_000, limit: 5 },
+          ],
+        };
+      },
     }),
     DatabaseModule,
     AuthModule,
@@ -56,3 +47,16 @@ import { DatabaseModule } from '../shared/database/database.module';
   ],
 })
 export class AppModule {}
+
+const DEFAULT_IP_LIMIT = 20;
+
+// Requests per IP per 15 minutes, for login and for reset. The e2e server
+// raises it: every test comes from one IP. Per-email limits stay fixed.
+function readIpLimit(config: ConfigService): number {
+  const limit = Number(config.get('THROTTLE_IP_LIMIT', DEFAULT_IP_LIMIT));
+  if (!Number.isSafeInteger(limit) || limit <= 0) {
+    throw new Error('THROTTLE_IP_LIMIT must be a positive integer');
+  }
+
+  return limit;
+}

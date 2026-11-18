@@ -73,6 +73,28 @@ export async function listUsers(
   return toResponse(response);
 }
 
+// POST /api/users, GET and PATCH /api/users/:id. Without an access token the
+// request goes out unauthenticated.
+export async function usersRequest(input: {
+  method: 'GET' | 'POST' | 'PATCH';
+  /** After /api/users, e.g. `/${id}`; empty for the collection. */
+  path?: string;
+  accessToken?: string;
+  body?: unknown;
+}): Promise<AuthHttpResponse> {
+  const { method, path = '', accessToken, body } = input;
+  const headers: Record<string, string> = {};
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+
+  const response = await fetch(apiUrl(`/api/users${path}`), {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  return toResponse(response);
+}
+
 export async function refresh(
   refreshToken?: string,
 ): Promise<AuthHttpResponse> {

@@ -70,7 +70,7 @@ export const test = base.extend<{ seededUser: SeededUser }>({
 /**
  * Starts each test signed in, on `/`.
  *
- * One login per worker: the API throttles logins (20 per IP per 15 min).
+ * One login per worker: the API throttles logins (5 per email per 15 min).
  * The API rotates the refresh cookie on every refresh and revokes the session
  * when an old one comes back, so each test saves the cookie it ended with for
  * the next one. If the session is gone anyway (an earlier test broke it), the
@@ -81,11 +81,17 @@ export const test = base.extend<{ seededUser: SeededUser }>({
  */
 export const signedInTest = test.extend<
   { signedInUser: SeededUser },
-  { workerSession: WorkerSession }
+  {
+    /** The signed-in user's role. A file sets it with `test.use({ sessionRole })`. */
+    sessionRole: string;
+    workerSession: WorkerSession;
+  }
 >({
+  sessionRole: ['receptionist', { scope: 'worker', option: true }],
+
   workerSession: [
-    async ({ playwright }, use, workerInfo) => {
-      const user = await seedUser(database);
+    async ({ playwright, sessionRole }, use, workerInfo) => {
+      const user = await seedUser(database, { role: sessionRole });
       const state = await logIn(
         playwright,
         workerInfo.project.use.baseURL,

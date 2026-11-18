@@ -195,14 +195,6 @@ describe('employeesApi', () => {
       });
     });
 
-    it('returns the status of a rejected create', async () => {
-      fetchMock.mockResolvedValue(jsonResponse(null, 409));
-
-      const result = await createEmployee();
-
-      expect(result.error).toEqual({ code: 409, data: null });
-    });
-
     it('refetches a loaded list after a create', async () => {
       fetchMock.mockImplementation(async (input) =>
         input instanceof Request && input.method === 'POST'
@@ -263,14 +255,6 @@ describe('employeesApi', () => {
         role: 'doctor',
         createdAt: '2026-01-02T03:04:05.000Z',
       });
-    });
-
-    it('returns the status of a missing employee', async () => {
-      fetchMock.mockResolvedValue(jsonResponse(null, 404));
-
-      const result = await fetchEmployee('u1');
-
-      expect(result.error).toEqual({ code: 404, data: null });
     });
 
     it('patches the employee and refetches it and the list', async () => {

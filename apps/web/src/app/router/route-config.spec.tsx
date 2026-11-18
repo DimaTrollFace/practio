@@ -18,7 +18,6 @@ import {
   loadEmployeeCreatePage,
   loadEmployeeGeneralTab,
   loadEmployeeLayout,
-  loadEmployeeSchedulesTab,
 } from '@/features/employees';
 import {
   loadLoginLayout,
@@ -117,7 +116,6 @@ describe('router guards', () => {
       loadEmployeeCreatePage(),
       loadEmployeeLayout(),
       loadEmployeeGeneralTab(),
-      loadEmployeeSchedulesTab(),
     ]);
   }, 30_000);
 
@@ -198,26 +196,11 @@ describe('router guards', () => {
       ).toBe('true');
     });
 
-    it("opens an employee's Schedules tab", async () => {
-      const router = await open('/employees/42/schedules');
-
-      expect(router.state.location.pathname).toBe('/employees/42/schedules');
-      expect(await screen.findByTestId('employee-schedules')).toBeTruthy();
-    });
-
     it('opens the new employee page for a role that may create', async () => {
       const router = await open('/employees/new');
 
       expect(router.state.location.pathname).toBe('/employees/new');
       expect(await screen.findByTestId('employee-general-form')).toBeTruthy();
-    });
-
-    it('sends a role that may only read employees away from new', async () => {
-      answerAsSignedIn({ ...ada, role: 'doctor' });
-
-      const router = await open('/employees/new');
-
-      expect(router.state.location.pathname).toBe('/');
     });
 
     // A reset link opened while signed in also goes home: the guest

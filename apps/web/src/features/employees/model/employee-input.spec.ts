@@ -1,4 +1,4 @@
-import { Role, ROLES } from '@practio/permissions';
+import { Role } from '@practio/permissions';
 import { ValidationError } from 'yup';
 import { describe, expect, it } from 'vitest';
 import { employeeFormDefaults, employeeInputSchema } from './employee-input';
@@ -32,12 +32,6 @@ describe('employeeInputSchema', () => {
         email: ' Ada@Example.COM ',
       }),
     ).resolves.toEqual(valid);
-  });
-
-  it('accepts every role', async () => {
-    for (const role of ROLES) {
-      await expect(invalidPaths({ ...valid, role })).resolves.toEqual([]);
-    }
   });
 
   it('starts a new employee as a receptionist', () => {

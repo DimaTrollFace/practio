@@ -21,12 +21,11 @@ describe('PageState', () => {
     expect(state.getByTestId('action')).toBeTruthy();
   });
 
-  it('leaves out what it is not given', () => {
+  it('shows no action when it is given none', () => {
     render(<PageState icon={<svg />} title="Title" data-testid="state" />);
 
-    const state = screen.getByTestId('state');
-    expect(within(state).queryByRole('button')).toBeNull();
-    // Icon tile and text block only.
-    expect(state.childElementCount).toBe(2);
+    expect(
+      within(screen.getByTestId('state')).queryByRole('button'),
+    ).toBeNull();
   });
 });

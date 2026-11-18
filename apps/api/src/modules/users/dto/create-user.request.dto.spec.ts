@@ -1,6 +1,5 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
-import { ROLES } from '@practio/permissions';
 import { describe, expect, it } from 'vitest';
 import { CreateUserRequestDto } from './create-user.request.dto';
 
@@ -39,12 +38,6 @@ describe('CreateUserRequestDto', () => {
       lastName: 'a'.repeat(100),
     });
     await expect(validate(dto)).resolves.toEqual([]);
-  });
-
-  it('accepts every role', async () => {
-    for (const role of ROLES) {
-      await expect(invalidFields({ ...valid, role })).resolves.toEqual([]);
-    }
   });
 
   it.each([

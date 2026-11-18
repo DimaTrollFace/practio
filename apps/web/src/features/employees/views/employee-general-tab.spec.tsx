@@ -185,6 +185,22 @@ describe('EmployeeGeneralTab', { timeout: 15_000 }, () => {
     expect(screen.queryByTestId('unsaved-changes-dialog')).toBeNull();
   });
 
+  // The defaults are built from the response; they must match what the form
+  // holds, or the guard would ask about changes nobody made.
+  it('leaves an untouched form without asking', async () => {
+    const user = userEvent.setup();
+    respond();
+    const router = renderPage();
+    await editableForm();
+
+    await user.click(screen.getByTestId('employee-back'));
+
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe('/employees'),
+    );
+    expect(screen.queryByTestId('unsaved-changes-dialog')).toBeNull();
+  });
+
   it('marks the email when another employee already has it', async () => {
     const user = userEvent.setup();
     respond({ saveStatus: 409 });
