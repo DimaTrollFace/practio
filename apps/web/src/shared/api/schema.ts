@@ -126,7 +126,7 @@ export interface paths {
     get: operations['UsersController_get'];
     put?: never;
     post?: never;
-    delete?: never;
+    delete: operations['UsersController_remove'];
     options?: never;
     head?: never;
     patch: operations['UsersController_update'];
@@ -182,6 +182,10 @@ export interface components {
       /** @example new-password */
       password: string;
     };
+    /** @enum {string} */
+    UserSortField: 'name' | 'email' | 'createdAt';
+    /** @enum {string} */
+    SortOrder: 'asc' | 'desc';
     UserListItemResponseDto: {
       id: string;
       email: string;
@@ -413,8 +417,8 @@ export interface operations {
         search?: string;
         limit?: number;
         offset?: number;
-        orderBy?: 'name' | 'email' | 'createdAt';
-        order?: 'asc' | 'desc';
+        orderBy?: components['schemas']['UserSortField'];
+        order?: components['schemas']['SortOrder'];
         role?: components['schemas']['Role'];
       };
       header?: never;
@@ -557,6 +561,61 @@ export interface operations {
       };
     };
   };
+  UsersController_remove: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The user was deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The id is not a UUID. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing or invalid access token. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The role lacks employees:write. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No user has this id. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The caller cannot delete themselves. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   UsersController_update: {
     parameters: {
       query?: never;
@@ -619,3 +678,31 @@ export interface operations {
     };
   };
 }
+type FlattenedDeepRequired<T> = {
+  [K in keyof T]-?: FlattenedDeepRequired<
+    T[K] extends unknown[] | undefined | null
+      ? Extract<T[K], unknown[]>[number]
+      : T[K]
+  >;
+};
+type ReadonlyArray<T> = [Exclude<T, undefined>] extends [unknown[]]
+  ? Readonly<Exclude<T, undefined>>
+  : Readonly<Exclude<T, undefined>[]>;
+export const roleValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['Role']
+> = ['admin', 'doctor', 'nurse', 'receptionist'];
+export const authErrorCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['AuthErrorCode']
+> = [
+  'INVALID_CREDENTIALS',
+  'INVALID_REFRESH_TOKEN',
+  'USER_NOT_FOUND',
+  'INVALID_PASSWORD_RESET_TOKEN',
+  'PASSWORD_UNCHANGED',
+];
+export const userSortFieldValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['UserSortField']
+> = ['name', 'email', 'createdAt'];
+export const sortOrderValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['SortOrder']
+> = ['asc', 'desc'];

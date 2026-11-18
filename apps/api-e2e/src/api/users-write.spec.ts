@@ -6,7 +6,12 @@ import {
   seedUser,
   type SeededUser,
 } from '@practio/testing-db';
-import { forgotPassword, login, usersRequest } from '../support/auth-http';
+import {
+  forgotPassword,
+  login,
+  refresh,
+  usersRequest,
+} from '../support/auth-http';
 
 const database = databaseNames.e2e;
 
@@ -257,6 +262,78 @@ describe('PATCH /api/users/:id', () => {
       accessToken: tokens.admin,
       body: { lastName: 'King' },
     });
+
+    expect(response.status).toBe(404);
+  });
+});
+
+describe('DELETE /api/users/:id', () => {
+  function remove(id: string, accessToken = tokens.admin) {
+    return usersRequest({ method: 'DELETE', path: `/${id}`, accessToken });
+  }
+
+  it('deletes the employee for an admin', async () => {
+    const employee = await createOk();
+
+    const response = await remove(employee.id);
+
+    expect(response.status).toBe(204);
+    const found = await usersRequest({
+      method: 'GET',
+      path: `/${employee.id}`,
+      accessToken: tokens.admin,
+    });
+    expect(found.status).toBe(404);
+  });
+
+  it("revokes the deleted employee's refresh token", async () => {
+    const employee = await seedUser(database, { role: 'doctor' });
+    createdIds.push(employee.id);
+    const loggedIn = await login({
+      email: employee.email,
+      password: employee.password,
+    });
+    expect(loggedIn.status).toBe(200);
+
+    expect((await remove(employee.id)).status).toBe(204);
+
+    const refreshed = await refresh(loggedIn.refreshToken);
+    expect(refreshed.status).toBe(401);
+  });
+
+  it.each(['doctor', 'receptionist'] as const)('forbids a %s', async (role) => {
+    const employee = await createOk();
+
+    const response = await remove(employee.id, tokens[role]);
+
+    expect(response.status).toBe(403);
+  });
+
+  it('rejects a request without an access token', async () => {
+    const employee = await createOk();
+
+    const response = await usersRequest({
+      method: 'DELETE',
+      path: `/${employee.id}`,
+    });
+
+    expect(response.status).toBe(401);
+  });
+
+  it('refuses to let an admin delete themselves', async () => {
+    const response = await remove(actors.admin.id);
+
+    expect(response.status).toBe(409);
+  });
+
+  it('rejects an id that is not a UUID', async () => {
+    const response = await remove('not-a-uuid');
+
+    expect(response.status).toBe(400);
+  });
+
+  it('answers not found for an unknown id', async () => {
+    const response = await remove(randomUUID());
 
     expect(response.status).toBe(404);
   });

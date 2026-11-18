@@ -76,7 +76,7 @@ export async function listUsers(
 // POST /api/users, GET and PATCH /api/users/:id. Without an access token the
 // request goes out unauthenticated.
 export async function usersRequest(input: {
-  method: 'GET' | 'POST' | 'PATCH';
+  method: 'GET' | 'POST' | 'PATCH' | 'DELETE';
   /** After /api/users, e.g. `/${id}`; empty for the collection. */
   path?: string;
   accessToken?: string;

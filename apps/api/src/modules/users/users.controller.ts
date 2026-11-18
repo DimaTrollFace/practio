@@ -1,7 +1,10 @@
 import {
   Body,
   Controller,
+  Delete,
   Get,
+  HttpCode,
+  HttpStatus,
   Param,
   ParseUUIDPipe,
   Patch,
@@ -14,12 +17,14 @@ import {
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiForbiddenResponse,
+  ApiNoContentResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiTags,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
 import { Permission } from '@practio/permissions';
+import { CurrentUser, type RequestUser } from '../../shared/current-user';
 import { RequirePermissions } from '../../shared/require-permissions';
 import { CreateUserRequestDto } from './dto/create-user.request.dto';
 import { ListUsersQueryDto } from './dto/list-users.query.dto';
@@ -110,5 +115,21 @@ export class UsersController {
       lastName: body.lastName,
       role: body.role,
     });
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @RequirePermissions(Permission.EmployeesWrite)
+  @ApiNoContentResponse({ description: 'The user was deleted.' })
+  @ApiBadRequestResponse({ description: 'The id is not a UUID.' })
+  @ApiUnauthorizedResponse({ description: 'Missing or invalid access token.' })
+  @ApiForbiddenResponse({ description: 'The role lacks employees:write.' })
+  @ApiNotFoundResponse({ description: 'No user has this id.' })
+  @ApiConflictResponse({ description: 'The caller cannot delete themselves.' })
+  remove(
+    @Param('id', ParseUUIDPipe) id: string,
+    @CurrentUser() actor: RequestUser,
+  ): Promise<void> {
+    return this.usersService.remove({ id, actorId: actor.userId });
   }
 }

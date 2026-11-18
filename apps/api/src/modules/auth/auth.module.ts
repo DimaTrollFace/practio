@@ -228,6 +228,6 @@ import { RotateRefreshTokenUseCase } from './application/use-cases/rotate-refres
 export class AuthModule {}
 
 export { AccessTokenGuard, PermissionsGuard };
-export { CurrentUser } from './adapters/in/http/current-user.decorator';
+export { CurrentUser } from '../../shared/current-user';
 export { Public } from './adapters/in/http/public.decorator';
 export type { AccessTokenClaims } from './application/ports/out/access-token-reader';

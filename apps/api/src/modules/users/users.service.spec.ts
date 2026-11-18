@@ -200,4 +200,35 @@ describe('UsersService', () => {
       ).rejects.toBeInstanceOf(NotFoundException);
     });
   });
+
+  describe('remove', () => {
+    it('deletes the user', async () => {
+      const created = await service.create(input);
+
+      await service.remove({ id: created.id, actorId: MISSING_ID });
+
+      await expect(repository.findOneBy({ id: created.id })).resolves.toBe(
+        null,
+      );
+    });
+
+    it('throws not found for an unknown id', async () => {
+      const actor = await service.create(input);
+
+      await expect(
+        service.remove({ id: MISSING_ID, actorId: actor.id }),
+      ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    it('refuses to delete the caller and keeps the row', async () => {
+      const created = await service.create(input);
+
+      await expect(
+        service.remove({ id: created.id, actorId: created.id }),
+      ).rejects.toBeInstanceOf(ConflictException);
+      await expect(
+        repository.findOneBy({ id: created.id }),
+      ).resolves.not.toBeNull();
+    });
+  });
 });

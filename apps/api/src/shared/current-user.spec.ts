@@ -1,16 +1,15 @@
 import { Role } from '@practio/permissions';
 import { ExecutionContext, UnauthorizedException } from '@nestjs/common';
 import { describe, expect, it } from 'vitest';
-import { AccessTokenClaims } from '../../../application/ports/out/access-token-reader';
-import { currentUser } from './current-user.decorator';
+import { currentUser, RequestUser } from './current-user';
 
-const claims: AccessTokenClaims = {
+const claims: RequestUser = {
   userId: 'user-1',
   email: 'ada@example.com',
   role: Role.Doctor,
 };
 
-function httpContext(request: { user?: AccessTokenClaims }): ExecutionContext {
+function httpContext(request: { user?: RequestUser }): ExecutionContext {
   return {
     switchToHttp: () => ({ getRequest: () => request }),
   } as ExecutionContext;

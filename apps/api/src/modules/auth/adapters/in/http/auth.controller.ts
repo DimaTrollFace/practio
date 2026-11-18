@@ -33,7 +33,7 @@ import { ResetPasswordUseCase } from '../../../application/use-cases/reset-passw
 import { RotateRefreshTokenUseCase } from '../../../application/use-cases/rotate-refresh-token.use-case';
 import { InvalidRefreshTokenError } from '../../../domain/errors/invalid-refresh-token.error';
 import { AuthExceptionFilter } from './auth-exception.filter';
-import { CurrentUser } from './current-user.decorator';
+import { CurrentUser } from '../../../../../shared/current-user';
 import { Public } from './public.decorator';
 import { AuthErrorResponseDto } from './dto/auth-error.response.dto';
 import { CurrentUserResponseDto } from './dto/current-user.response.dto';

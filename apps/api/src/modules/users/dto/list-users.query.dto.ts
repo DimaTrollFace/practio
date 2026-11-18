@@ -47,12 +47,20 @@ export class ListUsersQueryDto {
   @Min(0)
   offset = 0;
 
-  @ApiPropertyOptional({ enum: USER_SORT_FIELDS, default: 'name' })
+  @ApiPropertyOptional({
+    enum: USER_SORT_FIELDS,
+    enumName: 'UserSortField',
+    default: 'name',
+  })
   @IsOptional()
   @IsIn(USER_SORT_FIELDS)
   orderBy: UserSortField = 'name';
 
-  @ApiPropertyOptional({ enum: SORT_ORDERS, default: 'asc' })
+  @ApiPropertyOptional({
+    enum: SORT_ORDERS,
+    enumName: 'SortOrder',
+    default: 'asc',
+  })
   @IsOptional()
   @IsIn(SORT_ORDERS)
   order: SortOrder = 'asc';

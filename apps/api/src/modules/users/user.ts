@@ -31,6 +31,12 @@ export interface CreateUserInput {
 // Only the fields given are changed.
 export type UpdateUserInput = Partial<CreateUserInput>;
 
+// The actor is the caller; nobody may delete their own account.
+export interface RemoveUserInput {
+  id: string;
+  actorId: string;
+}
+
 export const USER_SORT_FIELDS = ['name', 'email', 'createdAt'] as const;
 export type UserSortField = (typeof USER_SORT_FIELDS)[number];
 

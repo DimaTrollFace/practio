@@ -11,6 +11,7 @@ import { normalizeEmail } from '../../shared/normalize-email';
 import {
   CreateUserInput,
   ListUsersQuery,
+  RemoveUserInput,
   UpdateUserInput,
   User,
   UserSortField,
@@ -84,6 +85,19 @@ export class UsersService {
     } catch (error) {
       throw toConflict(error);
     }
+  }
+
+  // A hard delete. Sessions and reset tokens left behind are rejected by auth
+  // once the account is gone.
+  // TODO: cascade the user's meetings here once the meetings module exists.
+  async remove(input: RemoveUserInput): Promise<void> {
+    const { id, actorId } = input;
+    if (id === actorId) {
+      throw new ConflictException('You cannot delete your own account.');
+    }
+
+    const result = await this.users.delete({ id });
+    if (!result.affected) throw new NotFoundException('User not found.');
   }
 
   async list(query: ListUsersQuery): Promise<UsersPage> {
