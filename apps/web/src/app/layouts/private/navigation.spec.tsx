@@ -59,6 +59,7 @@ function renderLayout(path = '/') {
               path={routePath}
             />
           ))}
+          <Route element={<h1>employee</h1>} path="/employees/:id/general" />
         </Route>
       </Routes>
     </MemoryRouter>,
@@ -101,6 +102,22 @@ describe('PrivateLayout navigation', () => {
       expect(within(nav).getByText('nav-main')).toBeTruthy();
       expect(within(nav).getByText('nav-system')).toBeTruthy();
       expect(screen.queryByRole('button', { name: 'nav-open' })).toBeNull();
+    });
+
+    it('should keep a section active on its inner pages', () => {
+      renderLayout('/employees/42/general');
+      const nav = screen.getByRole('navigation');
+
+      expect(
+        within(nav)
+          .getByRole('link', { name: 'nav-employees' })
+          .getAttribute('aria-current'),
+      ).toBe('page');
+      expect(
+        within(nav)
+          .getByRole('link', { name: 'nav-dashboard' })
+          .hasAttribute('aria-current'),
+      ).toBe(false);
     });
 
     it('should hide items the role may not open', async () => {

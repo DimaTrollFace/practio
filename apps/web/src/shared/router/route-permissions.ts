@@ -8,6 +8,8 @@ import { routes } from './routes';
 const ROUTE_PERMISSIONS: ReadonlyArray<readonly [string, Permission]> = [
   [routes.patients.$path(), Permission.PatientsRead],
   [routes.calendar.$path(), Permission.CalendarRead],
+  // Before /employees: the first match wins, and creating needs more than reading.
+  [routes.employees.new.$path(), Permission.EmployeesWrite],
   [routes.employees.$path(), Permission.EmployeesRead],
   [routes.settings.$path(), Permission.SettingsManage],
   [routes.permissions.$path(), Permission.PermissionsRead],

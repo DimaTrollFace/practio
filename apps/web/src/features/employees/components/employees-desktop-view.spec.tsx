@@ -1,5 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import {
   type ListOrder,
@@ -54,7 +55,12 @@ function Harness({ orderBy }: { orderBy: ListOrder | null }) {
 }
 
 function renderTable(orderBy: ListOrder | null = null) {
-  renderWithProviders(<Harness orderBy={orderBy} />);
+  // The edit button is a router link.
+  renderWithProviders(
+    <MemoryRouter>
+      <Harness orderBy={orderBy} />
+    </MemoryRouter>,
+  );
 }
 
 const header = (index: number) => screen.getAllByRole('columnheader')[index];

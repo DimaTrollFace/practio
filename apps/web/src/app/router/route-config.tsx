@@ -1,10 +1,16 @@
-import type { RouteObject } from 'react-router';
+import { Navigate, type RouteObject } from 'react-router';
 import {
   loadForgotPasswordPage,
   loadLoginPage,
   loadResetPasswordPage,
 } from '@/features/auth';
-import { loadEmployeesPage } from '@/features/employees';
+import {
+  loadEmployeeCreatePage,
+  loadEmployeeGeneralTab,
+  loadEmployeeLayout,
+  loadEmployeeSchedulesTab,
+  loadEmployeesPage,
+} from '@/features/employees';
 import { loadPermissionsPage } from '@/features/permissions';
 import { App } from '@/app/app';
 import {
@@ -87,6 +93,44 @@ export function createRouteConfig(): RouteObject[] {
                   lazy: {
                     Component: loadEmployeesPage,
                   },
+                },
+                {
+                  path: routes.employees.new.$path(),
+                  lazy: {
+                    Component: loadEmployeeCreatePage,
+                  },
+                },
+                {
+                  path: routes.employees.detail.$path(),
+                  lazy: {
+                    Component: loadEmployeeLayout,
+                  },
+                  children: [
+                    {
+                      // /employees/:id opens its first tab.
+                      index: true,
+                      element: (
+                        <Navigate
+                          to={routes.employees.detail.$.general.$path({
+                            relative: true,
+                          })}
+                          replace
+                        />
+                      ),
+                    },
+                    {
+                      path: routes.employees.detail.general.$path(),
+                      lazy: {
+                        Component: loadEmployeeGeneralTab,
+                      },
+                    },
+                    {
+                      path: routes.employees.detail.schedules.$path(),
+                      lazy: {
+                        Component: loadEmployeeSchedulesTab,
+                      },
+                    },
+                  ],
                 },
                 {
                   path: routes.settings.$path(),

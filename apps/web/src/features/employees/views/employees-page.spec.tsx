@@ -3,7 +3,9 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearAccessToken } from '@/shared/api';
+import { sessionApi, type CurrentUser } from '@/shared/session';
 import { store } from '@/shared/store';
+import { HeaderSlotOutlet } from '@/shared/ui';
 import { renderWithProviders } from '@/test/render';
 import { employeesApi } from '../api/employees';
 import { EmployeesPage } from './employees-page';
@@ -30,19 +32,41 @@ const ada = {
   createdAt: '2026-01-02T03:04:05.000Z',
 };
 
-// Answers every users request with one row and the given total.
+const admin: CurrentUser = {
+  id: 'me',
+  email: 'admin@example.com',
+  firstName: 'Grace',
+  lastName: 'Hopper',
+  role: 'admin',
+};
+
+// Who is signed in; the Add button depends on the role.
+let currentUser: CurrentUser = admin;
+
+function urlOf(input: Parameters<typeof fetch>[0]): URL {
+  return new URL(input instanceof Request ? input.url : String(input));
+}
+
+// Answers the current user, and every users request with one row and the given total.
 function respondWith(total: number) {
-  fetchMock.mockImplementation(async () =>
-    jsonResponse({ items: total ? [ada] : [], total, limit: 10, offset: 0 }),
+  fetchMock.mockImplementation(async (input) =>
+    urlOf(input).pathname === '/api/auth/me'
+      ? jsonResponse(currentUser)
+      : jsonResponse({
+          items: total ? [ada] : [],
+          total,
+          limit: 10,
+          offset: 0,
+        }),
   );
 }
 
 // The query of each users request, in order.
 function usersQueries(): Record<string, string>[] {
-  return fetchMock.mock.calls.map(([input]) => {
-    const url = new URL(input instanceof Request ? input.url : String(input));
-    return Object.fromEntries(url.searchParams);
-  });
+  return fetchMock.mock.calls
+    .map(([input]) => urlOf(input))
+    .filter((url) => url.pathname === '/api/users')
+    .map((url) => Object.fromEntries(url.searchParams));
 }
 
 const lastQuery = () => usersQueries().at(-1);
@@ -50,6 +74,7 @@ const lastQuery = () => usersQueries().at(-1);
 function renderPage(url = '/employees') {
   renderWithProviders(
     <MemoryRouter initialEntries={[url]}>
+      <HeaderSlotOutlet />
       <EmployeesPage />
     </MemoryRouter>,
   );
@@ -66,6 +91,41 @@ describe('EmployeesPage', () => {
     fetchMock.mockReset();
     clearAccessToken();
     store.dispatch(employeesApi.util.resetApiState());
+    store.dispatch(sessionApi.util.resetApiState());
+    currentUser = admin;
+  });
+
+  it('offers Add employee to a role that may create employees', async () => {
+    respondWith(1);
+    renderPage();
+
+    const add = await screen.findByTestId('employees-add');
+    expect(add.getAttribute('href')).toBe('/employees/new');
+  });
+
+  it('hides Add employee from a role that may only read employees', async () => {
+    currentUser = { ...admin, role: 'doctor' };
+    respondWith(1);
+    renderPage();
+
+    await waitFor(() => expect(bodyRows()).toHaveLength(1));
+    await waitFor(() =>
+      expect(
+        fetchMock.mock.calls.some(
+          ([input]) => urlOf(input).pathname === '/api/auth/me',
+        ),
+      ).toBe(true),
+    );
+    expect(screen.queryByTestId('employees-add')).toBeNull();
+  });
+
+  it("links each row's edit button to the employee's General tab", async () => {
+    respondWith(1);
+    renderPage();
+
+    await waitFor(() => expect(bodyRows()).toHaveLength(1));
+    const edit = within(bodyRows()[0]).getByTestId('employee-edit');
+    expect(edit.getAttribute('href')).toBe('/employees/u1/general');
   });
 
   it('renders the employees the API returns', async () => {

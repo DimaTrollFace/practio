@@ -1,4 +1,5 @@
 import { Role } from '@practio/permissions';
+import { waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearAccessToken } from '@/shared/api';
 import { store } from '@/shared/store';
@@ -152,5 +153,79 @@ describe('employeesApi', () => {
     const result = await fetchEmployees(baseQuery);
 
     expect(result.error).toEqual({ code: 0, data: cause });
+  });
+
+  describe('createEmployee', () => {
+    const body = {
+      email: 'ada@example.com',
+      firstName: 'Ada',
+      lastName: 'Lovelace',
+      role: Role.Doctor,
+    };
+
+    async function createEmployee() {
+      const request = store.dispatch(
+        employeesApi.endpoints.createEmployee.initiate(body),
+      );
+      const result = await request;
+      request.reset();
+      return result;
+    }
+
+    it('posts the employee and returns it as an employee', async () => {
+      fetchMock.mockResolvedValue(
+        jsonResponse(
+          { id: 'u9', ...body, createdAt: '2026-11-18T10:00:00.000Z' },
+          201,
+        ),
+      );
+
+      const result = await createEmployee();
+
+      const [input] = fetchMock.mock.calls[0];
+      expect(input instanceof Request && input.method).toBe('POST');
+      expect(requestedUrl().pathname).toBe('/api/users');
+      await expect((input as Request).json()).resolves.toEqual(body);
+      expect(result.data).toEqual({
+        id: 'u9',
+        name: 'Ada Lovelace',
+        email: 'ada@example.com',
+        role: 'doctor',
+        createdAt: '2026-11-18T10:00:00.000Z',
+      });
+    });
+
+    it('returns the status of a rejected create', async () => {
+      fetchMock.mockResolvedValue(jsonResponse(null, 409));
+
+      const result = await createEmployee();
+
+      expect(result.error).toEqual({ code: 409, data: null });
+    });
+
+    it('refetches a loaded list after a create', async () => {
+      fetchMock.mockImplementation(async (input) =>
+        input instanceof Request && input.method === 'POST'
+          ? jsonResponse(
+              { id: 'u9', ...body, createdAt: '2026-11-18T10:00:00.000Z' },
+              201,
+            )
+          : jsonResponse({ items: [], total: 0, limit: 10, offset: 0 }),
+      );
+      const listRequests = () =>
+        fetchMock.mock.calls.filter(
+          ([input]) => input instanceof Request && input.method === 'GET',
+        );
+      // A subscribed list, as on the employees page.
+      const list = store.dispatch(
+        employeesApi.endpoints.employees.initiate(baseQuery),
+      );
+      await list;
+
+      await createEmployee();
+
+      await waitFor(() => expect(listRequests()).toHaveLength(2));
+      list.unsubscribe();
+    });
   });
 });

@@ -21,6 +21,23 @@ export const routes = route({
     }),
     employees: route({
       path: 'employees',
+      children: {
+        new: route({
+          path: 'new',
+        }),
+        // One employee; each tab is a child route.
+        detail: route({
+          path: ':id',
+          children: {
+            general: route({
+              path: 'general',
+            }),
+            schedules: route({
+              path: 'schedules',
+            }),
+          },
+        }),
+      },
     }),
     settings: route({
       path: 'settings',

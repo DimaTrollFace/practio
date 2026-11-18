@@ -1,6 +1,7 @@
 import { ListItemButton, ListItemIcon, Typography } from '@mui/material';
 import { Link as RouterLink, useMatch } from 'react-router';
 import { useTranslate } from '@/shared/i18n';
+import { routes } from '@/shared/router';
 import type { NavItem } from './items';
 import styles from './item.module.scss';
 
@@ -16,7 +17,9 @@ export function NavigationItem({
   onNavigate,
 }: NavigationItemProps) {
   const { t } = useTranslate();
-  const match = useMatch({ path: item.to, end: true });
+  // A section stays active on its inner pages (/employees/42/general).
+  // The dashboard is the root, which would match every page, so it is exact.
+  const match = useMatch({ path: item.to, end: item.to === routes.$path() });
   const label = t(item.labelKey);
   const { Icon } = item;
 

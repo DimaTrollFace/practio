@@ -1,6 +1,11 @@
-import { Typography } from '@mui/material';
+import { AddOutlined } from '@mui/icons-material';
+import { Button, Typography } from '@mui/material';
+import { Permission } from '@practio/permissions';
+import { Link as RouterLink } from 'react-router';
 import { useTranslate } from '@/shared/i18n';
 import { useListStateContext } from '@/shared/list-state';
+import { routes } from '@/shared/router';
+import { useHasPermission } from '@/shared/session';
 import {
   DataGridContainer,
   DataGridSegment,
@@ -16,9 +21,11 @@ import {
   type EmployeesListFilters,
   toEmployeesSort,
 } from '../model/employees-list-params';
+import styles from './employees-page.module.scss';
 
 function EmployeesView() {
   const { t } = useTranslate();
+  const hasPermission = useHasPermission();
   const { state, setPagination } = useListStateContext<EmployeesListFilters>();
   const { page, take } = state.pagination;
 
@@ -47,6 +54,18 @@ function EmployeesView() {
         >
           {t('employees-title')}
         </Typography>
+        {hasPermission(Permission.EmployeesWrite) ? (
+          <Button
+            className={styles.add}
+            component={RouterLink}
+            to={routes.employees.new.$buildPath({})}
+            variant="contained"
+            startIcon={<AddOutlined />}
+            data-testid="employees-add"
+          >
+            {t('employees-add')}
+          </Button>
+        ) : null}
       </HeaderSlotContent>
       <DataGridContainer>
         <DataGridSegment>

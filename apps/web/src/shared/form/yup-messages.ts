@@ -9,6 +9,7 @@ export function installYupMessages() {
     },
     string: {
       email: 'rule-email',
+      max: 'rule-too-long',
     },
   });
 }

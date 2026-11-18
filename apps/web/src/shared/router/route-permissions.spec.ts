@@ -7,6 +7,9 @@ describe('permissionForPath', () => {
     ['/patients', Permission.PatientsRead],
     ['/calendar', Permission.CalendarRead],
     ['/employees', Permission.EmployeesRead],
+    ['/employees/new', Permission.EmployeesWrite],
+    ['/employees/42/general', Permission.EmployeesRead],
+    ['/employees/42/schedules', Permission.EmployeesRead],
     ['/settings', Permission.SettingsManage],
     ['/permissions', Permission.PermissionsRead],
   ])('requires a permission for %s', (pathname, permission) => {

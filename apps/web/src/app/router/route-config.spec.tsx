@@ -15,6 +15,12 @@ import {
   loadResetPasswordPage,
 } from '@/features/auth';
 import {
+  loadEmployeeCreatePage,
+  loadEmployeeGeneralTab,
+  loadEmployeeLayout,
+  loadEmployeeSchedulesTab,
+} from '@/features/employees';
+import {
   loadLoginLayout,
   loadPrivateLayout,
   loadPublicLayout,
@@ -91,6 +97,10 @@ describe('router guards', () => {
       loadLoginPage(),
       loadForgotPasswordPage(),
       loadResetPasswordPage(),
+      loadEmployeeCreatePage(),
+      loadEmployeeLayout(),
+      loadEmployeeGeneralTab(),
+      loadEmployeeSchedulesTab(),
     ]);
   }, 30_000);
 
@@ -154,6 +164,43 @@ describe('router guards', () => {
 
       expect(router.state.location.pathname).toBe('/');
       expect(await screen.findByTestId('nav-dashboard')).toBeTruthy();
+    });
+
+    it('opens an employee on the General tab', async () => {
+      const router = await open('/employees/42');
+
+      // <Navigate> redirects after render, so open() can settle before it.
+      await waitFor(() =>
+        expect(router.state.location.pathname).toBe('/employees/42/general'),
+      );
+      expect(await screen.findByTestId('employee-general')).toBeTruthy();
+      expect(
+        screen
+          .getByTestId('employee-tab-general')
+          .getAttribute('aria-selected'),
+      ).toBe('true');
+    });
+
+    it("opens an employee's Schedules tab", async () => {
+      const router = await open('/employees/42/schedules');
+
+      expect(router.state.location.pathname).toBe('/employees/42/schedules');
+      expect(await screen.findByTestId('employee-schedules')).toBeTruthy();
+    });
+
+    it('opens the new employee page for a role that may create', async () => {
+      const router = await open('/employees/new');
+
+      expect(router.state.location.pathname).toBe('/employees/new');
+      expect(await screen.findByTestId('employee-general-form')).toBeTruthy();
+    });
+
+    it('sends a role that may only read employees away from new', async () => {
+      answerAsSignedIn({ ...ada, role: 'doctor' });
+
+      const router = await open('/employees/new');
+
+      expect(router.state.location.pathname).toBe('/');
     });
 
     // A reset link opened while signed in also goes home: the guest
