@@ -1,5 +1,9 @@
 import { randomBytes } from 'node:crypto';
-import { ConflictException, Injectable } from '@nestjs/common';
+import {
+  ConflictException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { hash } from 'bcrypt';
 import { QueryFailedError, Repository } from 'typeorm';
@@ -7,6 +11,7 @@ import { normalizeEmail } from '../../shared/normalize-email';
 import {
   CreateUserInput,
   ListUsersQuery,
+  UpdateUserInput,
   User,
   UserSortField,
   UserSummary,
@@ -57,10 +62,27 @@ export class UsersService {
       );
       return toUserSummary(row);
     } catch (error) {
-      if (isUniqueViolation(error)) {
-        throw new ConflictException('A user with this email already exists.');
-      }
-      throw error;
+      throw toConflict(error);
+    }
+  }
+
+  async getSummary(id: string): Promise<UserSummary> {
+    return toUserSummary(await this.findRowOrThrow(id));
+  }
+
+  async update(id: string, input: UpdateUserInput): Promise<UserSummary> {
+    const row = await this.findRowOrThrow(id);
+    const { email, firstName, lastName, role } = input;
+
+    if (email !== undefined) row.email = normalizeEmail(email);
+    if (firstName !== undefined) row.firstName = firstName;
+    if (lastName !== undefined) row.lastName = lastName;
+    if (role !== undefined) row.role = role;
+
+    try {
+      return toUserSummary(await this.users.save(row));
+    } catch (error) {
+      throw toConflict(error);
     }
   }
 
@@ -106,6 +128,20 @@ export class UsersService {
 
     return { items: rows.map(toUserSummary), total, limit, offset };
   }
+
+  private async findRowOrThrow(id: string): Promise<UserOrmEntity> {
+    const row = await this.users.findOneBy({ id });
+    if (!row) throw new NotFoundException('User not found.');
+
+    return row;
+  }
+}
+
+// A taken email becomes 409; anything else is rethrown as it is.
+function toConflict(error: unknown): unknown {
+  return isUniqueViolation(error)
+    ? new ConflictException('A user with this email already exists.')
+    : error;
 }
 
 function isUniqueViolation(error: unknown): boolean {

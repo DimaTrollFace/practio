@@ -28,6 +28,9 @@ export interface CreateUserInput {
   role: Role;
 }
 
+// Only the fields given are changed.
+export type UpdateUserInput = Partial<CreateUserInput>;
+
 export const USER_SORT_FIELDS = ['name', 'email', 'createdAt'] as const;
 export type UserSortField = (typeof USER_SORT_FIELDS)[number];
 

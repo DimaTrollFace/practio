@@ -59,8 +59,8 @@ describe('CreateUserRequestDto', () => {
     ['role', undefined],
     ['role', 'ghost'],
   ])('rejects %s = %j', async (field, value) => {
-    await expect(invalidFields({ ...valid, [field]: value })).resolves.toEqual(
-      [field],
-    );
+    await expect(invalidFields({ ...valid, [field]: value })).resolves.toEqual([
+      field,
+    ]);
   });
 });

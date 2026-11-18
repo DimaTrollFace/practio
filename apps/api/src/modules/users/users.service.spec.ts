@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { ConflictException } from '@nestjs/common';
+import { ConflictException, NotFoundException } from '@nestjs/common';
 import { Role } from '@practio/permissions';
 import { ensureDatabase } from '@practio/testing-db';
 import { compare, getRounds } from 'bcrypt';
@@ -17,6 +17,8 @@ const connection = {
   user: process.env.DB_USER ?? 'practio',
   password: process.env.DB_PASSWORD ?? 'practio',
 };
+
+const MISSING_ID = '00000000-0000-4000-8000-000000000000';
 
 const input = {
   email: 'Ada.Lovelace@Example.com ',
@@ -110,6 +112,92 @@ describe('UsersService', () => {
         service.create({ ...input, email: 'ADA.LOVELACE@example.com' }),
       ).rejects.toBeInstanceOf(ConflictException);
       await expect(repository.count()).resolves.toBe(1);
+    });
+  });
+
+  describe('getSummary', () => {
+    it('returns the user without its password hash', async () => {
+      const created = await service.create(input);
+
+      const found = await service.getSummary(created.id);
+
+      expect(found).toEqual(created);
+      expect(found).not.toHaveProperty('passwordHash');
+    });
+
+    it('throws not found for an unknown id', async () => {
+      await expect(service.getSummary(MISSING_ID)).rejects.toBeInstanceOf(
+        NotFoundException,
+      );
+    });
+  });
+
+  describe('update', () => {
+    it('changes only the fields it is given', async () => {
+      const created = await service.create(input);
+
+      const updated = await service.update(created.id, {
+        lastName: 'King',
+        role: Role.Nurse,
+      });
+
+      expect(updated).toEqual({
+        ...created,
+        lastName: 'King',
+        role: Role.Nurse,
+      });
+      await expect(
+        repository.findOneByOrFail({ id: created.id }),
+      ).resolves.toMatchObject({ firstName: 'Ada', lastName: 'King' });
+    });
+
+    it('stores a new email in its normalized form', async () => {
+      const created = await service.create(input);
+
+      const updated = await service.update(created.id, {
+        email: ' Ada.King@Example.com',
+      });
+
+      expect(updated.email).toBe('ada.king@example.com');
+    });
+
+    it('keeps the password hash', async () => {
+      const { id } = await service.create(input);
+      const before = await repository.findOneByOrFail({ id });
+
+      await service.update(id, { firstName: 'Augusta' });
+
+      const after = await repository.findOneByOrFail({ id });
+      expect(after.passwordHash).toBe(before.passwordHash);
+    });
+
+    it('accepts its own email back', async () => {
+      const created = await service.create(input);
+
+      await expect(
+        service.update(created.id, { email: created.email }),
+      ).resolves.toEqual(created);
+    });
+
+    it("rejects another user's email", async () => {
+      await service.create(input);
+      const grace = await service.create({
+        ...input,
+        email: 'grace@example.com',
+      });
+
+      await expect(
+        service.update(grace.id, { email: 'ADA.LOVELACE@example.com' }),
+      ).rejects.toBeInstanceOf(ConflictException);
+      await expect(
+        repository.findOneByOrFail({ id: grace.id }),
+      ).resolves.toMatchObject({ email: 'grace@example.com' });
+    });
+
+    it('throws not found for an unknown id', async () => {
+      await expect(
+        service.update(MISSING_ID, { firstName: 'Nobody' }),
+      ).rejects.toBeInstanceOf(NotFoundException);
     });
   });
 });

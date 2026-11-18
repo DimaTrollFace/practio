@@ -1,10 +1,20 @@
-import { Body, Controller, Get, Post, Query } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
   ApiConflictResponse,
   ApiCreatedResponse,
   ApiForbiddenResponse,
+  ApiNotFoundResponse,
   ApiOkResponse,
   ApiTags,
   ApiUnauthorizedResponse,
@@ -17,6 +27,7 @@ import {
   UserListItemResponseDto,
   UsersPageResponseDto,
 } from './dto/users-page.response.dto';
+import { UpdateUserRequestDto } from './dto/update-user.request.dto';
 import { UsersService } from './users.service';
 
 // Protected by the global access token guard.
@@ -58,6 +69,42 @@ export class UsersController {
   @ApiConflictResponse({ description: 'The email is already taken.' })
   create(@Body() body: CreateUserRequestDto): Promise<UserListItemResponseDto> {
     return this.usersService.create({
+      email: body.email,
+      firstName: body.firstName,
+      lastName: body.lastName,
+      role: body.role,
+    });
+  }
+
+  @Get(':id')
+  @RequirePermissions(Permission.EmployeesRead)
+  @ApiOkResponse({ type: UserListItemResponseDto, description: 'The user.' })
+  @ApiBadRequestResponse({ description: 'The id is not a UUID.' })
+  @ApiUnauthorizedResponse({ description: 'Missing or invalid access token.' })
+  @ApiForbiddenResponse({ description: 'The role lacks employees:read.' })
+  @ApiNotFoundResponse({ description: 'No user has this id.' })
+  get(
+    @Param('id', ParseUUIDPipe) id: string,
+  ): Promise<UserListItemResponseDto> {
+    return this.usersService.getSummary(id);
+  }
+
+  @Patch(':id')
+  @RequirePermissions(Permission.EmployeesWrite)
+  @ApiOkResponse({
+    type: UserListItemResponseDto,
+    description: 'The user after the change.',
+  })
+  @ApiBadRequestResponse({ description: 'Invalid id or body.' })
+  @ApiUnauthorizedResponse({ description: 'Missing or invalid access token.' })
+  @ApiForbiddenResponse({ description: 'The role lacks employees:write.' })
+  @ApiNotFoundResponse({ description: 'No user has this id.' })
+  @ApiConflictResponse({ description: 'The email is already taken.' })
+  update(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: UpdateUserRequestDto,
+  ): Promise<UserListItemResponseDto> {
+    return this.usersService.update(id, {
       email: body.email,
       firstName: body.firstName,
       lastName: body.lastName,
