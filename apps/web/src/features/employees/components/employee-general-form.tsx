@@ -1,7 +1,6 @@
-import { yupResolver } from '@hookform/resolvers/yup';
 import { Button, Grid, Typography } from '@mui/material';
 import { useId } from 'react';
-import { Controller, useForm } from 'react-hook-form';
+import { Controller, useFormContext } from 'react-hook-form';
 import { UnsavedChangesGuard, useFieldProps } from '@/shared/form';
 import { useTranslate } from '@/shared/i18n';
 import { routes, useGoBack } from '@/shared/router';
@@ -10,7 +9,6 @@ import { InnerPageFooter, Input, Select } from '@/shared/ui';
 import {
   type EmployeeFormValues,
   type EmployeeInput,
-  employeeInputSchema,
 } from '../model/employee-input';
 import styles from './employee-general-form.module.scss';
 
@@ -23,15 +21,14 @@ export type EmployeeFormResult =
   | { ok: false; errors?: EmployeeFormErrors };
 
 export interface EmployeeGeneralFormProps {
-  defaultValues: EmployeeFormValues;
   onSubmit: (values: EmployeeInput) => Promise<EmployeeFormResult>;
   submitLabel: string;
   readOnly?: boolean;
 }
 
 // The General tab's fields, shared by create and edit.
+// Render inside a `FormProvider`; the parent owns the form.
 export function EmployeeGeneralForm({
-  defaultValues,
   onSubmit,
   submitLabel,
   readOnly = false,
@@ -43,10 +40,8 @@ export function EmployeeGeneralForm({
   // The buttons render in the page footer, outside the <form>; `form` links them.
   const formId = useId();
 
-  const { control, handleSubmit, formState, reset, setError } = useForm({
-    defaultValues,
-    resolver: yupResolver(employeeInputSchema),
-  });
+  const { control, handleSubmit, formState, reset, setError } =
+    useFormContext<EmployeeFormValues, unknown, EmployeeInput>();
   const isLocked = readOnly || formState.isSubmitting;
 
   const submit = handleSubmit(async (values) => {

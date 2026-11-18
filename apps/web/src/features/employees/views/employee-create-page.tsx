@@ -1,4 +1,6 @@
 import { useCallback } from 'react';
+import { yupResolver } from '@hookform/resolvers/yup';
+import { FormProvider, useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router';
 import { toast } from 'react-toastify';
 import { isRtkApiError } from '@/shared/api';
@@ -14,6 +16,7 @@ import { EmployeeShell } from '../components/employee-shell';
 import {
   type EmployeeInput,
   employeeFormDefaults,
+  employeeInputSchema,
 } from '../model/employee-input';
 
 const CONFLICT = 409;
@@ -22,6 +25,10 @@ export function EmployeeCreatePage() {
   const { t } = useTranslate();
   const navigate = useNavigate();
   const [createEmployee] = useCreateEmployeeMutation();
+  const form = useForm({
+    defaultValues: employeeFormDefaults,
+    resolver: yupResolver(employeeInputSchema),
+  });
 
   const onSubmit = useCallback(
     async (values: EmployeeInput): Promise<EmployeeFormResult> => {
@@ -52,11 +59,12 @@ export function EmployeeCreatePage() {
 
   return (
     <EmployeeShell title={t('employee-create-title')}>
-      <EmployeeGeneralForm
-        defaultValues={employeeFormDefaults}
-        onSubmit={onSubmit}
-        submitLabel={t('employee-create-submit')}
-      />
+      <FormProvider {...form}>
+        <EmployeeGeneralForm
+          onSubmit={onSubmit}
+          submitLabel={t('employee-create-submit')}
+        />
+      </FormProvider>
     </EmployeeShell>
   );
 }

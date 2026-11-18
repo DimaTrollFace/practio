@@ -1,5 +1,7 @@
-import { isRole, Permission } from '@practio/permissions';
-import { useCallback, useMemo } from 'react';
+import { Permission } from '@practio/permissions';
+import { useCallback } from 'react';
+import { yupResolver } from '@hookform/resolvers/yup';
+import { FormProvider, useForm } from 'react-hook-form';
 import { toast } from 'react-toastify';
 import { useTypedParams } from 'react-router-typesafe-routes';
 import { isRtkApiError } from '@/shared/api';
@@ -14,9 +16,8 @@ import {
   type EmployeeFormResult,
 } from '../components/employee-general-form';
 import {
-  type EmployeeFormValues,
   type EmployeeInput,
-  employeeFormDefaults,
+  employeeInputSchema,
 } from '../model/employee-input';
 import type { EmployeeDetails } from '../types/employee';
 import styles from './employee-general-tab.module.scss';
@@ -41,7 +42,8 @@ export function EmployeeGeneralTab() {
     return <EmployeeLoadError error={error} onRetry={refetch} />;
   }
 
-  return <EmployeeGeneralTabForm employee={employee} />;
+  // A different employee starts a fresh form.
+  return <EmployeeGeneralTabForm key={employee.id} employee={employee} />;
 }
 
 function EmployeeGeneralTabForm({ employee }: { employee: EmployeeDetails }) {
@@ -49,16 +51,12 @@ function EmployeeGeneralTabForm({ employee }: { employee: EmployeeDetails }) {
   const hasPermission = useHasPermission();
   const [updateEmployee] = useUpdateEmployeeMutation();
 
-  const defaultValues = useMemo<EmployeeFormValues>(
-    () => ({
-      firstName: employee.firstName,
-      lastName: employee.lastName,
-      email: employee.email,
-      // The API sends the role as a string; anything unknown falls back to the default.
-      role: isRole(employee.role) ? employee.role : employeeFormDefaults.role,
-    }),
-    [employee],
-  );
+  // Read once on mount; later refetches don't reset what the user is editing.
+  const form = useForm({
+    // Keeps only the form's fields, trimmed like the schema expects.
+    defaultValues: employeeInputSchema.cast(employee, { stripUnknown: true }),
+    resolver: yupResolver(employeeInputSchema),
+  });
 
   const onSubmit = useCallback(
     async (values: EmployeeInput): Promise<EmployeeFormResult> => {
@@ -80,13 +78,12 @@ function EmployeeGeneralTabForm({ employee }: { employee: EmployeeDetails }) {
   );
 
   return (
-    <EmployeeGeneralForm
-      // A different employee starts a fresh form.
-      key={employee.id}
-      defaultValues={defaultValues}
-      onSubmit={onSubmit}
-      submitLabel={t('employee-save-submit')}
-      readOnly={!hasPermission(Permission.EmployeesWrite)}
-    />
+    <FormProvider {...form}>
+      <EmployeeGeneralForm
+        onSubmit={onSubmit}
+        submitLabel={t('employee-save-submit')}
+        readOnly={!hasPermission(Permission.EmployeesWrite)}
+      />
+    </FormProvider>
   );
 }
