@@ -228,4 +228,98 @@ describe('employeesApi', () => {
       list.unsubscribe();
     });
   });
+
+  describe('employee', () => {
+    const user = {
+      id: 'u1',
+      email: 'ada@example.com',
+      firstName: 'Ada',
+      lastName: 'Lovelace',
+      role: 'doctor',
+      createdAt: '2026-01-02T03:04:05.000Z',
+    };
+
+    async function fetchEmployee(id: string) {
+      const request = store.dispatch(
+        employeesApi.endpoints.employee.initiate(id),
+      );
+      const result = await request;
+      request.unsubscribe();
+      return result;
+    }
+
+    it('loads one employee with its names kept apart', async () => {
+      fetchMock.mockResolvedValue(jsonResponse(user));
+
+      const result = await fetchEmployee('u1');
+
+      expect(requestedUrl().pathname).toBe('/api/users/u1');
+      expect(result.data).toEqual({
+        id: 'u1',
+        name: 'Ada Lovelace',
+        firstName: 'Ada',
+        lastName: 'Lovelace',
+        email: 'ada@example.com',
+        role: 'doctor',
+        createdAt: '2026-01-02T03:04:05.000Z',
+      });
+    });
+
+    it('returns the status of a missing employee', async () => {
+      fetchMock.mockResolvedValue(jsonResponse(null, 404));
+
+      const result = await fetchEmployee('u1');
+
+      expect(result.error).toEqual({ code: 404, data: null });
+    });
+
+    it('patches the employee and refetches it and the list', async () => {
+      const changed = { ...user, lastName: 'King' };
+      fetchMock.mockImplementation(async (input) => {
+        const request = input as Request;
+        if (request.method === 'PATCH') return jsonResponse(changed);
+        if (new URL(request.url).pathname === '/api/users/u1') {
+          return jsonResponse(user);
+        }
+        return jsonResponse({ items: [], total: 0, limit: 10, offset: 0 });
+      });
+      const getsOf = (pathname: string) =>
+        fetchMock.mock.calls.filter(
+          ([input]) =>
+            (input as Request).method === 'GET' &&
+            new URL((input as Request).url).pathname === pathname,
+        );
+      // Subscribed, as on the employee page and the list.
+      const employee = store.dispatch(
+        employeesApi.endpoints.employee.initiate('u1'),
+      );
+      const list = store.dispatch(
+        employeesApi.endpoints.employees.initiate(baseQuery),
+      );
+      await Promise.all([employee, list]);
+
+      const update = store.dispatch(
+        employeesApi.endpoints.updateEmployee.initiate({
+          id: 'u1',
+          body: { lastName: 'King' },
+        }),
+      );
+      const result = await update;
+      update.reset();
+
+      const patch = fetchMock.mock.calls
+        .map(([input]) => input as Request)
+        .find((request) => request.method === 'PATCH');
+      if (!patch) throw new Error('No PATCH request was sent.');
+      expect(new URL(patch.url).pathname).toBe('/api/users/u1');
+      await expect(patch.json()).resolves.toEqual({ lastName: 'King' });
+      expect(result.data?.name).toBe('Ada King');
+      await waitFor(() => {
+        expect(getsOf('/api/users/u1')).toHaveLength(2);
+        expect(getsOf('/api/users')).toHaveLength(2);
+      });
+      employee.unsubscribe();
+      list.unsubscribe();
+    });
+  });
 });

@@ -4,13 +4,16 @@ import { fetchApi, rtkApi, type components } from '@/shared/api';
 import type { SortOrder } from '@/shared/list-state';
 import { formatFullName } from '@/shared/session';
 import type { EmployeeSortField } from '../model/employees-list-params';
-import type { Employee } from '../types/employee';
+import type { Employee, EmployeeDetails } from '../types/employee';
 
 type UserListItem = components['schemas']['UserListItemResponseDto'];
 export type CreateEmployeeInput = components['schemas']['CreateUserRequestDto'];
+export type UpdateEmployeeInput = components['schemas']['UpdateUserRequestDto'];
 
-// Creating an employee refreshes every cached page of the list.
+// Creating or changing an employee refreshes every cached page of the list.
 const EMPLOYEE_LIST_TAG = 'EmployeeList';
+// One employee, by id: saving it refreshes the employee page.
+const EMPLOYEE_TAG = 'Employee';
 
 export type EmployeesQuery = {
   search: string;
@@ -36,8 +39,16 @@ export function toEmployee(user: UserListItem): Employee {
   };
 }
 
+export function toEmployeeDetails(user: UserListItem): EmployeeDetails {
+  return {
+    ...toEmployee(user),
+    firstName: user.firstName,
+    lastName: user.lastName,
+  };
+}
+
 export const employeesApi = rtkApi
-  .enhanceEndpoints({ addTagTypes: [EMPLOYEE_LIST_TAG] })
+  .enhanceEndpoints({ addTagTypes: [EMPLOYEE_LIST_TAG, EMPLOYEE_TAG] })
   .injectEndpoints({
     endpoints: (build) => ({
       employees: build.query<EmployeesPage, EmployeesQuery>({
@@ -90,7 +101,56 @@ export const employeesApi = rtkApi
         },
         invalidatesTags: [EMPLOYEE_LIST_TAG],
       }),
+      employee: build.query<EmployeeDetails, string>({
+        async queryFn(id) {
+          try {
+            const { data, error, response } = await fetchApi.GET(
+              '/api/users/{id}',
+              { params: { path: { id } } },
+            );
+
+            if (!response.ok || !data) {
+              return { error: { code: response.status, data: error } };
+            }
+
+            return { data: toEmployeeDetails(data) };
+          } catch (cause) {
+            return { error: { code: 0, data: cause } };
+          }
+        },
+        providesTags: (_result, _error, id) => [{ type: EMPLOYEE_TAG, id }],
+      }),
+      updateEmployee: build.mutation<
+        EmployeeDetails,
+        { id: string; body: UpdateEmployeeInput }
+      >({
+        async queryFn({ id, body }) {
+          try {
+            const { data, error, response } = await fetchApi.PATCH(
+              '/api/users/{id}',
+              { params: { path: { id } }, body },
+            );
+
+            if (!response.ok || !data) {
+              return { error: { code: response.status, data: error } };
+            }
+
+            return { data: toEmployeeDetails(data) };
+          } catch (cause) {
+            return { error: { code: 0, data: cause } };
+          }
+        },
+        invalidatesTags: (_result, _error, { id }) => [
+          { type: EMPLOYEE_TAG, id },
+          EMPLOYEE_LIST_TAG,
+        ],
+      }),
     }),
   });
 
-export const { useEmployeesQuery, useCreateEmployeeMutation } = employeesApi;
+export const {
+  useEmployeesQuery,
+  useCreateEmployeeMutation,
+  useEmployeeQuery,
+  useUpdateEmployeeMutation,
+} = employeesApi;

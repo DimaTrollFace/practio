@@ -1,0 +1,59 @@
+// The layout gives the page a fixed-height row; the card fills it.
+.root {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  padding: 1.6rem;
+}
+
+// Top, body and footer in a column; only the body scrolls.
+.card {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  overflow: hidden;
+  border-radius: 0.8rem;
+  box-shadow: 0 0.1rem 0.2rem rgba(0, 0, 0, 0.05);
+}
+
+.top {
+  flex-shrink: 0;
+  padding-inline: 1.6rem;
+  border-bottom: 1px solid var(--mui-palette-divider);
+}
+
+// At least the scroll area's height and a column, so a loading or error
+// state can grow with `flex: 1` and center itself.
+.body {
+  display: flex;
+  flex-direction: column;
+  min-height: 100%;
+  padding: 1.6rem;
+}
+
+// Outside the scroll area, so it never covers the last field.
+.footer {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.8rem;
+  justify-content: flex-end;
+  padding: 1.2rem 1.6rem;
+  border-top: 1px solid var(--mui-palette-divider);
+
+  // A page without actions shows no empty bar.
+  &:empty {
+    display: none;
+  }
+}
+
+@include media.up(sm) {
+  .root,
+  .body {
+    padding: 2.4rem;
+  }
+
+  .footer {
+    padding-inline: 2.4rem;
+  }
+}

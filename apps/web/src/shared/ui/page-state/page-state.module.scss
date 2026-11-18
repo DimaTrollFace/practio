@@ -1,0 +1,40 @@
+// Takes the free height of a flex column and centers itself in it.
+.root {
+  display: flex;
+  flex: 1 0 auto;
+  flex-direction: column;
+  gap: 1.6rem;
+  align-items: center;
+  justify-content: center;
+  padding: 4rem 1.6rem;
+  text-align: center;
+}
+
+// A soft tile, not an alert: tinted with the primary color.
+.icon {
+  display: grid;
+  place-items: center;
+  width: 6.4rem;
+  height: 6.4rem;
+  border-radius: 1.2rem;
+  color: var(--mui-palette-primary-main);
+  background: rgba(var(--mui-palette-primary-mainChannel) / 0.08);
+
+  svg {
+    font-size: 3.2rem;
+  }
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+
+.description {
+  max-width: 36rem;
+}
+
+.action {
+  margin-top: 0.8rem;
+}

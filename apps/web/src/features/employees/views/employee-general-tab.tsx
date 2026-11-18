@@ -1,4 +1,92 @@
-// The General form comes with edit mode.
+import { isRole, Permission } from '@practio/permissions';
+import { useCallback, useMemo } from 'react';
+import { toast } from 'react-toastify';
+import { useTypedParams } from 'react-router-typesafe-routes';
+import { isRtkApiError } from '@/shared/api';
+import { useTranslate } from '@/shared/i18n';
+import { routes } from '@/shared/router';
+import { useHasPermission } from '@/shared/session';
+import { Loading } from '@/shared/ui';
+import { useEmployeeQuery, useUpdateEmployeeMutation } from '../api/employees';
+import { EmployeeLoadError } from '../components/employee-load-error';
+import {
+  EmployeeGeneralForm,
+  type EmployeeFormResult,
+} from '../components/employee-general-form';
+import {
+  type EmployeeFormValues,
+  type EmployeeInput,
+  employeeFormDefaults,
+} from '../model/employee-input';
+import type { EmployeeDetails } from '../types/employee';
+import styles from './employee-general-tab.module.scss';
+
+const CONFLICT = 409;
+
+// Loads the employee itself, like every tab loads its own data.
 export function EmployeeGeneralTab() {
-  return <div data-testid="employee-general" />;
+  const { id } = useTypedParams(routes.employees.detail);
+  // `data` stays while a save refetches, so the form doesn't remount.
+  const { data: employee, error, isLoading, refetch } = useEmployeeQuery(id);
+
+  if (isLoading) {
+    return (
+      <div className={styles.loading}>
+        <Loading data-testid="employee-loading" />
+      </div>
+    );
+  }
+
+  if (!employee) {
+    return <EmployeeLoadError error={error} onRetry={refetch} />;
+  }
+
+  return <EmployeeGeneralTabForm employee={employee} />;
+}
+
+function EmployeeGeneralTabForm({ employee }: { employee: EmployeeDetails }) {
+  const { t } = useTranslate();
+  const hasPermission = useHasPermission();
+  const [updateEmployee] = useUpdateEmployeeMutation();
+
+  const defaultValues = useMemo<EmployeeFormValues>(
+    () => ({
+      firstName: employee.firstName,
+      lastName: employee.lastName,
+      email: employee.email,
+      // The API sends the role as a string; anything unknown falls back to the default.
+      role: isRole(employee.role) ? employee.role : employeeFormDefaults.role,
+    }),
+    [employee],
+  );
+
+  const onSubmit = useCallback(
+    async (values: EmployeeInput): Promise<EmployeeFormResult> => {
+      const result = await updateEmployee({ id: employee.id, body: values });
+
+      if (isRtkApiError(result)) {
+        if ('code' in result.error && result.error.code === CONFLICT) {
+          return { ok: false, errors: { email: 'employee-email-taken' } };
+        }
+
+        toast.error(t('employee-save-failed'));
+        return { ok: false };
+      }
+
+      toast.success(t('employee-saved'));
+      return { ok: true };
+    },
+    [employee.id, t, updateEmployee],
+  );
+
+  return (
+    <EmployeeGeneralForm
+      // A different employee starts a fresh form.
+      key={employee.id}
+      defaultValues={defaultValues}
+      onSubmit={onSubmit}
+      submitLabel={t('employee-save-submit')}
+      readOnly={!hasPermission(Permission.EmployeesWrite)}
+    />
+  );
 }

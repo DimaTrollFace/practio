@@ -1,47 +1,27 @@
-import SearchOffIcon from '@mui/icons-material/SearchOff';
-import { Box, BoxProps, Typography, TypographyProps } from '@mui/material';
-import clsx from 'clsx';
-import type { ReactNode } from 'react';
+import { SearchOffOutlined } from '@mui/icons-material';
 import { useTranslate } from '@/shared/i18n';
-import styles from './list-result-empty.module.scss';
+import { PageState, type PageStateProps } from '../page-state';
 
-export type ListResultEmptyProps = BoxProps & {
-  title?: ReactNode;
-  titleProps?: TypographyProps;
-  subtitle?: ReactNode;
-  subtitleProps?: TypographyProps;
-  iconSlot?: ReactNode;
-  controlSlot?: ReactNode;
-};
+export type ListResultEmptyProps = Partial<PageStateProps>;
 
+// A list with no rows: the same state view as an empty or failed page,
+// with list defaults ("No results", change the filters).
 export const ListResultEmpty = ({
+  icon = <SearchOffOutlined />,
   title,
-  titleProps,
-  subtitle,
-  subtitleProps,
-  iconSlot = <SearchOffIcon sx={{ fontSize: '7rem' }} />,
-  controlSlot,
-  className,
+  description,
+  'data-testid': testId = 'list-result-empty',
   ...rest
 }: ListResultEmptyProps) => {
   const { t } = useTranslate();
 
   return (
-    <Box
-      data-testid="list-result-empty"
+    <PageState
       {...rest}
-      className={clsx(styles.root, className)}
-    >
-      {iconSlot}
-      <div>
-        <Typography variant="h6" {...titleProps}>
-          {title ?? t('list-empty-title')}
-        </Typography>
-        <Typography variant="body1" {...subtitleProps}>
-          {subtitle ?? t('list-empty-subtitle')}
-        </Typography>
-      </div>
-      {controlSlot}
-    </Box>
+      icon={icon}
+      title={title ?? t('list-empty-title')}
+      description={description ?? t('list-empty-subtitle')}
+      data-testid={testId}
+    />
   );
 };

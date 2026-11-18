@@ -44,6 +44,15 @@ const ada: CurrentUser = {
   role: 'admin',
 };
 
+const grace = {
+  id: '42',
+  email: 'grace@example.com',
+  firstName: 'Grace',
+  lastName: 'Hopper',
+  role: 'doctor',
+  createdAt: '2026-01-02T03:04:05.000Z',
+};
+
 function pathOf(input: Parameters<typeof fetch>[0]): string {
   const url = input instanceof Request ? input.url : String(input);
 
@@ -59,6 +68,14 @@ function answerAsSignedIn(user: CurrentUser) {
   fetchMock.mockImplementation(async (input) => {
     if (pathOf(input) === '/api/auth/me') {
       return new Response(JSON.stringify(user), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    }
+
+    // The employee page loads employee 42.
+    if (pathOf(input) === '/api/users/42') {
+      return new Response(JSON.stringify(grace), {
         status: 200,
         headers: { 'content-type': 'application/json' },
       });
@@ -173,7 +190,7 @@ describe('router guards', () => {
       await waitFor(() =>
         expect(router.state.location.pathname).toBe('/employees/42/general'),
       );
-      expect(await screen.findByTestId('employee-general')).toBeTruthy();
+      expect(await screen.findByTestId('employee-general-form')).toBeTruthy();
       expect(
         screen
           .getByTestId('employee-tab-general')

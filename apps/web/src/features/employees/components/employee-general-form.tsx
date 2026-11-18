@@ -1,11 +1,12 @@
 import { yupResolver } from '@hookform/resolvers/yup';
 import { Button, Grid, Typography } from '@mui/material';
+import { useId } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { UnsavedChangesGuard, useFieldProps } from '@/shared/form';
 import { useTranslate } from '@/shared/i18n';
 import { routes, useGoBack } from '@/shared/router';
 import { useSourceRoles } from '@/shared/sources';
-import { Input, Select } from '@/shared/ui';
+import { InnerPageFooter, Input, Select } from '@/shared/ui';
 import {
   type EmployeeFormValues,
   type EmployeeInput,
@@ -39,6 +40,8 @@ export function EmployeeGeneralForm({
   const getFieldProps = useFieldProps();
   const sourceRoles = useSourceRoles();
   const goBack = useGoBack(routes.employees.$buildPath({}));
+  // The buttons render in the page footer, outside the <form>; `form` links them.
+  const formId = useId();
 
   const { control, handleSubmit, formState, reset, setError } = useForm({
     defaultValues,
@@ -62,6 +65,7 @@ export function EmployeeGeneralForm({
 
   return (
     <form
+      id={formId}
       className={styles.root}
       // Leave checks to Yup so the messages stay translated.
       noValidate
@@ -149,7 +153,7 @@ export function EmployeeGeneralForm({
         </Grid>
       </Grid>
       {readOnly ? null : (
-        <div className={styles.actions}>
+        <InnerPageFooter>
           <Button
             onClick={goBack}
             variant="outlined"
@@ -159,13 +163,14 @@ export function EmployeeGeneralForm({
           </Button>
           <Button
             type="submit"
+            form={formId}
             variant="contained"
             loading={formState.isSubmitting}
             data-testid="employee-submit"
           >
             {submitLabel}
           </Button>
-        </div>
+        </InnerPageFooter>
       )}
     </form>
   );

@@ -9,3 +9,9 @@ export type Employee = {
   /** ISO date-time the account was created. */
   createdAt: string;
 };
+
+/** One employee as the employee page shows it: the names stay separate for the form. */
+export type EmployeeDetails = Employee & {
+  firstName: string;
+  lastName: string;
+};

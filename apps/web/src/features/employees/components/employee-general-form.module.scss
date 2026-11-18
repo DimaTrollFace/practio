@@ -9,12 +9,3 @@
   flex-direction: column;
   gap: 0.4rem;
 }
-
-// Divided from the fields like a card footer.
-.actions {
-  display: flex;
-  gap: 0.8rem;
-  justify-content: flex-end;
-  padding-top: 1.6rem;
-  border-top: 1px solid var(--mui-palette-divider);
-}

@@ -118,6 +118,15 @@ void i18n.use(initReactI18next).init({
         'employee-created': 'Employee created.',
         'employee-create-failed': 'Could not create the employee. Try again.',
         'employee-email-taken': 'An employee with this email already exists.',
+        'employee-save-submit': 'Save changes',
+        'employee-saved': 'Changes saved.',
+        'employee-save-failed': 'Could not save the changes. Try again.',
+        'employee-not-found-title': 'Employee not found',
+        'employee-not-found': 'This employee does not exist or was removed.',
+        'employee-load-failed-title': "Couldn't load the employee",
+        'employee-load-failed':
+          'Something went wrong. Check your connection and try again.',
+        retry: 'Retry',
         'unsaved-changes-title': 'Discard changes?',
         'unsaved-changes-text':
           'You have unsaved changes. If you leave this page, they will be lost.',

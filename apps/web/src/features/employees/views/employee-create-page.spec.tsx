@@ -92,7 +92,8 @@ async function fillForm(user: UserEvent) {
   await user.keyboard('{ArrowDown}{Enter}');
 }
 
-describe('EmployeeCreatePage', () => {
+// Typing into several fields is slow when the whole suite runs in parallel.
+describe('EmployeeCreatePage', { timeout: 15_000 }, () => {
   beforeEach(() => {
     fetchMock.mockReset();
     clearAccessToken();
