@@ -127,6 +127,8 @@ void i18n.use(initReactI18next).init({
         'employee-load-failed':
           'Something went wrong. Check your connection and try again.',
         retry: 'Retry',
+        'action-cancel': 'Cancel',
+        'action-confirm': 'Confirm',
         'unsaved-changes-title': 'Discard changes?',
         'unsaved-changes-text':
           'You have unsaved changes. If you leave this page, they will be lost.',

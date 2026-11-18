@@ -1,0 +1,30 @@
+// Mounted on the dialog root; `.loading` dims the content and shows the bar.
+.root {
+  --confirm-dialog-progress-opacity: 0;
+  --confirm-dialog-content-opacity: 1;
+}
+
+.loading {
+  --confirm-dialog-progress-opacity: 1;
+  --confirm-dialog-content-opacity: 0.72;
+
+  .content {
+    pointer-events: none;
+  }
+}
+
+// Always rendered, so the layout doesn't jump when loading starts.
+.progress {
+  opacity: var(--confirm-dialog-progress-opacity);
+}
+
+.content {
+  opacity: var(--confirm-dialog-content-opacity);
+}
+
+.alert {
+  padding: 0.3rem 1.2rem;
+  font-size: 1.3rem;
+  border-color: transparent;
+  border-radius: 0.8rem;
+}

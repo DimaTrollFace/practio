@@ -1,18 +1,14 @@
-import { useState } from 'react';
+import { useOpen } from '@/shared/ui';
 import { MobileBar } from './bar';
 import { NavigationDrawer } from './drawer';
 
 export function MobileNavigation() {
-  const [open, setOpen] = useState(false);
-
-  const close = () => {
-    setOpen(false);
-  };
+  const { isOpen, onOpen, onClose } = useOpen();
 
   return (
     <>
-      <MobileBar onOpen={() => setOpen(true)} />
-      <NavigationDrawer open={open} onClose={close} />
+      <MobileBar onOpen={onOpen} />
+      <NavigationDrawer open={isOpen} onClose={onClose} />
     </>
   );
 }

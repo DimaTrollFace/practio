@@ -1,7 +1,8 @@
 import { Check, Close, FilterAltOff, FilterList } from '@mui/icons-material';
 import { Button, Drawer, IconButton, Typography } from '@mui/material';
-import { type ReactNode, useState } from 'react';
+import type { ReactNode } from 'react';
 import { useTranslate } from '@/shared/i18n';
+import { useOpen } from '../use-open';
 import styles from './filter-panel-drawer.module.scss';
 
 type FilterPanelDrawerProps = {
@@ -21,28 +22,26 @@ export const FilterPanelDrawer = ({
   isClearable,
 }: FilterPanelDrawerProps) => {
   const { t } = useTranslate();
-  const [open, setOpen] = useState(false);
-
-  const close = () => setOpen(false);
+  const { isOpen, onOpen, onClose } = useOpen();
 
   const apply = () => {
     onApply?.();
-    close();
+    onClose();
   };
 
   return (
     <div className={styles.root}>
       <Button
         startIcon={<FilterList />}
-        onClick={() => setOpen(true)}
+        onClick={onOpen}
         data-testid="filter-panel-open"
       >
         {t('filter-panel-open')}
       </Button>
       <Drawer
         anchor="right"
-        open={open}
-        onClose={close}
+        open={isOpen}
+        onClose={onClose}
         slotProps={{ paper: { className: styles.paper } }}
         data-testid="filter-panel-drawer"
       >
@@ -52,7 +51,7 @@ export const FilterPanelDrawer = ({
           </Typography>
           <IconButton
             aria-label={t('filter-panel-close')}
-            onClick={close}
+            onClick={onClose}
             data-testid="filter-panel-close"
           >
             <Close />

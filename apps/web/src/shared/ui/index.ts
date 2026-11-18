@@ -1,3 +1,10 @@
+export { DialogConfirm, withConfirm } from './confirm-dialog';
+export type {
+  ConfirmDialogButtonProps,
+  ConfirmOptions,
+  DialogConfirmProps,
+  WithConfirmProps,
+} from './confirm-dialog';
 export { DataGridContainer, DataGridSegment } from './data-grid';
 export type { DataGridContainerProps, DataGridSegmentProps } from './data-grid';
 export {
@@ -45,3 +52,5 @@ export type {
 } from './table';
 export { theme } from './theme';
 export { mergeRef, useMergeRef } from './use-merge-ref';
+export { useOpen } from './use-open';
+export type { UseOpenResult } from './use-open';
