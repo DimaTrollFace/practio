@@ -1,5 +1,6 @@
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
+import { ROLES } from '@practio/permissions';
 import { describe, expect, it } from 'vitest';
 import { ListUsersQueryDto } from './list-users.query.dto';
 
@@ -50,7 +51,7 @@ describe('ListUsersQueryDto', () => {
     for (const order of ['asc', 'desc']) {
       await expect(invalidFields({ order })).resolves.toEqual([]);
     }
-    for (const role of ['admin', 'doctor', 'nurse', 'receptionist']) {
+    for (const role of ROLES) {
       await expect(invalidFields({ role })).resolves.toEqual([]);
     }
   });

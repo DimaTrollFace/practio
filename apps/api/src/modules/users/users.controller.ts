@@ -1,7 +1,9 @@
-import { Controller, Get, Query } from '@nestjs/common';
+import { Body, Controller, Get, Post, Query } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
+  ApiConflictResponse,
+  ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiOkResponse,
   ApiTags,
@@ -9,8 +11,12 @@ import {
 } from '@nestjs/swagger';
 import { Permission } from '@practio/permissions';
 import { RequirePermissions } from '../../shared/require-permissions';
+import { CreateUserRequestDto } from './dto/create-user.request.dto';
 import { ListUsersQueryDto } from './dto/list-users.query.dto';
-import { UsersPageResponseDto } from './dto/users-page.response.dto';
+import {
+  UserListItemResponseDto,
+  UsersPageResponseDto,
+} from './dto/users-page.response.dto';
 import { UsersService } from './users.service';
 
 // Protected by the global access token guard.
@@ -37,6 +43,25 @@ export class UsersController {
       orderBy: query.orderBy,
       order: query.order,
       role: query.role,
+    });
+  }
+
+  @Post()
+  @RequirePermissions(Permission.EmployeesWrite)
+  @ApiCreatedResponse({
+    type: UserListItemResponseDto,
+    description: 'The created user. The password is unknown until reset.',
+  })
+  @ApiBadRequestResponse({ description: 'Invalid body.' })
+  @ApiUnauthorizedResponse({ description: 'Missing or invalid access token.' })
+  @ApiForbiddenResponse({ description: 'The role lacks employees:write.' })
+  @ApiConflictResponse({ description: 'The email is already taken.' })
+  create(@Body() body: CreateUserRequestDto): Promise<UserListItemResponseDto> {
+    return this.usersService.create({
+      email: body.email,
+      firstName: body.firstName,
+      lastName: body.lastName,
+      role: body.role,
     });
   }
 }

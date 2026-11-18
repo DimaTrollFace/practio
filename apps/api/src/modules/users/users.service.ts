@@ -1,7 +1,11 @@
-import { Injectable } from '@nestjs/common';
+import { randomBytes } from 'node:crypto';
+import { ConflictException, Injectable } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { hash } from 'bcrypt';
+import { QueryFailedError, Repository } from 'typeorm';
+import { normalizeEmail } from '../../shared/normalize-email';
 import {
+  CreateUserInput,
   ListUsersQuery,
   User,
   UserSortField,
@@ -9,6 +13,10 @@ import {
   UsersPage,
 } from './user';
 import { UserOrmEntity } from './user.orm-entity';
+
+// Same cost as the auth hasher, so the hash passes its bcrypt check.
+const BCRYPT_COST = 10;
+const UNIQUE_VIOLATION = '23505';
 
 // Columns per sort field. Each list ends before the id tie-breaker.
 const SORT_COLUMNS: Record<UserSortField, string[]> = {
@@ -30,6 +38,30 @@ export class UsersService {
 
   findByEmail(email: string): Promise<User | null> {
     return this.users.findOneBy({ email });
+  }
+
+  // Nobody learns the password: the employee sets one through forgot-password.
+  async create(input: CreateUserInput): Promise<UserSummary> {
+    const passwordHash = await hash(
+      randomBytes(32).toString('base64url'),
+      BCRYPT_COST,
+    );
+
+    try {
+      const row = await this.users.save(
+        this.users.create({
+          ...input,
+          email: normalizeEmail(input.email),
+          passwordHash,
+        }),
+      );
+      return toUserSummary(row);
+    } catch (error) {
+      if (isUniqueViolation(error)) {
+        throw new ConflictException('A user with this email already exists.');
+      }
+      throw error;
+    }
   }
 
   async list(query: ListUsersQuery): Promise<UsersPage> {
@@ -74,6 +106,14 @@ export class UsersService {
 
     return { items: rows.map(toUserSummary), total, limit, offset };
   }
+}
+
+function isUniqueViolation(error: unknown): boolean {
+  return (
+    error instanceof QueryFailedError &&
+    (error.driverError as { code?: string } | undefined)?.code ===
+      UNIQUE_VIOLATION
+  );
 }
 
 function escapeLikePattern(value: string): string {

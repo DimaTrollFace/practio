@@ -20,6 +20,14 @@ export interface UserSummary {
   createdAt: Date;
 }
 
+// What creating a user takes. The password is generated, never given.
+export interface CreateUserInput {
+  email: string;
+  firstName: string;
+  lastName: string;
+  role: Role;
+}
+
 export const USER_SORT_FIELDS = ['name', 'email', 'createdAt'] as const;
 export type UserSortField = (typeof USER_SORT_FIELDS)[number];
 

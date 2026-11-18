@@ -109,7 +109,7 @@ export interface paths {
     };
     get: operations['UsersController_list'];
     put?: never;
-    post?: never;
+    post: operations['UsersController_create'];
     delete?: never;
     options?: never;
     head?: never;
@@ -183,6 +183,13 @@ export interface components {
       total: number;
       limit: number;
       offset: number;
+    };
+    CreateUserRequestDto: {
+      /** Format: email */
+      email: string;
+      firstName: string;
+      lastName: string;
+      role: components['schemas']['Role'];
     };
   };
   responses: never;
@@ -418,6 +425,58 @@ export interface operations {
       };
       /** @description The role lacks employees:read. */
       403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  UsersController_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateUserRequestDto'];
+      };
+    };
+    responses: {
+      /** @description The created user. The password is unknown until reset. */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['UserListItemResponseDto'];
+        };
+      };
+      /** @description Invalid body. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing or invalid access token. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The role lacks employees:write. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The email is already taken. */
+      409: {
         headers: {
           [name: string]: unknown;
         };
