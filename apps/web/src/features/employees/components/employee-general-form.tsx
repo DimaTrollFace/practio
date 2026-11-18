@@ -1,10 +1,9 @@
 import { yupResolver } from '@hookform/resolvers/yup';
 import { Button, Grid, Typography } from '@mui/material';
-import { Controller, type Resolver, useForm } from 'react-hook-form';
-import { Link as RouterLink } from 'react-router';
-import { useFieldProps } from '@/shared/form';
+import { Controller, useForm } from 'react-hook-form';
+import { UnsavedChangesGuard, useFieldProps } from '@/shared/form';
 import { useTranslate } from '@/shared/i18n';
-import { routes } from '@/shared/router';
+import { routes, useGoBack } from '@/shared/router';
 import { useSourceRoles } from '@/shared/sources';
 import { Input, Select } from '@/shared/ui';
 import {
@@ -12,16 +11,7 @@ import {
   type EmployeeInput,
   employeeInputSchema,
 } from '../model/employee-input';
-import { UnsavedChangesGuard } from './unsaved-changes-guard';
 import styles from './employee-general-form.module.scss';
-
-// yupResolver types the form values as the schema's output, but the form starts
-// with no role (null) and Yup rejects that on submit.
-const resolver = yupResolver(employeeInputSchema) as Resolver<
-  EmployeeFormValues,
-  unknown,
-  EmployeeInput
->;
 
 /** Translation keys of server-side errors, per field. */
 export type EmployeeFormErrors = Partial<Record<keyof EmployeeInput, string>>;
@@ -48,14 +38,11 @@ export function EmployeeGeneralForm({
   const { t } = useTranslate();
   const getFieldProps = useFieldProps();
   const sourceRoles = useSourceRoles();
+  const goBack = useGoBack(routes.employees.$buildPath({}));
 
-  const { control, handleSubmit, formState, reset, setError } = useForm<
-    EmployeeFormValues,
-    unknown,
-    EmployeeInput
-  >({
+  const { control, handleSubmit, formState, reset, setError } = useForm({
     defaultValues,
-    resolver,
+    resolver: yupResolver(employeeInputSchema),
   });
   const isLocked = readOnly || formState.isSubmitting;
 
@@ -164,8 +151,7 @@ export function EmployeeGeneralForm({
       {readOnly ? null : (
         <div className={styles.actions}>
           <Button
-            component={RouterLink}
-            to={routes.employees.$buildPath({})}
+            onClick={goBack}
             variant="outlined"
             data-testid="employee-cancel"
           >

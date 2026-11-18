@@ -9,4 +9,9 @@ export { useFilterInputProps } from './use-filter-form/use-filter-input-props';
 export type { FilterInputPropsMapper } from './use-filter-form/use-filter-input-props';
 export { useFilterSelectProps } from './use-filter-form/use-filter-select-props';
 export type { FilterSelectPropsMapper } from './use-filter-form/use-filter-select-props';
+export {
+  LEAVE_WITHOUT_ASKING,
+  UnsavedChangesGuard,
+} from './unsaved-changes-guard';
+export type { UnsavedChangesGuardProps } from './unsaved-changes-guard';
 export { installYupMessages } from './yup-messages';

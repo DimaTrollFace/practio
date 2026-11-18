@@ -53,7 +53,7 @@ const createRequests = () =>
 const openRouters: ReturnType<typeof createMemoryRouter>[] = [];
 
 // The list sits below the new page in history, as after clicking Add.
-function renderPage() {
+function renderPage(listUrl = '/employees') {
   const router = createMemoryRouter(
     [
       { path: '/employees', element: <div data-testid="employees-list" /> },
@@ -71,7 +71,7 @@ function renderPage() {
         element: <div data-testid="employee-general" />,
       },
     ],
-    { initialEntries: ['/employees', '/employees/new'], initialIndex: 1 },
+    { initialEntries: [listUrl, '/employees/new'], initialIndex: 1 },
   );
   openRouters.push(router);
   renderWithProviders(<RouterProvider router={router} />);
@@ -198,6 +198,18 @@ describe('EmployeeCreatePage', () => {
     await waitFor(() =>
       expect(router.state.location.pathname).toBe('/employees'),
     );
+  });
+
+  it('cancels back to the list with the filters it had', async () => {
+    const user = userEvent.setup();
+    const router = renderPage('/employees?search=ada&r=doctor&p=2');
+
+    await user.click(screen.getByTestId('employee-cancel'));
+
+    await waitFor(() =>
+      expect(router.state.location.pathname).toBe('/employees'),
+    );
+    expect(router.state.location.search).toBe('?search=ada&r=doctor&p=2');
   });
 
   it('leaves an untouched form without asking', async () => {

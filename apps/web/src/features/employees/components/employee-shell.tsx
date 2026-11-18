@@ -1,9 +1,8 @@
 import { ArrowBackOutlined } from '@mui/icons-material';
 import { Button, Divider, Paper, Typography } from '@mui/material';
 import type { ReactNode } from 'react';
-import { Link as RouterLink } from 'react-router';
 import { useTranslate } from '@/shared/i18n';
-import { routes } from '@/shared/router';
+import { routes, useGoBack } from '@/shared/router';
 import { HeaderSlotContent } from '@/shared/ui';
 import { EmployeeTabs } from './employee-tabs';
 import styles from './employee-shell.module.scss';
@@ -22,6 +21,7 @@ export function EmployeeShell({
   children,
 }: EmployeeShellProps) {
   const { t } = useTranslate();
+  const goBack = useGoBack(routes.employees.$buildPath({}));
 
   return (
     <>
@@ -34,11 +34,10 @@ export function EmployeeShell({
         >
           {title}
         </Typography>
-        {/* A link, not history back: tab switches add history entries. */}
+        {/* History back keeps the list's filters; tab switches replace history. */}
         <Button
           className={styles.back}
-          component={RouterLink}
-          to={routes.employees.$buildPath({})}
+          onClick={goBack}
           variant="outlined"
           startIcon={<ArrowBackOutlined />}
           data-testid="employee-back"

@@ -1,5 +1,6 @@
 import { screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router';
+import userEvent from '@testing-library/user-event';
+import { createMemoryRouter, MemoryRouter, RouterProvider } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { renderWithProviders } from '@/test/render';
 import { EmployeeTabs } from './employee-tabs';
@@ -42,5 +43,24 @@ describe('EmployeeTabs', () => {
 
     expect(general().getAttribute('aria-selected')).toBe('true');
     expect(schedules().getAttribute('aria-disabled')).toBe('true');
+  });
+
+  it('replaces history, so Back leaves the employee', async () => {
+    const user = userEvent.setup();
+    const tabs = <EmployeeTabs employeeId="42" />;
+    const router = createMemoryRouter(
+      [
+        { path: '/employees/42/general', element: tabs },
+        { path: '/employees/42/schedules', element: tabs },
+      ],
+      { initialEntries: ['/employees/42/general'] },
+    );
+    renderWithProviders(<RouterProvider router={router} />);
+
+    await user.click(schedules());
+
+    expect(router.state.location.pathname).toBe('/employees/42/schedules');
+    expect(router.state.historyAction).toBe('REPLACE');
+    router.dispose();
   });
 });

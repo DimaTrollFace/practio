@@ -2,6 +2,7 @@ import { useCallback } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'react-toastify';
 import { isRtkApiError } from '@/shared/api';
+import { LEAVE_WITHOUT_ASKING } from '@/shared/form';
 import { useTranslate } from '@/shared/i18n';
 import { routes } from '@/shared/router';
 import { useCreateEmployeeMutation } from '../api/employees';
@@ -10,7 +11,6 @@ import {
   type EmployeeFormResult,
 } from '../components/employee-general-form';
 import { EmployeeShell } from '../components/employee-shell';
-import { LEAVE_WITHOUT_ASKING } from '../components/unsaved-changes-guard';
 import {
   type EmployeeInput,
   employeeFormDefaults,
@@ -37,6 +37,7 @@ export function EmployeeCreatePage() {
       }
 
       toast.success(t('employee-created'));
+
       // Replace: Back from the new employee goes to the list, not to an empty form.
       navigate(
         routes.employees.detail.general.$buildPath({

@@ -10,7 +10,8 @@ export interface EmployeeTabsProps {
   employeeId?: string;
 }
 
-// Each tab is a route, so the URL decides which one is selected.
+// Each tab is a route, so the URL decides which one is selected. Tabs replace
+// history, so Back leaves the employee instead of stepping through tabs.
 export function EmployeeTabs({ employeeId }: EmployeeTabsProps) {
   const { t } = useTranslate();
   const onSchedules = useMatch(routes.employees.detail.schedules.$path());
@@ -28,6 +29,7 @@ export function EmployeeTabs({ employeeId }: EmployeeTabsProps) {
         label={t('employee-tab-general')}
         component={RouterLink}
         to={pathTo('general')}
+        replace
         data-testid="employee-tab-general"
       />
       <Tab
@@ -35,6 +37,7 @@ export function EmployeeTabs({ employeeId }: EmployeeTabsProps) {
         label={t('employee-tab-schedules')}
         component={RouterLink}
         to={pathTo('schedules')}
+        replace
         disabled={!employeeId}
         data-testid="employee-tab-schedules"
       />

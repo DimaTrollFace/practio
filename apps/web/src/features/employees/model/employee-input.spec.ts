@@ -40,11 +40,25 @@ describe('employeeInputSchema', () => {
     }
   });
 
-  it('requires every field of the empty form', async () => {
+  it('starts a new employee as a receptionist', () => {
+    expect(employeeFormDefaults).toEqual({
+      firstName: '',
+      lastName: '',
+      email: '',
+      role: Role.Receptionist,
+    });
+  });
+
+  it('requires the fields the empty form leaves blank', async () => {
     await expect(invalidPaths(employeeFormDefaults)).resolves.toEqual([
       'firstName',
       'lastName',
       'email',
+    ]);
+  });
+
+  it('requires a role once it is cleared', async () => {
+    await expect(invalidPaths({ ...valid, role: null })).resolves.toEqual([
       'role',
     ]);
   });
