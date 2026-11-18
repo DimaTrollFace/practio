@@ -27,7 +27,11 @@ export const ListResultEmpty = ({
   const { t } = useTranslate();
 
   return (
-    <Box {...rest} className={clsx(styles.root, className)}>
+    <Box
+      data-testid="list-result-empty"
+      {...rest}
+      className={clsx(styles.root, className)}
+    >
       {iconSlot}
       <div>
         <Typography variant="h6" {...titleProps}>

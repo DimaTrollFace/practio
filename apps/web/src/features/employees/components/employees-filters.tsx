@@ -10,7 +10,6 @@ import { useListStateContext } from '@/shared/list-state';
 import { useSourceRoles } from '@/shared/sources';
 import { FilterPanel, Input, Select } from '@/shared/ui';
 import type { EmployeesListFilters } from '../model/employees-list-params';
-import debounce from 'lodash/debounce';
 import { Grid } from '@mui/material';
 
 interface Props {
@@ -24,10 +23,6 @@ export function EmployeesFilters({ isLoading = false }: Props) {
   const { state, setFilters, resetFilters, hasFilters } =
     useListStateContext<EmployeesListFilters>();
 
-  const onApply = useMemo(() => {
-    return debounce(setFilters, 1000, { leading: true });
-  }, [setFilters]);
-
   // The form resets whenever the applied filters change (e.g. Clear or the URL).
   const {
     control,
@@ -36,7 +31,7 @@ export function EmployeesFilters({ isLoading = false }: Props) {
     formState: { isDirty },
   } = useFilterForm<EmployeesListFilters>({
     defaultValues: state.filters,
-    onApply,
+    onApply: setFilters,
   });
 
   // Typed but not applied yet counts too, so Clear can drop the draft.
