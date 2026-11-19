@@ -14,7 +14,7 @@ function textbox(): HTMLInputElement {
   return input;
 }
 
-function ClearableName() {
+function ClearableName({ onClear }: { onClear?: () => void }) {
   const [value, setValue] = useState('Ada');
 
   return (
@@ -22,6 +22,7 @@ function ClearableName() {
       label="Name"
       value={value}
       onChange={(event) => setValue(event.target.value)}
+      onClear={onClear}
     />
   );
 }
@@ -62,14 +63,17 @@ describe('Input', () => {
     expect(screen.queryByRole('button')).toBeNull();
   });
 
-  it('clears the field and notifies the form', async () => {
+  it('clears the field, notifies the form and calls onClear', async () => {
     const user = userEvent.setup();
+    const onClear = vi.fn();
 
-    renderWithProviders(<ClearableName />);
+    renderWithProviders(<ClearableName onClear={onClear} />);
 
     await user.click(screen.getByRole('button'));
 
+    // The value only reaches '' through onChange, so the form heard it.
     expect(textbox().value).toBe('');
+    expect(onClear).toHaveBeenCalledTimes(1);
   });
 
   it('marks a required label', () => {

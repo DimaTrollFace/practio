@@ -17,7 +17,9 @@ const people: Person[] = [{ id: '1', first: 'Ada', last: 'Lovelace' }];
 // No sorting feature: the plain cells must work with any feature set.
 const features = tableFeatures({});
 const helper = createColumnHelper<typeof features, Person>();
+// `id` sits outside the group, so the group row holds a placeholder above it.
 const columns = helper.columns([
+  helper.accessor('id', { header: 'Id' }),
   helper.group({
     id: 'person',
     header: 'Person',
@@ -65,14 +67,16 @@ describe('table cells', () => {
       screen.getAllByRole('rowgroup')[0],
     ).getAllByRole('row');
 
-    const [group] = within(groupRow).getAllByRole('columnheader');
+    const [placeholder, group] = within(groupRow).getAllByRole('columnheader');
+    // A placeholder keeps its column's place but shows no header twice.
+    expect(placeholder.textContent).toBe('');
     expect(group.textContent).toBe('Person');
     expect(group.getAttribute('colspan')).toBe('2');
     expect(
       within(leafRow)
         .getAllByRole('columnheader')
         .map((th) => th.textContent),
-    ).toEqual(['First', 'Last']);
+    ).toEqual(['Id', 'First', 'Last']);
   });
 
   it('renders cell templates', () => {
@@ -83,6 +87,6 @@ describe('table cells', () => {
       within(body)
         .getAllByRole('cell')
         .map((td) => td.textContent),
-    ).toEqual(['Ada', 'LOVELACE']);
+    ).toEqual(['1', 'Ada', 'LOVELACE']);
   });
 });

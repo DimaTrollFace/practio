@@ -6,6 +6,7 @@ import { clearAccessToken } from '@/shared/api';
 import { sessionApi, type CurrentUser } from '@/shared/session';
 import { store } from '@/shared/store';
 import { HeaderSlotOutlet } from '@/shared/ui';
+import { setScreen, stubResizeObserver } from '@/test/media';
 import { renderWithProviders } from '@/test/render';
 import { loadCurrentUser } from '@/test/session';
 import { setupUser } from '@/test/user';
@@ -97,21 +98,16 @@ function renderPage(url = '/employees') {
   renderWithProviders(
     <MemoryRouter initialEntries={[url]}>
       <HeaderSlotOutlet />
+      <HeaderSlotOutlet name="actions" data-testid="actions-slot" />
       <EmployeesPage />
     </MemoryRouter>,
   );
 }
 
-/** Makes every media query match, as on a small screen. */
+/** As on a phone; the actions row under the bar measures itself. */
 function setSmallScreen() {
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: true,
-    media: query,
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    addListener: vi.fn(),
-    removeListener: vi.fn(),
-  }));
+  setScreen('mobile');
+  stubResizeObserver();
 }
 
 function bodyRows() {
@@ -132,6 +128,7 @@ describe('EmployeesPage', () => {
   afterEach(() => {
     // Keep `fetch` stubbed for the whole file; only undo the screen size.
     vi.stubGlobal('matchMedia', undefined);
+    vi.stubGlobal('ResizeObserver', undefined);
   });
 
   it('offers Add employee to a role that may create employees', async () => {
@@ -180,6 +177,18 @@ describe('EmployeesPage', () => {
     expect(screen.queryByRole('table')).toBeNull();
   });
 
+  it('offers Add employee in the row under the bar on a small screen', async () => {
+    setSmallScreen();
+    respondWith(1);
+    await loadCurrentUser();
+    renderPage();
+
+    const add = await within(screen.getByTestId('actions-slot')).findByTestId(
+      'employees-add',
+    );
+    expect(add.getAttribute('href')).toBe('/employees/new');
+  });
+
   it('shows the empty state when nothing matches', async () => {
     respondWith(0);
     renderPage();
@@ -226,6 +235,54 @@ describe('EmployeesPage', () => {
     await waitFor(() =>
       expect(lastQuery()).toMatchObject({ search: 'ada', offset: '0' }),
     );
+  });
+
+  it('filters by the picked role and starts on the first page', async () => {
+    const user = setupUser();
+    respondWith(200);
+    renderPage('/employees?p=2');
+    await waitFor(() => expect(lastQuery()).toMatchObject({ offset: '10' }));
+
+    await user.click(
+      within(screen.getByTestId('employees-role')).getByRole('combobox'),
+    );
+    await user.click(screen.getByRole('option', { name: 'role-doctor' }));
+
+    await waitFor(() =>
+      expect(lastQuery()).toMatchObject({ role: 'doctor', offset: '0' }),
+    );
+  });
+
+  it('sorts by a clicked column header', async () => {
+    const user = setupUser();
+    respondWith(1);
+    renderPage();
+    await waitFor(() => expect(bodyRows()).toHaveLength(1));
+    expect(lastQuery()).not.toHaveProperty('orderBy');
+
+    const [nameHeader] = within(
+      screen.getByTestId('employees-table'),
+    ).getAllByRole('columnheader');
+    await user.click(within(nameHeader).getByRole('button'));
+
+    await waitFor(() =>
+      expect(lastQuery()).toMatchObject({ orderBy: 'name', order: 'asc' }),
+    );
+  });
+
+  it('requests the next page from the pager', async () => {
+    const user = setupUser();
+    respondWith(30);
+    renderPage();
+    await waitFor(() => expect(lastQuery()).toMatchObject({ offset: '0' }));
+
+    await user.click(
+      within(screen.getByTestId('pagination-pages')).getByRole('button', {
+        name: /page 2/i,
+      }),
+    );
+
+    await waitFor(() => expect(lastQuery()).toMatchObject({ offset: '10' }));
   });
 
   describe('delete', () => {

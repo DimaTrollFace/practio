@@ -109,6 +109,23 @@ describe('refreshAccessToken', () => {
     expect(readAccessToken()).toBeUndefined();
   });
 
+  it.each([
+    ['a success without a token', async () => jsonResponse({})],
+    [
+      'a network error',
+      async (): Promise<Response> => {
+        throw new TypeError('network down');
+      },
+    ],
+  ])('clears the stored token on %s', async (_label, answer) => {
+    setAccessToken('expired-access-token');
+    vi.stubGlobal('fetch', vi.fn(answer));
+
+    await expect(refreshAccessToken()).resolves.toBe(false);
+
+    expect(readAccessToken()).toBeUndefined();
+  });
+
   it('refreshes inside the shared tab lock', async () => {
     let insideLock = false;
     const request = vi.fn(

@@ -18,7 +18,10 @@ import {
   loadEmployeeCreatePage,
   loadEmployeeGeneralTab,
   loadEmployeeLayout,
+  loadEmployeeSchedulesTab,
+  loadEmployeesPage,
 } from '@/features/employees';
+import { loadPermissionsPage } from '@/features/permissions';
 import {
   loadLoginLayout,
   loadPrivateLayout,
@@ -72,6 +75,13 @@ function answerAsSignedIn(user: CurrentUser) {
       });
     }
 
+    if (pathOf(input) === '/api/users') {
+      return new Response(
+        JSON.stringify({ items: [grace], total: 1, limit: 10, offset: 0 }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      );
+    }
+
     // The employee page loads employee 42.
     if (pathOf(input) === '/api/users/42') {
       return new Response(JSON.stringify(grace), {
@@ -116,6 +126,9 @@ describe('router guards', () => {
       loadEmployeeCreatePage(),
       loadEmployeeLayout(),
       loadEmployeeGeneralTab(),
+      loadEmployeeSchedulesTab(),
+      loadEmployeesPage(),
+      loadPermissionsPage(),
     ]);
   }, 30_000);
 
@@ -194,6 +207,38 @@ describe('router guards', () => {
           .getByTestId('employee-tab-general')
           .getAttribute('aria-selected'),
       ).toBe('true');
+    });
+
+    it('opens the employees list', async () => {
+      const router = await open('/employees');
+
+      expect(router.state.location.pathname).toBe('/employees');
+      expect(await screen.findByTestId('employees-table')).toBeTruthy();
+    });
+
+    it("opens an employee's Schedules tab", async () => {
+      const router = await open('/employees/42/schedules');
+
+      expect(router.state.location.pathname).toBe('/employees/42/schedules');
+      expect(await screen.findByTestId('employee-schedules')).toBeTruthy();
+    });
+
+    it('opens the permissions page', async () => {
+      const router = await open('/permissions');
+
+      expect(router.state.location.pathname).toBe('/permissions');
+      expect(await screen.findByTestId('permissions-matrix')).toBeTruthy();
+    });
+
+    // /employees/new also matches /employees/:id; the stricter permission
+    // must still apply.
+    it('sends a role that may only read employees away from the new employee page', async () => {
+      answerAsSignedIn({ ...ada, role: 'doctor' });
+
+      const router = await open('/employees/new');
+
+      expect(router.state.location.pathname).toBe('/');
+      expect(await screen.findByTestId('nav-dashboard')).toBeTruthy();
     });
 
     it('opens the new employee page for a role that may create', async () => {

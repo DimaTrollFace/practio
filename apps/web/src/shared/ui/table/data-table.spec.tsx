@@ -143,13 +143,17 @@ const pinningColumns = pinningHelper.columns([
   pinningHelper.display({ id: 'actions', header: 'Actions', size: 80 }),
 ]);
 
-function PinnedTable() {
+function PinnedTable({
+  columnPinning = { start: [], end: ['actions'] },
+}: {
+  columnPinning?: { start: string[]; end: string[] };
+}) {
   const table = useTable({
     features: pinningFeatures,
     columns: pinningColumns,
     data: people,
     getRowId: (row) => row.id,
-    initialState: { columnPinning: { start: [], end: ['actions'] } },
+    initialState: { columnPinning },
   });
   return <DataTable table={table} />;
 }
@@ -170,6 +174,20 @@ describe('DataTable column pinning', () => {
       expect(cell.style.insetInlineEnd).toBe('0px');
       expect(cell.style.width).toBe('80px');
     }
+  });
+
+  it('offsets each start-pinned column by the ones before it', () => {
+    renderWithProviders(
+      <PinnedTable columnPinning={{ start: ['name', 'age'], end: [] }} />,
+    );
+    const [nameHeader, ageHeader] = screen.getAllByRole('columnheader');
+
+    expect(nameHeader.getAttribute('data-pinned')).toBe('start');
+    expect(nameHeader.style.insetInlineStart).toBe('0px');
+    expect(ageHeader.getAttribute('data-pinned')).toBe('start');
+    // TanStack's default column size.
+    expect(ageHeader.style.insetInlineStart).toBe('150px');
+    expect(ageHeader.style.insetInlineEnd).toBe('');
   });
 
   it('leaves unpinned columns in the normal flow', () => {
