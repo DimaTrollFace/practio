@@ -1,7 +1,7 @@
 import { DeleteOutlined } from '@mui/icons-material';
-import { Button } from '@mui/material';
+import { Button, Grid } from '@mui/material';
 import { Permission } from '@practio/permissions';
-import { useCallback } from 'react';
+import { useCallback, useId } from 'react';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { FormProvider, useForm } from 'react-hook-form';
 import { toast } from 'react-toastify';
@@ -10,9 +10,9 @@ import { useTypedParams } from 'react-router-typesafe-routes';
 import { isRtkApiError } from '@/shared/api';
 import { LEAVE_WITHOUT_ASKING } from '@/shared/form';
 import { useTranslate } from '@/shared/i18n';
-import { routes } from '@/shared/router';
+import { routes, useGoBack } from '@/shared/router';
 import { useHasPermission } from '@/shared/session';
-import { Loading } from '@/shared/ui';
+import { InnerPageFooter, Loading } from '@/shared/ui';
 import { useEmployeeQuery, useUpdateEmployeeMutation } from '../api/employees';
 import { EmployeeLoadError } from '../components/employee-load-error';
 import {
@@ -56,6 +56,10 @@ function EmployeeGeneralTabForm({ employee }: { employee: EmployeeDetails }) {
   const hasPermission = useHasPermission();
   const navigate = useNavigate();
   const [updateEmployee] = useUpdateEmployeeMutation();
+  // The footer renders outside the <form>; `form` links the submit button.
+  const formId = useId();
+  const goBack = useGoBack(routes.employees.$buildPath({}));
+  const readOnly = !hasPermission(Permission.EmployeesWrite);
   const { canDelete, onDelete, dialog } = useEmployeeDelete({
     employee,
     // The employee is gone: back to the list, past any unsaved edits.
@@ -94,23 +98,49 @@ function EmployeeGeneralTabForm({ employee }: { employee: EmployeeDetails }) {
 
   return (
     <FormProvider {...form}>
-      <EmployeeGeneralForm
-        onSubmit={onSubmit}
-        submitLabel={t('employee-save-submit')}
-        readOnly={!hasPermission(Permission.EmployeesWrite)}
-        startActions={
-          <Button
-            variant="outlined"
-            color="error"
-            startIcon={<DeleteOutlined />}
-            disabled={!canDelete}
-            onClick={onDelete}
-            data-testid="employee-delete"
-          >
-            {t('action-delete')}
-          </Button>
-        }
-      />
+      <EmployeeGeneralForm id={formId} onSubmit={onSubmit} readOnly={readOnly}>
+        <InnerPageFooter>
+          <Grid container spacing={1.2} sx={{ width: '100%' }}>
+            <Grid size={{ xs: 6, sm: 'auto' }}>
+              <Button
+                fullWidth
+                variant="outlined"
+                color="error"
+                startIcon={<DeleteOutlined />}
+                disabled={!canDelete}
+                onClick={onDelete}
+                data-testid="employee-delete"
+              >
+                {t('action-delete')}
+              </Button>
+            </Grid>
+            {/* From sm up, `offset: 'auto'` pushes Cancel and Save to the right. */}
+            <Grid size={{ xs: 6, sm: 'auto' }} offset={{ sm: 'auto' }}>
+              <Button
+                fullWidth
+                onClick={goBack}
+                variant="outlined"
+                data-testid="employee-cancel"
+              >
+                {t('employee-cancel')}
+              </Button>
+            </Grid>
+            <Grid size={{ xs: 12, sm: 'auto' }}>
+              <Button
+                fullWidth
+                type="submit"
+                form={formId}
+                variant="contained"
+                loading={form.formState.isSubmitting}
+                disabled={readOnly}
+                data-testid="employee-submit"
+              >
+                {t('employee-save-submit')}
+              </Button>
+            </Grid>
+          </Grid>
+        </InnerPageFooter>
+      </EmployeeGeneralForm>
       {dialog}
     </FormProvider>
   );
