@@ -73,10 +73,11 @@ export async function seedUser(
 export async function seedPasswordResetToken(
   databaseName: string,
   userId: string,
+  options: { expiresAt?: Date } = {},
 ): Promise<SeededResetToken> {
   const rawToken = randomBytes(32).toString('base64url');
   const tokenHash = createHash('sha256').update(rawToken).digest('hex');
-  const expiresAt = new Date(Date.now() + 30 * 60 * 1000);
+  const expiresAt = options.expiresAt ?? new Date(Date.now() + 30 * 60 * 1000);
 
   await withTestDatabase(databaseName, async (client) => {
     await client.query(

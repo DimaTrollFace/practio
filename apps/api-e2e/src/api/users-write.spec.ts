@@ -130,9 +130,10 @@ describe('a created employee signing in', () => {
   it('cannot log in with a guessable password', async () => {
     const created = await createOk();
 
-    for (const password of ['', 'secret', created.email]) {
+    // Each one reaches the password check, so the answer must be 401.
+    for (const password of ['secret', created.email]) {
       const response = await login({ email: created.email, password });
-      expect(response.status).not.toBe(200);
+      expect(response.status).toBe(401);
     }
   });
 
@@ -242,17 +243,45 @@ describe('PATCH /api/users/:id', () => {
     expect(response.status).toBe(409);
   });
 
-  it('rejects a field the API does not accept', async () => {
+  it.each([
+    ['a field the API does not accept', { passwordHash: 'x' }],
+    ['a malformed email', { email: 'not-an-email' }],
+    ['an unknown role', { role: 'ghost' }],
+    ['an empty last name', { lastName: '   ' }],
+  ])('rejects %s', async (_case, body) => {
     const created = await createOk();
 
     const response = await usersRequest({
       method: 'PATCH',
       path: `/${created.id}`,
       accessToken: tokens.admin,
-      body: { passwordHash: 'x' },
+      body,
     });
 
     expect(response.status).toBe(400);
+  });
+
+  it('rejects an id that is not a UUID', async () => {
+    const response = await usersRequest({
+      method: 'PATCH',
+      path: '/not-a-uuid',
+      accessToken: tokens.admin,
+      body: { lastName: 'King' },
+    });
+
+    expect(response.status).toBe(400);
+  });
+
+  it('rejects a request without an access token', async () => {
+    const created = await createOk();
+
+    const response = await usersRequest({
+      method: 'PATCH',
+      path: `/${created.id}`,
+      body: { lastName: 'King' },
+    });
+
+    expect(response.status).toBe(401);
   });
 
   it('answers not found for an unknown id', async () => {

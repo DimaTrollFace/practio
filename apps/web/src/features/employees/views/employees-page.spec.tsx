@@ -7,6 +7,7 @@ import { sessionApi, type CurrentUser } from '@/shared/session';
 import { store } from '@/shared/store';
 import { HeaderSlotOutlet } from '@/shared/ui';
 import { renderWithProviders } from '@/test/render';
+import { loadCurrentUser } from '@/test/session';
 import { setupUser } from '@/test/user';
 import { employeesApi } from '../api/employees';
 import { EmployeesPage } from './employees-page';
@@ -144,16 +145,10 @@ describe('EmployeesPage', () => {
   it('hides Add employee from a role that may only read employees', async () => {
     currentUser = { ...admin, role: 'doctor' };
     respondWith(1);
+    await loadCurrentUser();
     renderPage();
 
     await waitFor(() => expect(bodyRows()).toHaveLength(1));
-    await waitFor(() =>
-      expect(
-        fetchMock.mock.calls.some(
-          ([input]) => urlOf(input).pathname === '/api/auth/me',
-        ),
-      ).toBe(true),
-    );
     expect(screen.queryByTestId('employees-add')).toBeNull();
   });
 
@@ -249,32 +244,20 @@ describe('EmployeesPage', () => {
     it('disables delete for a role that may only read employees', async () => {
       currentUser = { ...admin, role: 'doctor' };
       respondWith(1);
+      await loadCurrentUser();
       renderPage();
 
       await waitFor(() => expect(bodyRows()).toHaveLength(1));
-      await waitFor(() =>
-        expect(
-          fetchMock.mock.calls.some(
-            ([input]) => urlOf(input).pathname === '/api/auth/me',
-          ),
-        ).toBe(true),
-      );
       expect(isDeleteDisabled()).toBe(true);
     });
 
     it("disables delete on the signed-in user's own row", async () => {
       currentUser = { ...admin, id: ada.id };
       respondWith(1);
+      await loadCurrentUser();
       renderPage();
 
       await waitFor(() => expect(bodyRows()).toHaveLength(1));
-      await waitFor(() =>
-        expect(
-          fetchMock.mock.calls.some(
-            ([input]) => urlOf(input).pathname === '/api/auth/me',
-          ),
-        ).toBe(true),
-      );
       expect(isDeleteDisabled()).toBe(true);
     });
 

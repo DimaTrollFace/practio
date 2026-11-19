@@ -1,12 +1,5 @@
 import { AddOutlined } from '@mui/icons-material';
-import {
-  Button,
-  Typography,
-  useMediaQuery,
-  useTheme,
-  Box,
-  Paper,
-} from '@mui/material';
+import { Button, Typography, useMediaQuery, useTheme } from '@mui/material';
 import { Permission } from '@practio/permissions';
 import { useEffect } from 'react';
 import { Link as RouterLink } from 'react-router';
@@ -31,7 +24,6 @@ import {
   type EmployeesListFilters,
   toEmployeesSort,
 } from '../model/employees-list-params';
-import { ScrollRow } from '@/shared/ui';
 
 function EmployeesView() {
   const { t } = useTranslate();

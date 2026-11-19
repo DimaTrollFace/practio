@@ -109,10 +109,70 @@ describe('auth session', () => {
       await deleteSeededUser(database, user.id);
     }
   });
+
+  // Two tabs can race on one refresh, so the token just replaced is honoured
+  // for a few seconds.
+  it('accepts the token just replaced once more, inside the grace window', async () => {
+    const user = await seedUser(database);
+
+    try {
+      const loggedIn = await login({
+        email: user.email,
+        password: user.password,
+      });
+      expect((await refresh(loggedIn.refreshToken)).status).toBe(200);
+
+      const raced = await refresh(loggedIn.refreshToken);
+
+      expect(raced.status).toBe(200);
+      expectAccessToken(raced.body);
+    } finally {
+      await deleteSeededUser(database, user.id);
+    }
+  });
+
+  // An older token showing up means it was stolen: end the whole login.
+  it('revokes the whole login when an older refresh token comes back', async () => {
+    const user = await seedUser(database);
+
+    try {
+      const loggedIn = await login({
+        email: user.email,
+        password: user.password,
+      });
+      const first = await refresh(loggedIn.refreshToken);
+      const second = await refresh(first.refreshToken);
+      expect(second.status).toBe(200);
+
+      const stolen = await refresh(loggedIn.refreshToken);
+      const latest = await refresh(second.refreshToken);
+
+      expect(stolen.status).toBe(401);
+      expect(latest.status).toBe(401);
+      expect(latest.body).toMatchObject({ code: 'INVALID_REFRESH_TOKEN' });
+    } finally {
+      await deleteSeededUser(database, user.id);
+    }
+  });
+
+  it('rejects GET /me once the account is deleted', async () => {
+    const user = await seedUser(database);
+    const loggedIn = await login({
+      email: user.email,
+      password: user.password,
+    });
+    const accessToken = expectAccessToken(loggedIn.body);
+
+    await deleteSeededUser(database, user.id);
+    const me = await currentUser({ accessToken });
+
+    expect(me.status).toBe(401);
+    expect(me.body).toMatchObject({ statusCode: 401, code: 'USER_NOT_FOUND' });
+  });
 });
 
-// Login allows 5 attempts per email and 20 per IP every 15 minutes.
-// This file uses 17 login calls. A 400 still counts: the guard runs first.
+// Login allows 5 attempts per email every 15 minutes. The per-IP limit is
+// raised for e2e (THROTTLE_IP_LIMIT), so only the email limit is exercised.
 describe('rejected auth requests', () => {
   it('rejects a wrong password without setting a cookie', async () => {
     const user = await seedUser(database);
@@ -270,11 +330,82 @@ describe('forgot password', () => {
       await deleteSeededUser(database, user.id);
     }
   });
+
+  it('rejects the sixth request for one email', async () => {
+    const email = `limited-${randomUUID()}@example.com`;
+
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      expect((await forgotPassword({ email })).status).toBe(202);
+    }
+
+    const blocked = await forgotPassword({ email });
+
+    expect(blocked.status).toBe(429);
+  });
 });
 
 const NEW_PASSWORD = 'new-secret';
 
+function expectInvalidResetToken(response: AuthHttpResponse): void {
+  expect(response.status).toBe(400);
+  expect(response.body).toEqual({
+    statusCode: 400,
+    code: 'INVALID_PASSWORD_RESET_TOKEN',
+    message: 'Invalid or expired reset token.',
+  });
+}
+
 describe('reset password', () => {
+  it('rejects an expired token and keeps the old password', async () => {
+    const user = await seedUser(database);
+
+    try {
+      const reset = await seedPasswordResetToken(database, user.id, {
+        expiresAt: new Date(Date.now() - 1000),
+      });
+      const response = await resetPassword({
+        token: reset.rawToken,
+        password: NEW_PASSWORD,
+      });
+
+      expectInvalidResetToken(response);
+      const loggedIn = await login({
+        email: user.email,
+        password: user.password,
+      });
+      expect(loggedIn.status).toBe(200);
+    } finally {
+      await deleteSeededUser(database, user.id);
+    }
+  });
+
+  it('rejects a token that was already used', async () => {
+    const user = await seedUser(database);
+
+    try {
+      const reset = await seedPasswordResetToken(database, user.id);
+      const first = await resetPassword({
+        token: reset.rawToken,
+        password: NEW_PASSWORD,
+      });
+      expect(first.status).toBe(204);
+
+      const second = await resetPassword({
+        token: reset.rawToken,
+        password: 'third-secret',
+      });
+
+      expectInvalidResetToken(second);
+      const loggedIn = await login({
+        email: user.email,
+        password: NEW_PASSWORD,
+      });
+      expect(loggedIn.status).toBe(200);
+    } finally {
+      await deleteSeededUser(database, user.id);
+    }
+  });
+
   it('rejects a garbage token', async () => {
     const user = await seedUser(database);
 

@@ -32,6 +32,13 @@ describe('hasPermission', () => {
     expect(hasPermission(role, permission)).toBe(expected);
   });
 
+  // Creating, editing and deleting employees is the admin's alone.
+  it('lets only the admin write employees', () => {
+    expect(
+      ROLES.filter((role) => hasPermission(role, Permission.EmployeesWrite)),
+    ).toEqual([Role.Admin]);
+  });
+
   it('denies an unknown role', () => {
     expect(hasPermission('ghost' as Role, Permission.PatientsRead)).toBe(false);
   });

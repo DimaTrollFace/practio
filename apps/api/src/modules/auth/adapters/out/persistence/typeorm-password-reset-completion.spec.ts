@@ -91,6 +91,7 @@ describe('TypeOrmPasswordResetCompletion', () => {
 
   it('consumes the token, writes the hash and revokes sessions', async () => {
     const { user, token } = await seed();
+    const bystander = await seed();
 
     await expect(
       completion.complete({
@@ -105,6 +106,33 @@ describe('TypeOrmPasswordResetCompletion', () => {
       tokens: 0,
       sessions: 0,
     });
+    // Only that user's sessions and token go.
+    await expect(stateOf(bystander.user.id)).resolves.toEqual({
+      passwordHash: ORIGINAL_HASH,
+      tokens: 1,
+      sessions: 1,
+    });
+  });
+
+  it('writes nothing when the token belongs to another user', async () => {
+    const owner = await seed();
+    const other = await seed();
+
+    await expect(
+      completion.complete({
+        tokenId: owner.token.id,
+        userId: other.user.id,
+        passwordHash: NEW_HASH,
+      }),
+    ).resolves.toBe(false);
+
+    for (const { user } of [owner, other]) {
+      await expect(stateOf(user.id)).resolves.toEqual({
+        passwordHash: ORIGINAL_HASH,
+        tokens: 1,
+        sessions: 1,
+      });
+    }
   });
 
   it('writes nothing for an expired token', async () => {

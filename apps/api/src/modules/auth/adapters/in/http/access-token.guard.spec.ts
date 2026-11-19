@@ -7,6 +7,7 @@ import {
   AccessTokenReader,
 } from '../../../application/ports/out/access-token-reader';
 import { AccessTokenGuard } from './access-token.guard';
+import { Public } from './public.decorator';
 
 const claims: AccessTokenClaims = {
   userId: 'user-1',
@@ -19,11 +20,44 @@ type GuardRequest = {
   user?: AccessTokenClaims;
 };
 
-function httpContext(request: GuardRequest): ExecutionContext {
+class PrivateRoutes {
+  me(): string {
+    return 'me';
+  }
+}
+
+class MixedRoutes {
+  @Public()
+  login(): string {
+    return 'login';
+  }
+}
+
+@Public()
+class PublicRoutes {
+  health(): string {
+    return 'ok';
+  }
+}
+
+interface Route {
+  handler: () => string;
+  controller: abstract new () => unknown;
+}
+
+const privateRoute: Route = {
+  handler: PrivateRoutes.prototype.me,
+  controller: PrivateRoutes,
+};
+
+function httpContext(
+  request: GuardRequest,
+  route: Route = privateRoute,
+): ExecutionContext {
   return {
     switchToHttp: () => ({ getRequest: () => request }),
-    getHandler: () => httpContext,
-    getClass: () => Object,
+    getHandler: () => route.handler,
+    getClass: () => route.controller,
   } as unknown as ExecutionContext;
 }
 
@@ -85,5 +119,25 @@ describe('AccessTokenGuard', () => {
     await expect(guard.canActivate(httpContext(request))).resolves.toBe(true);
     expect(request.user).toEqual(claims);
     expect(readAccess).toHaveBeenCalledWith('access-token');
+  });
+
+  it.each([
+    [
+      'a @Public() handler',
+      { handler: MixedRoutes.prototype.login, controller: MixedRoutes },
+    ],
+    [
+      'any handler of a @Public() controller',
+      { handler: PublicRoutes.prototype.health, controller: PublicRoutes },
+    ],
+  ])('lets %s through without a token', async (_label, route) => {
+    const request: GuardRequest = { headers: {} };
+    const { guard, readAccess } = createGuard();
+
+    await expect(guard.canActivate(httpContext(request, route))).resolves.toBe(
+      true,
+    );
+    expect(request).not.toHaveProperty('user');
+    expect(readAccess).not.toHaveBeenCalled();
   });
 });

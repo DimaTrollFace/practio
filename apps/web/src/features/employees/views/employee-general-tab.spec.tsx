@@ -7,6 +7,7 @@ import { sessionApi, type CurrentUser } from '@/shared/session';
 import { store } from '@/shared/store';
 import { HeaderSlotOutlet } from '@/shared/ui';
 import { renderWithProviders } from '@/test/render';
+import { loadCurrentUser } from '@/test/session';
 import { setupUser } from '@/test/user';
 import { employeesApi } from '../api/employees';
 import { EmployeeGeneralTab } from './employee-general-tab';
@@ -127,9 +128,13 @@ const textbox = (testId: string) =>
 
 const form = () => screen.findByTestId('employee-general-form');
 
+const submitButton = () =>
+  screen.getByTestId<HTMLButtonElement>('employee-submit');
+
 // Read-only until the current user's permissions load; in the app they are
 // loaded before any private page renders.
-const editableForm = () => screen.findByTestId('employee-submit');
+const editableForm = () =>
+  waitFor(() => expect(submitButton().disabled).toBe(false));
 
 describe('EmployeeGeneralTab', () => {
   beforeEach(() => {
@@ -249,12 +254,11 @@ describe('EmployeeGeneralTab', () => {
 
   it('shows the details read-only to a role that may not edit', async () => {
     respond({ currentUser: { ...admin, role: 'doctor' } });
+    await loadCurrentUser();
     renderPage();
     await form();
 
-    await waitFor(() =>
-      expect(screen.queryByTestId('employee-submit')).toBeNull(),
-    );
+    expect(submitButton().disabled).toBe(true);
     expect(textbox('employee-first-name').hasAttribute('readonly')).toBe(true);
     expect(textbox('employee-email').hasAttribute('readonly')).toBe(true);
   });
@@ -345,18 +349,18 @@ describe('EmployeeGeneralTab', () => {
 
     it('is disabled for a role that may not edit', async () => {
       respond({ currentUser: { ...admin, role: 'doctor' } });
+      await loadCurrentUser();
       renderPage();
       await form();
 
-      await waitFor(() =>
-        expect(screen.queryByTestId('employee-submit')).toBeNull(),
-      );
       expect(deleteButton().disabled).toBe(true);
     });
 
     it("is disabled on the signed-in user's own account", async () => {
       respond({ currentUser: { ...admin, id: ada.id } });
+      await loadCurrentUser();
       renderPage();
+      // Editing is allowed; only deleting yourself is not.
       await editableForm();
 
       expect(deleteButton().disabled).toBe(true);

@@ -160,7 +160,10 @@ describe('ResetPasswordUseCase', () => {
     expect(completion.completions).toEqual([]);
   });
 
-  it('writes nothing for an expired token', async () => {
+  it.each([
+    ['expired a moment ago', -1],
+    ['expiring right now', 0],
+  ])('writes nothing for a token %s', async (_label, offsetMs) => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
     const user = buildAuthUser();
@@ -169,7 +172,7 @@ describe('ResetPasswordUseCase', () => {
       users: [user],
       tokens: [
         buildToken(user, digest, {
-          expiresAt: new Date(NOW.getTime() - 1),
+          expiresAt: new Date(NOW.getTime() + offsetMs),
         }),
       ],
     });
@@ -181,15 +184,15 @@ describe('ResetPasswordUseCase', () => {
     expect(completion.completions).toEqual([]);
   });
 
-  it('writes nothing for a token that was already deleted', async () => {
-    const user = buildAuthUser();
+  it('writes nothing when the account no longer exists', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+    const deleted = buildAuthUser();
     const digest = new FakeTokenDigest([]);
-    const token = buildToken(user, digest);
-    const { useCase, tokens, completion } = createUseCase({
-      users: [user],
-      tokens: [token],
+    const { useCase, completion } = createUseCase({
+      users: [],
+      tokens: [buildToken(deleted, digest)],
     });
-    tokens.remove(token.id);
 
     await expect(
       useCase.execute({ token: RAW_TOKEN, password: NEW_PASSWORD }),
