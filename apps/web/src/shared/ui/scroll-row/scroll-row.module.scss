@@ -32,3 +32,13 @@
   align-items: center;
   width: max-content;
 }
+
+// Auto margins center or push the content while it fits and drop to zero
+// once it overflows, so the start never gets cut off (unlike justify-content).
+.align-center {
+  margin-inline: auto;
+}
+
+.align-end {
+  margin-inline-start: auto;
+}

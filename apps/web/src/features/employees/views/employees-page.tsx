@@ -88,7 +88,7 @@ function EmployeesView() {
         >
           {t('employees-title')}
         </Typography>
-        {isMobile ? null : <HeaderActions>{actions}</HeaderActions>}
+        {actions ? <HeaderActions>{actions}</HeaderActions> : null}
       </HeaderSlotContent>
       <DataGridContainer>
         <DataGridSegment>

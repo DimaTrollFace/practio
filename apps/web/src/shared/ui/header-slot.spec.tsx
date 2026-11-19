@@ -86,6 +86,31 @@ describe('HeaderSlotContent', () => {
     expect(screen.getAllByText('Page title')).toHaveLength(1);
   });
 
+  it('renders into the outlet with the same name', () => {
+    render(
+      <>
+        <div data-testid="main">
+          <HeaderSlotOutlet />
+        </div>
+        <div data-testid="actions">
+          <HeaderSlotOutlet name="actions" />
+        </div>
+        <HeaderSlotContent>
+          <span>Page title</span>
+        </HeaderSlotContent>
+        <HeaderSlotContent name="actions">
+          <span>Add</span>
+        </HeaderSlotContent>
+      </>,
+    );
+
+    expect(
+      within(screen.getByTestId('main')).getByText('Page title'),
+    ).toBeTruthy();
+    expect(within(screen.getByTestId('main')).queryByText('Add')).toBeNull();
+    expect(within(screen.getByTestId('actions')).getByText('Add')).toBeTruthy();
+  });
+
   it('stops listening for new outlets after unmount', () => {
     const removeListener = vi.spyOn(window, 'removeEventListener');
     const { unmount } = render(<Layout />);

@@ -3,12 +3,23 @@
   position: sticky;
   top: 0;
   z-index: 10;
+  flex-direction: column;
+  background: var(--mui-palette-background-paper);
+  border-bottom: 1px solid var(--mui-palette-divider);
+}
+
+.row {
+  display: flex;
   align-items: center;
   justify-content: space-between;
   height: 6.4rem;
   padding: 0 0.8rem;
-  background: var(--mui-palette-background-paper);
-  border-bottom: 1px solid var(--mui-palette-divider);
+}
+
+.actions {
+  &:empty {
+    display: none;
+  }
 }
 
 .slot {

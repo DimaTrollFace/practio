@@ -14,15 +14,23 @@ export function MobileBar({ onOpen }: MobileBarProps) {
 
   return (
     <header className={styles.bar}>
-      <IconButton
-        aria-label={t('nav-open')}
-        data-testid="nav-open"
-        onClick={onOpen}
-      >
-        <Menu />
-      </IconButton>
-      <HeaderSlotOutlet className={styles.slot} />
-      <UserMenu />
+      <div className={styles.row}>
+        <IconButton
+          aria-label={t('nav-open')}
+          data-testid="nav-open"
+          onClick={onOpen}
+        >
+          <Menu />
+        </IconButton>
+        <HeaderSlotOutlet className={styles.slot} />
+        <UserMenu />
+      </div>
+      {/* Page actions, scrolling sideways; hidden while no page fills it. */}
+      <HeaderSlotOutlet
+        name="actions"
+        className={styles.actions}
+        data-testid="mobile-header-actions"
+      />
     </header>
   );
 }

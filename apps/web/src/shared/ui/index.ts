@@ -18,7 +18,11 @@ export type { FilterPanelProps } from './filter-panel';
 export { HeaderActions } from './header-actions';
 export type { HeaderActionsProps } from './header-actions';
 export { HeaderSlotContent, HeaderSlotOutlet } from './header-slot';
-export type { HeaderSlotOutletProps } from './header-slot';
+export type {
+  HeaderSlotContentProps,
+  HeaderSlotName,
+  HeaderSlotOutletProps,
+} from './header-slot';
 export { InnerPage, InnerPageFooter } from './inner-page';
 export type { InnerPageProps } from './inner-page';
 export { Input, InputLabel } from './input';

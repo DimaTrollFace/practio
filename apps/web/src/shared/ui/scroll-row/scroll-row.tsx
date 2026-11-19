@@ -5,7 +5,10 @@ import styles from './scroll-row.module.scss';
 import { useScrollEdges } from './use-scroll-edges';
 
 /** Any `div` props; they go to the root element. */
-export type ScrollRowProps = ComponentProps<'div'>;
+export type ScrollRowProps = ComponentProps<'div'> & {
+  /** Where the children sit while they fit; overflowing content always starts at the start. */
+  align?: 'start' | 'center' | 'end';
+};
 
 /**
  * A horizontal row of any children that scrolls when they don't fit, with
@@ -13,7 +16,12 @@ export type ScrollRowProps = ComponentProps<'div'>;
  * content overflows, each hides at its own edge, and a click scrolls by one
  * visible width.
  */
-export function ScrollRow({ children, className, ...rest }: ScrollRowProps) {
+export function ScrollRow({
+  align = 'start',
+  children,
+  className,
+  ...rest
+}: ScrollRowProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const { overflow, canScrollStart, canScrollEnd } = useScrollEdges(
@@ -49,7 +57,10 @@ export function ScrollRow({ children, className, ...rest }: ScrollRowProps) {
         />
       ) : null}
       <div ref={viewportRef} className={styles.viewport}>
-        <div ref={contentRef} className={styles.content}>
+        <div
+          ref={contentRef}
+          className={clsx(styles.content, styles[`align-${align}`])}
+        >
           {children}
         </div>
       </div>
