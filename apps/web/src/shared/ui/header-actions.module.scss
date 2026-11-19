@@ -1,0 +1,12 @@
+.root {
+  display: flex;
+  flex-shrink: 0;
+  gap: 0.8rem;
+  align-items: center;
+  margin-inline-start: auto;
+}
+
+// The account menu follows the header slot with no gap of its own.
+.divider {
+  margin-inline-end: 0.8rem;
+}

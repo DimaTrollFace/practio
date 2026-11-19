@@ -93,7 +93,6 @@ void i18n.use(initReactI18next).init({
         'employees-column-actions': 'Actions',
         'employees-action-edit': 'Edit {{name}}',
         'employees-action-delete': 'Delete {{name}}',
-        'employees-joined-date': '{{date, datetime}}',
         'employees-add': 'Add employee',
         'employee-title': 'Employee',
         'employee-back': 'Back to employees',

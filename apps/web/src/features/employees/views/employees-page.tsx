@@ -10,6 +10,7 @@ import { useHasPermission } from '@/shared/session';
 import {
   DataGridContainer,
   DataGridSegment,
+  HeaderActions,
   HeaderSlotContent,
   ListResult,
   Pagination,
@@ -22,7 +23,6 @@ import {
   type EmployeesListFilters,
   toEmployeesSort,
 } from '../model/employees-list-params';
-import styles from './employees-page.module.scss';
 
 function EmployeesView() {
   const { t } = useTranslate();
@@ -65,16 +65,17 @@ function EmployeesView() {
           {t('employees-title')}
         </Typography>
         {hasPermission(Permission.EmployeesWrite) ? (
-          <Button
-            className={styles.add}
-            component={RouterLink}
-            to={routes.employees.new.$buildPath({})}
-            variant="contained"
-            startIcon={<AddOutlined />}
-            data-testid="employees-add"
-          >
-            {t('employees-add')}
-          </Button>
+          <HeaderActions>
+            <Button
+              component={RouterLink}
+              to={routes.employees.new.$buildPath({})}
+              variant="contained"
+              startIcon={<AddOutlined />}
+              data-testid="employees-add"
+            >
+              {t('employees-add')}
+            </Button>
+          </HeaderActions>
         ) : null}
       </HeaderSlotContent>
       <DataGridContainer>

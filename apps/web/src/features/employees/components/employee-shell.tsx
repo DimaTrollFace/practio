@@ -1,11 +1,10 @@
 import { ArrowBackOutlined } from '@mui/icons-material';
-import { Button, Divider, Typography } from '@mui/material';
+import { Button, Typography } from '@mui/material';
 import type { ReactNode } from 'react';
 import { useTranslate } from '@/shared/i18n';
 import { routes, useGoBack } from '@/shared/router';
-import { InnerPage } from '@/shared/ui';
+import { HeaderActions, InnerPage } from '@/shared/ui';
 import { EmployeeTabs } from './employee-tabs';
-import styles from './employee-shell.module.scss';
 
 export interface EmployeeShellProps {
   title: string;
@@ -35,18 +34,17 @@ export function EmployeeShell({
           >
             {title}
           </Typography>
-          {/* History back keeps the list's filters; tab switches replace history. */}
-          <Button
-            className={styles.back}
-            onClick={goBack}
-            variant="outlined"
-            startIcon={<ArrowBackOutlined />}
-            data-testid="employee-back"
-          >
-            {t('employee-back')}
-          </Button>
-          {/* Separates the page's actions from the account menu. */}
-          <Divider className={styles.divider} orientation="vertical" flexItem />
+          <HeaderActions>
+            {/* History back keeps the list's filters; tab switches replace history. */}
+            <Button
+              onClick={goBack}
+              variant="outlined"
+              startIcon={<ArrowBackOutlined />}
+              data-testid="employee-back"
+            >
+              {t('employee-back')}
+            </Button>
+          </HeaderActions>
         </>
       }
       top={<EmployeeTabs employeeId={employeeId} />}

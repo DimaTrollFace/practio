@@ -2,6 +2,7 @@ import { Typography } from '@mui/material';
 import { createColumnHelper } from '@tanstack/react-table';
 import { useMemo } from 'react';
 import { useTranslate } from '@/shared/i18n';
+import { TemplateDate, TemplateEmail, TemplateUser } from '@/shared/ui';
 import { EmployeeActions } from '../components/employee-actions';
 import { employeesTableFeatures } from '../model/employees-table-features';
 import type { Employee } from '../types/employee';
@@ -27,15 +28,11 @@ export function useEmployeesColumns() {
       helper.columns([
         helper.accessor('name', {
           header: t('employees-column-name'),
-          cell: (info) => (
-            <Typography component="span" variant="subtitle1" noWrap>
-              {info.getValue()}
-            </Typography>
-          ),
+          cell: (info) => <TemplateUser name={info.getValue()} />,
         }),
         helper.accessor('email', {
           header: t('employees-column-email'),
-          cell: (info) => renderSecondary(info.getValue()),
+          cell: (info) => <TemplateEmail value={info.getValue()} />,
         }),
         // Not in EMPLOYEE_SORT_FIELDS: the API does not sort by role.
         helper.accessor('role', {
@@ -45,13 +42,7 @@ export function useEmployeesColumns() {
         }),
         helper.accessor('createdAt', {
           header: t('employees-column-joined'),
-          cell: (info) =>
-            renderSecondary(
-              t('employees-joined-date', {
-                date: new Date(info.getValue()),
-                formatParams: { date: { dateStyle: 'medium' } },
-              }),
-            ),
+          cell: (info) => <TemplateDate value={info.getValue()} />,
         }),
         // Pinned to the end in use-employees-table, so actions stay in view.
         helper.display({

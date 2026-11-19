@@ -72,7 +72,9 @@ function rowNames(): string[] {
   const [, body] = screen.getAllByRole('rowgroup');
   return within(body)
     .getAllByRole('row')
-    .map((row) => within(row).getAllByRole('cell')[0].textContent ?? '');
+    .map(
+      (row) => within(row).getByTestId('template-user-name').textContent ?? '',
+    );
 }
 
 describe('EmployeesDesktopView', () => {

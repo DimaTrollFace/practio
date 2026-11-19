@@ -1,6 +1,5 @@
 import { AccountCircleOutlined, ExpandMore, Logout } from '@mui/icons-material';
 import {
-  Avatar,
   ButtonBase,
   Divider,
   ListItemIcon,
@@ -13,13 +12,10 @@ import { useId, useState } from 'react';
 import { useNavigate } from 'react-router';
 import { toast } from 'react-toastify';
 import { useLogout } from '@/features/auth';
-import {
-  formatFullName,
-  formatInitials,
-  useCurrentUserQuery,
-} from '@/shared/session';
 import { useTranslate } from '@/shared/i18n';
 import { routes } from '@/shared/router';
+import { formatFullName, useCurrentUserQuery } from '@/shared/session';
+import { TemplateUser } from '@/shared/ui';
 import styles from './user-menu.module.scss';
 
 export function UserMenu() {
@@ -68,10 +64,7 @@ export function UserMenu() {
         id={buttonId}
         onClick={(event) => setAnchor(event.currentTarget)}
       >
-        <Avatar aria-hidden className={styles.avatar}>
-          {formatInitials(user)}
-        </Avatar>
-        <span className={styles.triggerName}>{fullName}</span>
+        <TemplateUser name={fullName} classes={{ name: styles.triggerName }} />
         <ExpandMore aria-hidden className={styles.chevron} />
       </ButtonBase>
       <Menu

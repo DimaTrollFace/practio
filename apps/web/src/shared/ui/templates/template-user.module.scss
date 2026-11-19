@@ -1,0 +1,22 @@
+.root {
+  display: flex;
+  gap: 1rem;
+  align-items: center;
+  min-width: 0;
+}
+
+.avatar {
+  flex-shrink: 0;
+  width: 3.2rem;
+  height: 3.2rem;
+  // The background comes from the name, see toAvatarColor.
+  color: #fff;
+  font-size: 1.2rem;
+  font-weight: 600;
+}
+
+// Smaller than a heading, but weightier than the muted templates.
+.name {
+  min-width: 0;
+  font-weight: 500;
+}

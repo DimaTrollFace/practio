@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatFullName, formatInitials } from './full-name';
+import { formatFullName } from './full-name';
 
 const email = 'ada@example.com';
 
@@ -21,17 +21,5 @@ describe('formatFullName', () => {
 
   it('falls back to the email when both are empty', () => {
     expect(formatFullName({ email, firstName: ' ', lastName: '' })).toBe(email);
-  });
-});
-
-describe('formatInitials', () => {
-  it('takes the first letter of each name part', () => {
-    expect(
-      formatInitials({ email, firstName: 'ada', lastName: 'lovelace' }),
-    ).toBe('AL');
-  });
-
-  it('falls back to the first letter of the email', () => {
-    expect(formatInitials({ email, firstName: '', lastName: '' })).toBe('A');
   });
 });

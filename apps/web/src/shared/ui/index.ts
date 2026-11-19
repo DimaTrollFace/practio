@@ -15,6 +15,7 @@ export {
 } from './event-handlers';
 export { FilterPanel } from './filter-panel';
 export type { FilterPanelProps } from './filter-panel';
+export { HeaderActions } from './header-actions';
 export { HeaderSlotContent, HeaderSlotOutlet } from './header-slot';
 export { InnerPage, InnerPageFooter } from './inner-page';
 export type { InnerPageProps } from './inner-page';
@@ -50,6 +51,12 @@ export type {
   SortingFeatures,
   TablePaginationProps,
 } from './table';
+export { TemplateDate, TemplateEmail, TemplateUser } from './templates';
+export type {
+  TemplateDateProps,
+  TemplateEmailProps,
+  TemplateUserProps,
+} from './templates';
 export { theme } from './theme';
 export { mergeRef, useMergeRef } from './use-merge-ref';
 export { useOpen } from './use-open';
