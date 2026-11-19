@@ -16,7 +16,9 @@ export {
 export { FilterPanel } from './filter-panel';
 export type { FilterPanelProps } from './filter-panel';
 export { HeaderActions } from './header-actions';
+export type { HeaderActionsProps } from './header-actions';
 export { HeaderSlotContent, HeaderSlotOutlet } from './header-slot';
+export type { HeaderSlotOutletProps } from './header-slot';
 export { InnerPage, InnerPageFooter } from './inner-page';
 export type { InnerPageProps } from './inner-page';
 export { Input, InputLabel } from './input';
@@ -33,6 +35,8 @@ export type { PaginationProps } from './pagination';
 export { PageState } from './page-state';
 export type { PageStateProps } from './page-state';
 export { PractioLogo } from './practio-logo';
+export { ScrollRow } from './scroll-row';
+export type { ScrollRowProps } from './scroll-row';
 export { Select } from './select';
 export type { SelectOption, SelectOptionValue, SelectProps } from './select';
 export {

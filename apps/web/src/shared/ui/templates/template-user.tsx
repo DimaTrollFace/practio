@@ -1,8 +1,9 @@
 import { Avatar, Typography } from '@mui/material';
 import clsx from 'clsx';
+import type { ComponentProps } from 'react';
 import styles from './template-user.module.scss';
 
-export type TemplateUserProps = {
+export type TemplateUserProps = Omit<ComponentProps<'span'>, 'children'> & {
   name: string;
   /** Extra classes for the parts, e.g. to hide the name on small screens. */
   classes?: { root?: string; name?: string };
@@ -32,9 +33,14 @@ export function toAvatarColor(name: string): string {
 }
 
 /** A person as a list shows them: coloured initials avatar and name. */
-export function TemplateUser({ name, classes }: TemplateUserProps) {
+export function TemplateUser({
+  name,
+  classes,
+  className,
+  ...rest
+}: TemplateUserProps) {
   return (
-    <span className={clsx(styles.root, classes?.root)}>
+    <span {...rest} className={clsx(styles.root, classes?.root, className)}>
       <Avatar
         aria-hidden
         className={styles.avatar}

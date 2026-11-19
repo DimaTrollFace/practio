@@ -1,8 +1,12 @@
-import { Typography } from '@mui/material';
+import { Typography, type TypographyProps } from '@mui/material';
+import clsx from 'clsx';
 import { format } from 'date-fns';
 import styles from './template-date.module.scss';
 
-export type TemplateDateProps = {
+export type TemplateDateProps = Omit<
+  TypographyProps<'time'>,
+  'children' | 'component' | 'dateTime'
+> & {
   /** A Date or an ISO date-time string. */
   value: Date | string;
   /** A date-fns format pattern; `PP` reads like "Mar 5, 2024". */
@@ -10,15 +14,21 @@ export type TemplateDateProps = {
 };
 
 /** A date as supporting, muted text. */
-export function TemplateDate({ value, pattern = 'PP' }: TemplateDateProps) {
+export function TemplateDate({
+  value,
+  pattern = 'PP',
+  className,
+  ...rest
+}: TemplateDateProps) {
   const date = new Date(value);
 
   return (
     <Typography
+      {...rest}
       component="time"
       variant="body2"
       noWrap
-      className={styles.root}
+      className={clsx(styles.root, className)}
       dateTime={date.toISOString()}
     >
       {format(date, pattern)}

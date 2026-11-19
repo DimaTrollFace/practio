@@ -14,6 +14,7 @@ export const DataGridSegment = ({
 }: DataGridSegmentProps) => (
   <Box
     {...rest}
+    sx={{ padding: '1.6rem', ...rest.sx }}
     className={clsx(styles.root, className)}
     data-fill={fill ? 'true' : undefined}
   />

@@ -1,5 +1,12 @@
 import { AddOutlined } from '@mui/icons-material';
-import { Button, Typography, useMediaQuery, useTheme } from '@mui/material';
+import {
+  Button,
+  Typography,
+  useMediaQuery,
+  useTheme,
+  Box,
+  Paper,
+} from '@mui/material';
 import { Permission } from '@practio/permissions';
 import { useEffect } from 'react';
 import { Link as RouterLink } from 'react-router';
@@ -24,6 +31,7 @@ import {
   type EmployeesListFilters,
   toEmployeesSort,
 } from '../model/employees-list-params';
+import { ScrollRow } from '@/shared/ui';
 
 function EmployeesView() {
   const { t } = useTranslate();
@@ -57,6 +65,18 @@ function EmployeesView() {
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const View = isMobile ? EmployeesMobileView : EmployeesDesktopView;
 
+  const actions = hasPermission(Permission.EmployeesWrite) ? (
+    <Button
+      component={RouterLink}
+      to={routes.employees.new.$buildPath({})}
+      variant="contained"
+      startIcon={<AddOutlined />}
+      data-testid="employees-add"
+    >
+      {t('employees-add')}
+    </Button>
+  ) : null;
+
   return (
     <>
       <HeaderSlotContent>
@@ -68,19 +88,7 @@ function EmployeesView() {
         >
           {t('employees-title')}
         </Typography>
-        {hasPermission(Permission.EmployeesWrite) ? (
-          <HeaderActions>
-            <Button
-              component={RouterLink}
-              to={routes.employees.new.$buildPath({})}
-              variant="contained"
-              startIcon={<AddOutlined />}
-              data-testid="employees-add"
-            >
-              {t('employees-add')}
-            </Button>
-          </HeaderActions>
-        ) : null}
+        {isMobile ? null : <HeaderActions>{actions}</HeaderActions>}
       </HeaderSlotContent>
       <DataGridContainer>
         <DataGridSegment>

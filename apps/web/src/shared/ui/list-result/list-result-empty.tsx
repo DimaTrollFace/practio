@@ -10,18 +10,17 @@ export const ListResultEmpty = ({
   icon = <SearchOffOutlined />,
   title,
   description,
-  'data-testid': testId = 'list-result-empty',
   ...rest
 }: ListResultEmptyProps) => {
   const { t } = useTranslate();
 
   return (
     <PageState
+      data-testid="list-result-empty"
       {...rest}
       icon={icon}
       title={title ?? t('list-empty-title')}
       description={description ?? t('list-empty-subtitle')}
-      data-testid={testId}
     />
   );
 };

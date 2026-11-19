@@ -1,12 +1,13 @@
 import { MenuItem, Pagination as MuiPagination, Select } from '@mui/material';
 import { getPageCount, getPageRange } from '@practio/utils';
-import { useId } from 'react';
+import clsx from 'clsx';
+import { type ComponentProps, useId } from 'react';
 import { useTranslate } from '@/shared/i18n';
 import styles from './pagination.module.scss';
 
 export const DEFAULT_PAGE_SIZE_OPTIONS = [10, 25, 50, 100];
 
-export interface PaginationProps {
+export type PaginationProps = Omit<ComponentProps<'div'>, 'children'> & {
   /** One-based number of the current page. */
   page: number;
   /** Items per page. */
@@ -16,7 +17,7 @@ export interface PaginationProps {
   onPageChange: (page: number) => void;
   onTakeChange: (take: number) => void;
   pageSizeOptions?: number[];
-}
+};
 
 /**
  * Page size and the shown range ("11–20 of 42") on the left, page buttons on
@@ -35,6 +36,8 @@ export const Pagination = ({
   onPageChange,
   onTakeChange,
   pageSizeOptions = DEFAULT_PAGE_SIZE_OPTIONS,
+  className,
+  ...rest
 }: PaginationProps) => {
   const { t } = useTranslate();
   const labelId = useId();
@@ -46,7 +49,7 @@ export const Pagination = ({
   const canChangeTake = count > Math.min(...pageSizeOptions);
 
   return (
-    <div className={styles.root}>
+    <div {...rest} className={clsx(styles.root, className)}>
       <div className={styles.summary}>
         {canChangeTake && (
           <div className={styles.pageSize}>
