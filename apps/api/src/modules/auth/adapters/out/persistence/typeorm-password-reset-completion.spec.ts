@@ -135,6 +135,26 @@ describe('TypeOrmPasswordResetCompletion', () => {
     }
   });
 
+  it('writes nothing, the token included, when the account is gone', async () => {
+    const { user, token } = await seed();
+    // No foreign key ties the token to the account, so it can outlive it.
+    await dataSource.getRepository(UserOrmEntity).delete({ id: user.id });
+
+    await expect(
+      completion.complete({
+        tokenId: token.id,
+        userId: user.id,
+        passwordHash: NEW_HASH,
+      }),
+    ).resolves.toBe(false);
+
+    await expect(stateOf(user.id)).resolves.toEqual({
+      passwordHash: undefined,
+      tokens: 1,
+      sessions: 1,
+    });
+  });
+
   it('writes nothing for an expired token', async () => {
     const { user, token } = await seed({
       expiresAt: new Date(Date.now() - 1000),

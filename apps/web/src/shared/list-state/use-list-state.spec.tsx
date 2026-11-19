@@ -25,19 +25,35 @@ describe('useListState', () => {
     expect(result.current.hasFilters).toBe(false);
   });
 
-  it('reports filters and resets them to the defaults', () => {
-    const { result } = renderHook(() =>
-      useListState({ ...options, defaultFilters: { status: 'active' } }),
-    );
+  it('reports filters and resets every one of them', () => {
+    const { result } = renderHook(() => useListState(options));
 
-    act(() => result.current.setFilters({ search: 'ann' }));
+    act(() => result.current.setFilters({ search: 'ann', status: 'closed' }));
     expect(result.current.hasFilters).toBe(true);
 
     act(() => result.current.resetFilters());
-    expect(result.current.state.filters).toEqual({
-      search: 'ann',
-      status: 'active',
-    });
+    expect(result.current.state.filters).toEqual({ search: '', status: 'all' });
+    expect(result.current.hasFilters).toBe(false);
+  });
+
+  // A page opened from a filtered link starts filtered; the defaults say
+  // what Clear goes back to. Keys left out default to their starting value.
+  it('resets to the given defaults, and to the start for keys left out', () => {
+    const { result } = renderHook(() =>
+      useListState({
+        ...options,
+        filters: { search: '', status: 'closed' },
+        defaultFilters: { status: 'all' },
+      }),
+    );
+
+    expect(result.current.hasFilters).toBe(true);
+
+    act(() => result.current.setFilters({ search: 'ann' }));
+    act(() => result.current.resetFilters());
+
+    expect(result.current.state.filters).toEqual({ search: '', status: 'all' });
+    expect(result.current.hasFilters).toBe(false);
   });
 
   it('ignores default filter keys that are not in filters', () => {

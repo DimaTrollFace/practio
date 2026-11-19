@@ -1,4 +1,4 @@
-import { fetchApi, rtkApi, type components } from '@/shared/api';
+import { fetchApi, networkError, rtkApi, type components } from '@/shared/api';
 import type { ForgotPasswordInput } from '../model/forgot-password-input';
 import type { LoginInput } from '../model/login-input';
 import type { AccessToken } from '../types/access-token';
@@ -21,7 +21,7 @@ export const authApi = rtkApi.injectEndpoints({
 
           return { data: { accessToken: data.accessToken } };
         } catch (cause) {
-          return { error: { code: 0, data: cause } };
+          return { error: networkError(cause) };
         }
       },
     }),
@@ -36,7 +36,7 @@ export const authApi = rtkApi.injectEndpoints({
 
           return { data: null };
         } catch (cause) {
-          return { error: { code: 0, data: cause } };
+          return { error: networkError(cause) };
         }
       },
     }),
@@ -54,7 +54,7 @@ export const authApi = rtkApi.injectEndpoints({
 
           return { data };
         } catch (cause) {
-          return { error: { code: 0, data: cause } };
+          return { error: networkError(cause) };
         }
       },
     }),
@@ -72,7 +72,7 @@ export const authApi = rtkApi.injectEndpoints({
 
           return { data: null };
         } catch (cause) {
-          return { error: { code: 0, data: cause } };
+          return { error: networkError(cause) };
         }
       },
     }),

@@ -39,7 +39,8 @@ export const getPageOffset = ({ page, take }: PageParams): number =>
 
 /**
  * Positions of the first and last item on `page`, e.g. 21 and 25 for page 3
- * of 25 items at 10 per page. Both are 0 when the page is empty.
+ * of 25 items at 10 per page. Both are 0 when the page is empty, including
+ * when the page size is not positive (as `getPageCount` gives 0 pages).
  */
 export const getPageRange = ({
   page,
@@ -47,6 +48,6 @@ export const getPageRange = ({
   count,
 }: PageRangeParams): PageRange => {
   const offset = getPageOffset({ page, take });
-  if (offset >= count) return { from: 0, to: 0 };
+  if (take <= 0 || offset >= count) return { from: 0, to: 0 };
   return { from: offset + 1, to: Math.min(offset + take, count) };
 };

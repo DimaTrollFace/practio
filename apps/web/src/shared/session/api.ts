@@ -1,4 +1,4 @@
-import { fetchApi, rtkApi } from '@/shared/api';
+import { fetchApi, networkError, rtkApi } from '@/shared/api';
 import type { CurrentUser } from './types';
 
 export const sessionApi = rtkApi.injectEndpoints({
@@ -14,7 +14,7 @@ export const sessionApi = rtkApi.injectEndpoints({
 
           return { data };
         } catch (cause) {
-          return { error: { code: 0, data: cause } };
+          return { error: networkError(cause) };
         }
       },
     }),

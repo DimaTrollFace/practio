@@ -32,9 +32,10 @@ describe('resetPasswordInputSchema', () => {
     ).rejects.toMatchObject({ message: 'reset-password-min-length' });
   });
 
-  it('rejects a password longer than 72 characters', async () => {
-    const password = 'a'.repeat(73);
-
+  it.each([
+    ['over 72 characters', 'a'.repeat(73)],
+    ['under 72 characters but over 72 bytes', 'é'.repeat(40)],
+  ])('rejects a password %s', async (_label, password) => {
     await expect(
       resetPasswordInputSchema.validate({
         password,

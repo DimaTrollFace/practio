@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { isRtkApiError, isRtkApiSuccess } from './api-helpers';
+import { isRtkApiError, isRtkApiSuccess, networkError } from './api-helpers';
 
 describe('isRtkApiError', () => {
   it('accepts a result whose error carries a code', () => {
@@ -26,5 +26,21 @@ describe('isRtkApiError', () => {
       expect(isRtkApiError(result)).toBe(false);
       expect(isRtkApiSuccess(result)).toBe(true);
     }
+  });
+});
+
+describe('networkError', () => {
+  it('keeps only the message, so Redux can store it', () => {
+    const error = networkError(new TypeError('Failed to fetch'));
+
+    expect(error).toEqual({ code: 0, data: { message: 'Failed to fetch' } });
+    expect(error.data).not.toBeInstanceOf(Error);
+  });
+
+  it('turns anything else thrown into a message', () => {
+    expect(networkError('offline')).toEqual({
+      code: 0,
+      data: { message: 'offline' },
+    });
   });
 });

@@ -5,7 +5,12 @@ export const resetPasswordInputSchema = object({
     .default('')
     .required()
     .min(8, 'reset-password-min-length')
-    .max(72, 'reset-password-max-length'),
+    // The API's limit: bcrypt reads only 72 bytes, and "é" takes two.
+    .test(
+      'max-bytes',
+      'reset-password-max-length',
+      (value) => new TextEncoder().encode(value ?? '').length <= 72,
+    ),
   confirmPassword: string()
     .default('')
     .required()

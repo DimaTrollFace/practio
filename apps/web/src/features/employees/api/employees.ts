@@ -1,6 +1,6 @@
 import type { Role } from '@practio/permissions';
 import { getPageOffset } from '@practio/utils';
-import { fetchApi, rtkApi, type components } from '@/shared/api';
+import { fetchApi, networkError, rtkApi, type components } from '@/shared/api';
 import type { SortOrder } from '@/shared/list-state';
 import { formatFullName } from '@/shared/session';
 import type { EmployeeSortField } from '../model/employees-list-params';
@@ -75,7 +75,7 @@ export const employeesApi = rtkApi
               data: { items: data.items.map(toEmployee), total: data.total },
             };
           } catch (cause) {
-            return { error: { code: 0, data: cause } };
+            return { error: networkError(cause) };
           }
         },
         providesTags: [EMPLOYEE_LIST_TAG],
@@ -96,7 +96,7 @@ export const employeesApi = rtkApi
 
             return { data: toEmployee(data) };
           } catch (cause) {
-            return { error: { code: 0, data: cause } };
+            return { error: networkError(cause) };
           }
         },
         invalidatesTags: [EMPLOYEE_LIST_TAG],
@@ -115,7 +115,7 @@ export const employeesApi = rtkApi
 
             return { data: toEmployeeDetails(data) };
           } catch (cause) {
-            return { error: { code: 0, data: cause } };
+            return { error: networkError(cause) };
           }
         },
         providesTags: (_result, _error, id) => [{ type: EMPLOYEE_TAG, id }],
@@ -137,7 +137,7 @@ export const employeesApi = rtkApi
 
             return { data: toEmployeeDetails(data) };
           } catch (cause) {
-            return { error: { code: 0, data: cause } };
+            return { error: networkError(cause) };
           }
         },
         invalidatesTags: (_result, _error, { id }) => [
@@ -160,7 +160,7 @@ export const employeesApi = rtkApi
 
             return { data: undefined };
           } catch (cause) {
-            return { error: { code: 0, data: cause } };
+            return { error: networkError(cause) };
           }
         },
         invalidatesTags: (_result, _error, id) => [

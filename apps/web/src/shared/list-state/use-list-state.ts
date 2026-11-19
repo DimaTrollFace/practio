@@ -22,11 +22,13 @@ export const useListState = <F extends object>(
 ): UseListStateReturn<F> => {
   const [initial] = useState(() => {
     const keys = Object.keys(options.filters);
-    // Only keys that exist in `filters` count, so extra defaults don't break `hasFilters`.
-    const defaultFilters = pick(
-      options.defaultFilters ?? options.filters,
-      keys,
-    ) as Partial<F>;
+    // A full filter object: a key missing from `defaultFilters` defaults to
+    // its starting value, and keys that are not filters are dropped, so
+    // `hasFilters` and `resetFilters` agree on every key.
+    const defaultFilters: F = {
+      ...options.filters,
+      ...pick(options.defaultFilters ?? {}, keys),
+    };
 
     return { defaultFilters, orderBy: options.orderBy ?? null };
   });

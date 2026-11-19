@@ -56,4 +56,12 @@ describe('getPageRange', () => {
       to: 0,
     });
   });
+
+  // Agrees with getPageCount, which gives 0 pages for such a size.
+  it('is empty when the page size is not positive', () => {
+    expect(getPageRange({ page: 1, take: 0, count: 5 })).toEqual({
+      from: 0,
+      to: 0,
+    });
+  });
 });

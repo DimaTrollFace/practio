@@ -91,7 +91,6 @@ const Component = ({
       <IconButton
         {...ClearIconProps}
         disabled={props.disabled}
-        style={{ visibility: !value ? 'hidden' : 'visible' }}
         onClick={_onClear}
         size={'small'}
       >

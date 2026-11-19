@@ -18,7 +18,7 @@ export interface ListState<F> {
 
 export interface UseListStateOptions<F> {
   filters: F;
-  /** Values `resetFilters` restores. Defaults to `filters`. */
+  /** Values `resetFilters` restores. Each missing key defaults to its value in `filters`. */
   defaultFilters?: Partial<F>;
   pagination: Partial<ListPagination> & Pick<ListPagination, 'take'>;
   orderBy?: ListOrder | null;
