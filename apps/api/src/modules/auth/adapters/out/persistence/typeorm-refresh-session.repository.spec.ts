@@ -1,5 +1,5 @@
 import 'reflect-metadata';
-import { databaseNames, ensureDatabase } from '@practio/testing-db';
+import { ensureDatabase } from '@practio/testing-db';
 import { DataSource, Repository } from 'typeorm';
 import {
   afterAll,
@@ -13,12 +13,25 @@ import {
 } from 'vitest';
 import { NewRefreshSession } from '../../../application/ports/out/refresh-session.repository';
 import { RefreshSession } from '../../../domain/entities/refresh-session';
+import { UserOrmEntity } from '../../../../users/user.orm-entity';
 import { RefreshSessionOrmEntity } from './refresh-session.orm-entity';
 import { TypeOrmRefreshSessionRepository } from './typeorm-refresh-session.repository';
 
 const USER_ID = '11111111-1111-4111-8111-111111111111';
 const SECOND_USER_ID = '22222222-2222-4222-8222-222222222222';
 const THIRD_USER_ID = '33333333-3333-4333-8333-333333333333';
+const DATABASE = 'practio_test_refresh_sessions';
+
+// Rows here belong to users (a foreign key); these are they.
+async function seedUsers(dataSource: DataSource) {
+  await dataSource.getRepository(UserOrmEntity).save(
+    [USER_ID, SECOND_USER_ID, THIRD_USER_ID].map((id) => ({
+      id,
+      email: `${id}@example.com`,
+      passwordHash: 'hash',
+    })),
+  );
+}
 const MISSING_ID = '00000000-0000-4000-8000-000000000000';
 const DEFAULT_EXPIRES_AT = new Date('2026-11-09T12:00:00.000Z');
 const LATER_EXPIRES_AT = new Date('2026-12-09T12:00:00.000Z');
@@ -52,21 +65,25 @@ describe('TypeOrmRefreshSessionRepository', () => {
   let repository: TypeOrmRefreshSessionRepository;
 
   beforeAll(async () => {
-    await ensureDatabase(databaseNames.test);
+    await ensureDatabase(DATABASE);
     dataSource = new DataSource({
       type: 'postgres',
       host: connection.host,
       port: connection.port,
       username: connection.user,
       password: connection.password,
-      database: databaseNames.test,
-      entities: [RefreshSessionOrmEntity],
+      database: DATABASE,
+      entities: [RefreshSessionOrmEntity, UserOrmEntity],
+      // A database of its own, rebuilt each run, so leftovers can't block
+      // the foreign key and no other suite creates the same tables at once.
+      dropSchema: true,
       // The API has no migration files, so this suite applies the entity schema
       // itself. It never connects to the app database.
       synchronize: true,
       logging: false,
     });
     await dataSource.initialize();
+    await seedUsers(dataSource);
     rows = dataSource.getRepository(RefreshSessionOrmEntity);
     repository = new TypeOrmRefreshSessionRepository(rows);
   }, 30_000);

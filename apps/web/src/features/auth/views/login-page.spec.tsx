@@ -112,18 +112,23 @@ describe('LoginPage', () => {
     expect(screen.queryByTestId('home-page')).toBeNull();
   });
 
-  it('shows a generic error when the current user cannot be loaded', async () => {
+  // A /me failure right after login uses the login messages on purpose: a
+  // 401 there still reads as invalid credentials.
+  it.each([
+    [401, 'login-invalid-credentials'],
+    [500, 'login-failed'],
+  ])('reports a %i loading the current user as %s', async (code, message) => {
     const user = userEvent.setup();
     performLogin.mockResolvedValue({ data: { accessToken: 'token-1' } });
     performCurrentUser.mockResolvedValue({
-      error: { code: 500, data: undefined },
+      error: { code, data: undefined },
     });
     renderLogin();
 
     await fillCredentials(user);
     await user.click(screen.getByTestId('login-submit'));
 
-    expect(await screen.findByText('login-failed')).toBeTruthy();
+    expect(await screen.findByText(message)).toBeTruthy();
     expect(performCurrentUser).toHaveBeenCalledOnce();
     expect(screen.queryByTestId('home-page')).toBeNull();
   });

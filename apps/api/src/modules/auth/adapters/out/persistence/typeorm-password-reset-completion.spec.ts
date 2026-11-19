@@ -45,6 +45,8 @@ describe('TypeOrmPasswordResetCompletion', () => {
         RefreshSessionOrmEntity,
       ],
       synchronize: true,
+      // Rebuilt each run, so leftovers can't block the foreign keys.
+      dropSchema: true,
       logging: false,
     });
     await dataSource.initialize();
@@ -135,11 +137,18 @@ describe('TypeOrmPasswordResetCompletion', () => {
     }
   });
 
-  it('writes nothing, the token included, when the account is gone', async () => {
+  // The foreign keys cascade, so a deleted account leaves no token or
+  // session behind, and its reset link stops working.
+  it('finds nothing to complete once the account is deleted', async () => {
     const { user, token } = await seed();
-    // No foreign key ties the token to the account, so it can outlive it.
+
     await dataSource.getRepository(UserOrmEntity).delete({ id: user.id });
 
+    await expect(stateOf(user.id)).resolves.toEqual({
+      passwordHash: undefined,
+      tokens: 0,
+      sessions: 0,
+    });
     await expect(
       completion.complete({
         tokenId: token.id,
@@ -147,12 +156,6 @@ describe('TypeOrmPasswordResetCompletion', () => {
         passwordHash: NEW_HASH,
       }),
     ).resolves.toBe(false);
-
-    await expect(stateOf(user.id)).resolves.toEqual({
-      passwordHash: undefined,
-      tokens: 1,
-      sessions: 1,
-    });
   });
 
   it('writes nothing for an expired token', async () => {

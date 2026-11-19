@@ -1,13 +1,26 @@
 import 'reflect-metadata';
-import { databaseNames, ensureDatabase } from '@practio/testing-db';
+import { ensureDatabase } from '@practio/testing-db';
 import { DataSource, Repository } from 'typeorm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { NewPasswordResetToken } from '../../../application/ports/out/password-reset-token.repository';
+import { UserOrmEntity } from '../../../../users/user.orm-entity';
 import { PasswordResetTokenOrmEntity } from './password-reset-token.orm-entity';
 import { TypeOrmPasswordResetTokenRepository } from './typeorm-password-reset-token.repository';
 
 const USER_ID = '11111111-1111-4111-8111-111111111111';
 const OTHER_USER_ID = '22222222-2222-4222-8222-222222222222';
+const DATABASE = 'practio_test_password_reset_tokens';
+
+// Rows here belong to users (a foreign key); these are they.
+async function seedUsers(dataSource: DataSource) {
+  await dataSource.getRepository(UserOrmEntity).save(
+    [USER_ID, OTHER_USER_ID].map((id) => ({
+      id,
+      email: `${id}@example.com`,
+      passwordHash: 'hash',
+    })),
+  );
+}
 const EXPIRES_AT = new Date('2026-11-09T12:00:00.000Z');
 const LATER_EXPIRES_AT = new Date('2026-11-09T12:30:00.000Z');
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -40,19 +53,23 @@ describe('TypeOrmPasswordResetTokenRepository', () => {
   let repository: TypeOrmPasswordResetTokenRepository;
 
   beforeAll(async () => {
-    await ensureDatabase(databaseNames.test);
+    await ensureDatabase(DATABASE);
     dataSource = new DataSource({
       type: 'postgres',
       host: connection.host,
       port: connection.port,
       username: connection.user,
       password: connection.password,
-      database: databaseNames.test,
-      entities: [PasswordResetTokenOrmEntity],
+      database: DATABASE,
+      entities: [PasswordResetTokenOrmEntity, UserOrmEntity],
+      // A database of its own, rebuilt each run, so leftovers can't block
+      // the foreign key and no other suite creates the same tables at once.
+      dropSchema: true,
       synchronize: true,
       logging: false,
     });
     await dataSource.initialize();
+    await seedUsers(dataSource);
     rows = dataSource.getRepository(PasswordResetTokenOrmEntity);
     repository = new TypeOrmPasswordResetTokenRepository(rows);
   }, 30_000);

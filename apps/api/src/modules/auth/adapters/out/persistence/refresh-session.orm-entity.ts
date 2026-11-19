@@ -3,8 +3,11 @@ import {
   CreateDateColumn,
   Entity,
   Index,
+  JoinColumn,
+  ManyToOne,
   PrimaryGeneratedColumn,
 } from 'typeorm';
+import { UserOrmEntity } from '../../../../users/user.orm-entity';
 
 @Entity({ name: 'refresh_sessions' })
 @Index(['familyId'])
@@ -15,6 +18,11 @@ export class RefreshSessionOrmEntity {
 
   @Column({ name: 'user_id', type: 'uuid' })
   userId!: string;
+
+  // Deleting the account deletes this row with it.
+  @ManyToOne(() => UserOrmEntity, { onDelete: 'CASCADE' })
+  @JoinColumn({ name: 'user_id' })
+  user?: UserOrmEntity;
 
   @Column({ name: 'family_id', type: 'uuid' })
   familyId!: string;
