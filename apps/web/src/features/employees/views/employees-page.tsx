@@ -1,5 +1,5 @@
 import { AddOutlined } from '@mui/icons-material';
-import { Button, Typography } from '@mui/material';
+import { Button, Typography, useMediaQuery, useTheme } from '@mui/material';
 import { Permission } from '@practio/permissions';
 import { useEffect } from 'react';
 import { Link as RouterLink } from 'react-router';
@@ -19,6 +19,7 @@ import { useEmployeesQuery } from '../api/employees';
 import { EmployeeDataProvider } from '../components/employee-data-provider';
 import { EmployeesFilters } from '../components/employees-filters';
 import { EmployeesDesktopView } from '../components/employees-desktop-view';
+import { EmployeesMobileView } from '../components/employees-mobile-view';
 import {
   type EmployeesListFilters,
   toEmployeesSort,
@@ -51,7 +52,10 @@ function EmployeesView() {
     }
   }, [isFetching, data, page, lastPage, setPagination]);
 
-  const View = EmployeesDesktopView;
+  // A table needs width; small screens get one card per employee.
+  const theme = useTheme();
+  const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
+  const View = isMobile ? EmployeesMobileView : EmployeesDesktopView;
 
   return (
     <>

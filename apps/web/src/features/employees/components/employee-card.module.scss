@@ -1,0 +1,61 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+  padding: 1.6rem;
+  border-radius: 0.8rem;
+  // A light primary tint, as in the design, so cards stand apart without borders.
+  background-color: rgba(var(--mui-palette-primary-mainChannel) / 0.04);
+}
+
+.header {
+  display: flex;
+  gap: 0.8rem;
+  align-items: flex-start;
+  justify-content: space-between;
+}
+
+// The role chip sits under the name, lined up with it past the avatar.
+.person {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  align-items: flex-start;
+  min-width: 0;
+}
+
+.role {
+  // Avatar width + TemplateUser gap.
+  margin-left: 4.2rem;
+  background-color: rgba(var(--mui-palette-primary-mainChannel) / 0.1);
+  color: var(--mui-palette-text-primary);
+  font-weight: 500;
+}
+
+.details {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  margin: 0;
+  padding-top: 1.2rem;
+  border-top: 1px solid var(--mui-palette-divider);
+}
+
+.detail {
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+  min-width: 0;
+}
+
+.icon {
+  display: flex;
+  flex-shrink: 0;
+  color: var(--mui-palette-text-secondary);
+  font-size: 1.6rem;
+}
+
+.value {
+  min-width: 0;
+  margin: 0;
+}

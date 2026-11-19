@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearAccessToken } from '@/shared/api';
 import { sessionApi, type CurrentUser } from '@/shared/session';
 import { store } from '@/shared/store';
@@ -101,6 +101,18 @@ function renderPage(url = '/employees') {
   );
 }
 
+/** Makes every media query match, as on a small screen. */
+function setSmallScreen() {
+  vi.stubGlobal('matchMedia', (query: string) => ({
+    matches: true,
+    media: query,
+    addEventListener: vi.fn(),
+    removeEventListener: vi.fn(),
+    addListener: vi.fn(),
+    removeListener: vi.fn(),
+  }));
+}
+
 function bodyRows() {
   const table = screen.getByTestId('employees-table');
   const [, body] = within(table).getAllByRole('rowgroup');
@@ -114,6 +126,11 @@ describe('EmployeesPage', () => {
     store.dispatch(employeesApi.util.resetApiState());
     store.dispatch(sessionApi.util.resetApiState());
     currentUser = admin;
+  });
+
+  afterEach(() => {
+    // Keep `fetch` stubbed for the whole file; only undo the screen size.
+    vi.stubGlobal('matchMedia', undefined);
   });
 
   it('offers Add employee to a role that may create employees', async () => {
@@ -156,6 +173,16 @@ describe('EmployeesPage', () => {
     await waitFor(() => expect(bodyRows()).toHaveLength(1));
     expect(bodyRows()[0].textContent).toContain('Ada Lovelace');
     expect(screen.queryByTestId('list-result-empty')).toBeNull();
+  });
+
+  it('shows cards instead of the table on a small screen', async () => {
+    setSmallScreen();
+    respondWith(1);
+    renderPage();
+
+    const [card] = await screen.findAllByTestId('employee-card');
+    expect(card.textContent).toContain('Ada Lovelace');
+    expect(screen.queryByRole('table')).toBeNull();
   });
 
   it('shows the empty state when nothing matches', async () => {
