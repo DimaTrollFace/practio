@@ -163,28 +163,18 @@ describe('RequestPasswordResetUseCase', () => {
     ]);
   });
 
-  it('replaces the stored token when the same user requests again', async () => {
+  // That the new token replaces the old row is the repository's contract,
+  // tested in typeorm-password-reset-token.repository.spec.ts.
+  it('sends a new random token on each request', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
     const user = buildAuthUser();
-    const { useCase, tokens, digest, notifier } = createUseCase({
-      users: [user],
-    });
+    const { useCase, notifier } = createUseCase({ users: [user] });
 
     await useCase.execute({ email: user.email });
-    vi.advanceTimersByTime(1000);
     await useCase.execute({ email: user.email });
 
-    const firstToken = rawTokenAt(notifier, 0);
-    const secondToken = rawTokenAt(notifier, 1);
-    expect(secondToken).not.toBe(firstToken);
-    expect(tokens.rows).toEqual([
-      {
-        userId: user.id,
-        tokenHash: digest.hash(secondToken),
-        expiresAt: expiresAt(new Date(NOW.getTime() + 1000)),
-      },
-    ]);
+    expect(rawTokenAt(notifier, 1)).not.toBe(rawTokenAt(notifier, 0));
   });
 
   it('looks up a trimmed, lowercased email', async () => {

@@ -147,15 +147,14 @@ describe('router guards', () => {
       answerAsGuest();
     });
 
-    it.each(['/', '/patients', '/calendar', '/profile'])(
-      'sends %s to login',
-      async (path) => {
-        const router = await open(path);
+    // The guard itself is unit-tested; one page with and one without a
+    // permission show it is wired to the private routes.
+    it.each(['/', '/patients'])('sends %s to login', async (path) => {
+      const router = await open(path);
 
-        expect(router.state.location.pathname).toBe('/login');
-        expect(await screen.findByTestId('login-submit')).toBeTruthy();
-      },
-    );
+      expect(router.state.location.pathname).toBe('/login');
+      expect(await screen.findByTestId('login-submit')).toBeTruthy();
+    });
 
     it('opens the reset form from a reset link', async () => {
       const router = await open('/reset-password?token=reset-token');
@@ -202,11 +201,6 @@ describe('router guards', () => {
         expect(router.state.location.pathname).toBe('/employees/42/general'),
       );
       expect(await screen.findByTestId('employee-general-form')).toBeTruthy();
-      expect(
-        screen
-          .getByTestId('employee-tab-general')
-          .getAttribute('aria-selected'),
-      ).toBe('true');
     });
 
     it('opens the employees list', async () => {
@@ -250,15 +244,14 @@ describe('router guards', () => {
 
     // A reset link opened while signed in also goes home: the guest
     // guard covers every auth page, not only login.
-    it.each([
-      '/login',
-      '/forgot-password',
-      '/reset-password?token=reset-token',
-    ])('sends %s home', async (path) => {
-      const router = await open(path);
+    it.each(['/login', '/reset-password?token=reset-token'])(
+      'sends %s home',
+      async (path) => {
+        const router = await open(path);
 
-      expect(router.state.location.pathname).toBe('/');
-      expect(await screen.findByTestId('nav-dashboard')).toBeTruthy();
-    });
+        expect(router.state.location.pathname).toBe('/');
+        expect(await screen.findByTestId('nav-dashboard')).toBeTruthy();
+      },
+    );
   });
 });

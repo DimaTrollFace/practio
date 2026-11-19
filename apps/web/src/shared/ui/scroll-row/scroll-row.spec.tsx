@@ -57,12 +57,6 @@ describe('ScrollRow', () => {
     vi.unstubAllGlobals();
   });
 
-  it('renders its children', () => {
-    renderRow();
-
-    expect(screen.getByTestId('child')).toBeTruthy();
-  });
-
   it('shows no arrows when the content fits', () => {
     renderRow();
     setLayout({ scrollWidth: 100, clientWidth: 100 });

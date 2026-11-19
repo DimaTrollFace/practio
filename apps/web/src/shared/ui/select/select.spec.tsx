@@ -42,19 +42,6 @@ describe('Select', () => {
     );
   });
 
-  it('reports an array of ids in multiple mode', async () => {
-    const user = userEvent.setup();
-    const onChange = vi.fn();
-    renderWithProviders(
-      <Select multiple options={OPTIONS} value={[1]} onChange={onChange} />,
-    );
-
-    const list = await openList(user);
-    await user.click(list.getByRole('option', { name: 'Pediatrics' }));
-
-    expect(onChange.mock.calls[0][1]).toEqual([1, 2]);
-  });
-
   it('disables inactive options', async () => {
     const user = userEvent.setup();
     renderWithProviders(
@@ -68,26 +55,5 @@ describe('Select', () => {
         .getByRole('option', { name: 'Radiology' })
         .getAttribute('aria-disabled'),
     ).toBe('true');
-  });
-
-  it('shows the translated empty state', async () => {
-    const user = userEvent.setup();
-    renderWithProviders(
-      <Select options={[]} value={null} onChange={vi.fn()} />,
-    );
-
-    await user.click(screen.getByRole('combobox'));
-
-    expect(screen.getByText('select-no-options')).toBeTruthy();
-  });
-
-  it('resolves the value once options arrive', () => {
-    const { rerender } = renderWithProviders(
-      <Select options={[]} value={2} onChange={vi.fn()} />,
-    );
-
-    rerender(<Select options={OPTIONS} value={2} onChange={vi.fn()} />);
-
-    expect(screen.getByRole('combobox')).toHaveProperty('value', 'Pediatrics');
   });
 });

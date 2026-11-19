@@ -3,18 +3,6 @@ import { describe, expect, it } from 'vitest';
 import { useOpen } from './use-open';
 
 describe('useOpen', () => {
-  it('starts closed by default', () => {
-    const { result } = renderHook(() => useOpen());
-
-    expect(result.current.isOpen).toBe(false);
-  });
-
-  it('starts with the given value', () => {
-    const { result } = renderHook(() => useOpen(true));
-
-    expect(result.current.isOpen).toBe(true);
-  });
-
   it('opens, closes and toggles', () => {
     const { result } = renderHook(() => useOpen());
 

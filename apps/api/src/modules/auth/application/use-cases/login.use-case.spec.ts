@@ -126,10 +126,6 @@ class FakeRefreshSessionRepository implements RefreshSessionRepository {
     this.revokedFamilyIds.push(familyId);
   }
 
-  async revokeAllForUser(): Promise<void> {
-    return;
-  }
-
   async deleteExpired(): Promise<void> {
     return;
   }
@@ -177,10 +173,11 @@ describe('LoginUseCase', () => {
     ]);
     expect(issuer.issued).toEqual([]);
     expect(sessions.saved).toEqual([]);
-    expect(sessions.revokedFamilyIds).toEqual([]);
   });
 
-  it('rejects a missing user even when the password compare succeeds', async () => {
+  // The compare against an empty hash runs anyway, so an unknown email takes
+  // as long as a wrong password; a compare that says yes must still not help.
+  it('rejects an unknown email after a compare, even one that succeeds', async () => {
     const email = 'missing@example.com';
     const password = 'secret';
     const { useCase, users, passwords, issuer, sessions } = createLogin({
@@ -196,7 +193,6 @@ describe('LoginUseCase', () => {
     expect(passwords.comparisons).toEqual([{ password, hash: '' }]);
     expect(issuer.issued).toEqual([]);
     expect(sessions.saved).toEqual([]);
-    expect(sessions.revokedFamilyIds).toEqual([]);
   });
 
   it('stores the refresh token digest and returns the issued tokens', async () => {
@@ -224,7 +220,6 @@ describe('LoginUseCase', () => {
         expiresAt: tokens.refreshTokenExpiresAt,
       },
     ]);
-    expect(sessions.revokedFamilyIds).toEqual([]);
   });
 
   it('looks up a trimmed, lowercased email', async () => {
@@ -240,23 +235,5 @@ describe('LoginUseCase', () => {
     ).resolves.toEqual(buildAuthTokens(user));
 
     expect(users.emailsLookedUp).toEqual([user.email]);
-  });
-
-  it('compares the password when the email is unknown, so a missing account is not faster than a wrong password', async () => {
-    const email = 'missing@example.com';
-    const password = 'secret';
-    const { useCase, users, passwords, issuer, sessions } = createLogin({
-      users: [],
-    });
-
-    await expect(useCase.execute({ email, password })).rejects.toBeInstanceOf(
-      InvalidCredentialsError,
-    );
-
-    expect(users.emailsLookedUp).toEqual([email]);
-    expect(passwords.comparisons).toEqual([{ password, hash: '' }]);
-    expect(issuer.issued).toEqual([]);
-    expect(sessions.saved).toEqual([]);
-    expect(sessions.revokedFamilyIds).toEqual([]);
   });
 });

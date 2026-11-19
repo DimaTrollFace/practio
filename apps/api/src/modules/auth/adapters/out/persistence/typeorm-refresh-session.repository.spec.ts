@@ -374,34 +374,6 @@ describe('TypeOrmRefreshSessionRepository', () => {
     });
   });
 
-  describe('revokeAllForUser', () => {
-    it('deletes every session for one user and leaves another user', async () => {
-      const first = createSession();
-      const second = createSession();
-      const successor = createSession();
-      const other = createSession({ userId: SECOND_USER_ID });
-      await repository.save(first);
-      await repository.save(second);
-      const secondRow = await getSession(second.tokenHash);
-      await repository.rotate({ currentId: secondRow.id, successor });
-      await repository.save(other);
-      const otherRow = await getSession(other.tokenHash);
-
-      await repository.revokeAllForUser(USER_ID);
-
-      await expect(
-        repository.findByTokenHash(first.tokenHash),
-      ).resolves.toBeNull();
-      await expect(
-        repository.findByTokenHash(second.tokenHash),
-      ).resolves.toBeNull();
-      await expect(
-        repository.findByTokenHash(successor.tokenHash),
-      ).resolves.toBeNull();
-      expect(await getSession(other.tokenHash)).toEqual(otherRow);
-    });
-  });
-
   describe('deleteExpired', () => {
     it('keeps a row whose expiry equals the cutoff', async () => {
       const cutoff = new Date('2026-11-09T00:00:00.000Z');

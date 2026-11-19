@@ -66,6 +66,6 @@ export type {
   TemplateUserProps,
 } from './templates';
 export { theme } from './theme';
-export { mergeRef, useMergeRef } from './use-merge-ref';
+export { useMergeRef } from './use-merge-ref';
 export { useOpen } from './use-open';
 export type { UseOpenResult } from './use-open';

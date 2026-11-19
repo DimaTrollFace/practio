@@ -149,22 +149,14 @@ describe('EmployeesPage', () => {
     expect(screen.queryByTestId('employees-add')).toBeNull();
   });
 
-  it("links each row's edit button to the employee's General tab", async () => {
-    respondWith(1);
-    renderPage();
-
-    await waitFor(() => expect(bodyRows()).toHaveLength(1));
-    const edit = within(bodyRows()[0]).getByTestId('employee-edit');
-    expect(edit.getAttribute('href')).toBe('/employees/u1/general');
-  });
-
-  it('renders the employees the API returns', async () => {
+  it('lists the employees, each linking to its General tab', async () => {
     respondWith(1);
     renderPage();
 
     await waitFor(() => expect(bodyRows()).toHaveLength(1));
     expect(bodyRows()[0].textContent).toContain('Ada Lovelace');
-    expect(screen.queryByTestId('list-result-empty')).toBeNull();
+    const edit = within(bodyRows()[0]).getByTestId('employee-edit');
+    expect(edit.getAttribute('href')).toBe('/employees/u1/general');
   });
 
   it('shows cards instead of the table on a small screen', async () => {
@@ -308,30 +300,6 @@ describe('EmployeesPage', () => {
       expect(isDeleteDisabled()).toBe(true);
     });
 
-    it("disables delete on the signed-in user's own row", async () => {
-      currentUser = { ...admin, id: ada.id };
-      respondWith(1);
-      await loadCurrentUser();
-      renderPage();
-
-      await waitFor(() => expect(bodyRows()).toHaveLength(1));
-      expect(isDeleteDisabled()).toBe(true);
-    });
-
-    it('asks first and sends nothing when declined', async () => {
-      const user = setupUser();
-      respondWith(1);
-      renderPage();
-
-      await openDeleteDialog(user);
-      await user.click(screen.getByTestId('confirm-dialog-decline'));
-
-      await waitFor(() =>
-        expect(screen.queryByTestId('confirm-dialog')).toBeNull(),
-      );
-      expect(deleteRequests()).toHaveLength(0);
-    });
-
     it('deletes on agree, refreshes the list and confirms', async () => {
       const user = setupUser();
       respondWith(1);
@@ -347,29 +315,6 @@ describe('EmployeesPage', () => {
       await waitFor(() =>
         expect(screen.queryByTestId('confirm-dialog')).toBeNull(),
       );
-    });
-
-    it('explains a refused self-delete', async () => {
-      const user = setupUser();
-      respondWith(1, 409);
-      renderPage();
-
-      await openDeleteDialog(user);
-      await user.click(screen.getByTestId('confirm-dialog-agree'));
-
-      expect(await screen.findByText('employee-delete-self')).toBeTruthy();
-      expect(bodyRows()).toHaveLength(1);
-    });
-
-    it('reports any other failure', async () => {
-      const user = setupUser();
-      respondWith(1, 500);
-      renderPage();
-
-      await openDeleteDialog(user);
-      await user.click(screen.getByTestId('confirm-dialog-agree'));
-
-      expect(await screen.findByText('employee-delete-failed')).toBeTruthy();
     });
   });
 

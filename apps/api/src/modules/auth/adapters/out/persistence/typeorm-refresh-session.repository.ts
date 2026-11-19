@@ -94,10 +94,6 @@ export class TypeOrmRefreshSessionRepository
     await this.sessions.delete({ familyId });
   }
 
-  async revokeAllForUser(userId: string): Promise<void> {
-    await this.sessions.delete({ userId });
-  }
-
   // A row past expiresAt can no longer be verified. Revoked ancestors stay until
   // then, because a reused token must still be able to revoke its family.
   async deleteExpired(before: Date): Promise<void> {

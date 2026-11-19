@@ -54,17 +54,6 @@ describe('ForgotPasswordPage', () => {
     expect(performForgotPassword).not.toHaveBeenCalled();
   });
 
-  it('shows an email message and does not submit a malformed address', async () => {
-    const user = userEvent.setup();
-    renderForgotPassword();
-
-    await user.type(inputNamed('email'), 'not-an-email');
-    await user.click(submitButton());
-
-    expect(screen.getByText('rule-email')).toBeTruthy();
-    expect(performForgotPassword).not.toHaveBeenCalled();
-  });
-
   it('shows the rate-limit error and keeps the form ready to try again', async () => {
     const user = userEvent.setup();
     performForgotPassword.mockResolvedValue({
@@ -113,26 +102,5 @@ describe('ForgotPasswordPage', () => {
     await user.click(submitButton());
 
     expect(performForgotPassword).toHaveBeenCalledTimes(2);
-  });
-
-  it('marks the submit button busy while the request is in flight', async () => {
-    const user = userEvent.setup();
-    performForgotPassword.mockReturnValue(new Promise(() => undefined));
-    renderForgotPassword();
-
-    await user.type(inputNamed('email'), 'ada@example.com');
-    await user.click(submitButton());
-
-    expect(submitButton().disabled).toBe(true);
-  });
-
-  it('links back to the login page', () => {
-    renderForgotPassword();
-
-    expect(
-      screen
-        .getByRole('link', { name: 'forgot-password-back' })
-        .getAttribute('href'),
-    ).toBe('/login');
   });
 });

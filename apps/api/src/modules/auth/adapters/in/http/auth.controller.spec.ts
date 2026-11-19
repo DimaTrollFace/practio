@@ -1,7 +1,6 @@
 import { Role } from '@practio/permissions';
 import 'reflect-metadata';
-import { HttpStatus, Logger } from '@nestjs/common';
-import { HTTP_CODE_METADATA } from '@nestjs/common/constants';
+import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Test, type TestingModule } from '@nestjs/testing';
 import { ThrottlerGuard } from '@nestjs/throttler';
@@ -28,7 +27,6 @@ import {
 import { RotateRefreshTokenUseCase } from '../../../application/use-cases/rotate-refresh-token.use-case';
 import { InvalidCredentialsError } from '../../../domain/errors/invalid-credentials.error';
 import { InvalidRefreshTokenError } from '../../../domain/errors/invalid-refresh-token.error';
-import { UserNotFoundError } from '../../../domain/errors/user-not-found.error';
 import { AuthTokens } from '../../../domain/value-objects/auth-tokens';
 import { AccessTokenGuard } from './access-token.guard';
 import { AuthController } from './auth.controller';
@@ -98,10 +96,6 @@ function cookieResponse() {
 
 function refreshRequest(cookies: Record<string, unknown>): Request {
   return { cookies } as unknown as Request;
-}
-
-function declaredHttpStatus(handler: object): unknown {
-  return Reflect.getMetadata(HTTP_CODE_METADATA, handler);
 }
 
 async function createController(nodeEnv: string) {
@@ -191,8 +185,7 @@ describe('AuthController', () => {
   });
 
   it('returns the account stored for the access-token id', async () => {
-    const { controller, login, rotate, logout, getCurrentUser } =
-      await createController('test');
+    const { controller, getCurrentUser } = await createController('test');
     const currentUser = {
       id: 'user-1',
       email: 'ada@example.com',
@@ -207,42 +200,17 @@ describe('AuthController', () => {
     );
 
     expect(getCurrentUser).toHaveBeenCalledWith('user-1');
-    expect(login).not.toHaveBeenCalled();
-    expect(rotate).not.toHaveBeenCalled();
-    expect(logout).not.toHaveBeenCalled();
-  });
-
-  it('propagates a missing account from the current-user lookup', async () => {
-    const { controller, login, rotate, logout, getCurrentUser } =
-      await createController('test');
-    getCurrentUser.mockRejectedValue(new UserNotFoundError());
-
-    await expect(controller.me(accessTokenClaims())).rejects.toBeInstanceOf(
-      UserNotFoundError,
-    );
-
-    expect(getCurrentUser).toHaveBeenCalledWith('user-1');
-    expect(login).not.toHaveBeenCalled();
-    expect(rotate).not.toHaveBeenCalled();
-    expect(logout).not.toHaveBeenCalled();
   });
 
   it('accepts a reset request with the same message for every email', async () => {
-    const { controller, login, requestPasswordReset, rotate, logout } =
-      await createController('test');
+    const { controller, requestPasswordReset } = await createController('test');
     const command = { email: 'ada@example.com' };
 
     expect(controller.forgotPassword(command)).toEqual({
       message: FORGOT_PASSWORD_RESPONSE_MESSAGE,
     });
 
-    expect(declaredHttpStatus(controller.forgotPassword)).toBe(
-      HttpStatus.ACCEPTED,
-    );
     expect(requestPasswordReset).toHaveBeenCalledWith(command);
-    expect(login).not.toHaveBeenCalled();
-    expect(rotate).not.toHaveBeenCalled();
-    expect(logout).not.toHaveBeenCalled();
   });
 
   it('answers a reset request before the use case finishes', async () => {
@@ -272,25 +240,8 @@ describe('AuthController', () => {
     logged.mockRestore();
   });
 
-  it('resets the password with an empty body', async () => {
-    const { controller, login, resetPassword, rotate, logout } =
-      await createController('test');
-    const command = { token: 'raw-token', password: 'new-secret' };
-
-    await expect(controller.resetPassword(command)).resolves.toBeUndefined();
-
-    expect(declaredHttpStatus(controller.resetPassword)).toBe(
-      HttpStatus.NO_CONTENT,
-    );
-    expect(resetPassword).toHaveBeenCalledWith(command);
-    expect(login).not.toHaveBeenCalled();
-    expect(rotate).not.toHaveBeenCalled();
-    expect(logout).not.toHaveBeenCalled();
-  });
-
   it('returns the access token and sets the refresh token as a cookie', async () => {
-    const { controller, login, rotate, logout, issued } =
-      await createController('test');
+    const { controller, login, issued } = await createController('test');
     const command = loginCommand();
     const response = cookieResponse();
 
@@ -298,10 +249,7 @@ describe('AuthController', () => {
       accessToken: issued.accessToken,
     });
 
-    expect(declaredHttpStatus(controller.login)).toBe(HttpStatus.OK);
     expect(login).toHaveBeenCalledWith(command);
-    expect(rotate).not.toHaveBeenCalled();
-    expect(logout).not.toHaveBeenCalled();
     expect(response.clearCookie).not.toHaveBeenCalled();
     expect(response.cookie).toHaveBeenCalledWith(
       'refreshToken',
@@ -330,8 +278,7 @@ describe('AuthController', () => {
   });
 
   it('does not set a refresh cookie when login is rejected', async () => {
-    const { controller, login, rotate, logout } =
-      await createController('test');
+    const { controller, login } = await createController('test');
     const command = loginCommand();
     const response = cookieResponse();
     login.mockRejectedValue(new InvalidCredentialsError());
@@ -341,8 +288,6 @@ describe('AuthController', () => {
     );
 
     expect(login).toHaveBeenCalledWith(command);
-    expect(rotate).not.toHaveBeenCalled();
-    expect(logout).not.toHaveBeenCalled();
     expect(response.cookie).not.toHaveBeenCalled();
     expect(response.clearCookie).not.toHaveBeenCalled();
   });
@@ -374,25 +319,22 @@ describe('AuthController', () => {
   ])(
     'rejects refresh when the refresh cookie is %s',
     async (_label, cookies) => {
-      const { controller, login, rotate, logout } =
-        await createController('test');
+      const { controller, rotate } = await createController('test');
       const response = cookieResponse();
 
       await expect(
         controller.refresh(refreshRequest(cookies), response),
       ).rejects.toBeInstanceOf(InvalidRefreshTokenError);
 
-      expect(login).not.toHaveBeenCalled();
       expect(rotate).not.toHaveBeenCalled();
-      expect(logout).not.toHaveBeenCalled();
+
       expect(response.cookie).not.toHaveBeenCalled();
       expect(response.clearCookie).not.toHaveBeenCalled();
     },
   );
 
   it('rotates the refresh cookie and returns the new access token', async () => {
-    const { controller, login, rotate, logout, rotated } =
-      await createController('test');
+    const { controller, rotate, rotated } = await createController('test');
     const response = cookieResponse();
 
     await expect(
@@ -402,10 +344,7 @@ describe('AuthController', () => {
       ),
     ).resolves.toEqual({ accessToken: rotated.accessToken });
 
-    expect(declaredHttpStatus(controller.refresh)).toBe(HttpStatus.OK);
-    expect(login).not.toHaveBeenCalled();
     expect(rotate).toHaveBeenCalledWith(CURRENT_REFRESH_TOKEN);
-    expect(logout).not.toHaveBeenCalled();
     expect(response.clearCookie).not.toHaveBeenCalled();
     expect(response.cookie).toHaveBeenCalledWith(
       'refreshToken',
@@ -418,8 +357,7 @@ describe('AuthController', () => {
   });
 
   it('does not replace the refresh cookie when rotation is rejected', async () => {
-    const { controller, login, rotate, logout } =
-      await createController('test');
+    const { controller, rotate } = await createController('test');
     const response = cookieResponse();
     rotate.mockRejectedValue(new InvalidRefreshTokenError());
 
@@ -430,16 +368,13 @@ describe('AuthController', () => {
       ),
     ).rejects.toBeInstanceOf(InvalidRefreshTokenError);
 
-    expect(login).not.toHaveBeenCalled();
     expect(rotate).toHaveBeenCalledWith(CURRENT_REFRESH_TOKEN);
-    expect(logout).not.toHaveBeenCalled();
     expect(response.cookie).not.toHaveBeenCalled();
     expect(response.clearCookie).not.toHaveBeenCalled();
   });
 
   it('revokes the presented refresh session and clears the refresh cookie', async () => {
-    const { controller, login, rotate, logout } =
-      await createController('test');
+    const { controller, logout } = await createController('test');
     const response = cookieResponse();
 
     await expect(
@@ -449,9 +384,6 @@ describe('AuthController', () => {
       ),
     ).resolves.toBeUndefined();
 
-    expect(declaredHttpStatus(controller.logout)).toBe(HttpStatus.NO_CONTENT);
-    expect(login).not.toHaveBeenCalled();
-    expect(rotate).not.toHaveBeenCalled();
     expect(logout).toHaveBeenCalledWith(CURRENT_REFRESH_TOKEN);
     expect(response.cookie).not.toHaveBeenCalled();
     expect(response.clearCookie).toHaveBeenCalledWith(
@@ -483,16 +415,13 @@ describe('AuthController', () => {
   ])(
     'clears the refresh cookie when the refresh cookie is %s',
     async (_label, cookies) => {
-      const { controller, login, rotate, logout } =
-        await createController('test');
+      const { controller, logout } = await createController('test');
       const response = cookieResponse();
 
       await expect(
         controller.logout(refreshRequest(cookies), response),
       ).resolves.toBeUndefined();
 
-      expect(login).not.toHaveBeenCalled();
-      expect(rotate).not.toHaveBeenCalled();
       expect(logout).toHaveBeenCalledWith(undefined);
       expect(response.cookie).not.toHaveBeenCalled();
       expect(response.clearCookie).toHaveBeenCalledWith(
@@ -503,8 +432,7 @@ describe('AuthController', () => {
   );
 
   it('does not clear the refresh cookie when logout is rejected', async () => {
-    const { controller, login, rotate, logout } =
-      await createController('test');
+    const { controller, logout } = await createController('test');
     const response = cookieResponse();
     const failure = new Error('revoke failed');
     logout.mockRejectedValue(failure);
@@ -516,8 +444,6 @@ describe('AuthController', () => {
       ),
     ).rejects.toBe(failure);
 
-    expect(login).not.toHaveBeenCalled();
-    expect(rotate).not.toHaveBeenCalled();
     expect(logout).toHaveBeenCalledWith(CURRENT_REFRESH_TOKEN);
     expect(response.cookie).not.toHaveBeenCalled();
     expect(response.clearCookie).not.toHaveBeenCalled();

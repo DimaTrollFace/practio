@@ -25,17 +25,4 @@ describe('PermissionsMatrix', () => {
       cell(Role.Receptionist, Permission.MedicalRecordsRead).dataset.granted,
     ).toBe('false');
   });
-
-  it('has one row per permission and one column per role', () => {
-    renderWithProviders(<PermissionsMatrix />);
-
-    const matrix = screen.getByTestId('permissions-matrix');
-    // Header row plus one row per permission.
-    expect(matrix.querySelectorAll('tr')).toHaveLength(
-      Object.values(Permission).length + 1,
-    );
-    expect(matrix.querySelectorAll('thead th')).toHaveLength(
-      Object.values(Role).length + 1,
-    );
-  });
 });

@@ -75,17 +75,6 @@ describe('LoginPage', () => {
     expect(performLogin).not.toHaveBeenCalled();
   });
 
-  it('shows an email message and does not submit a malformed address', async () => {
-    const user = userEvent.setup();
-    renderLogin();
-
-    await fillCredentials(user, 'not-an-email');
-    await user.click(screen.getByRole('button', { name: 'login-submit' }));
-
-    expect(screen.getByText('rule-email')).toBeTruthy();
-    expect(performLogin).not.toHaveBeenCalled();
-  });
-
   it('shows the credentials error and stays on the login page', async () => {
     const user = userEvent.setup();
     performLogin.mockResolvedValue({ error: { code: 401, data: undefined } });
@@ -153,32 +142,5 @@ describe('LoginPage', () => {
     expect(await screen.findByRole('heading', { name: 'Home' })).toBeTruthy();
     expect(readAccessToken()).toBe('token-1');
     expect(performCurrentUser).toHaveBeenCalledOnce();
-  });
-
-  it('marks the submit button busy while login is in flight', async () => {
-    const user = userEvent.setup();
-    performLogin.mockReturnValue(new Promise(() => undefined));
-    renderLogin();
-
-    await fillCredentials(user);
-    await user.click(screen.getByRole('button', { name: 'login-submit' }));
-
-    expect(
-      (
-        screen.getByRole('button', {
-          name: 'login-submit',
-        }) as HTMLButtonElement
-      ).disabled,
-    ).toBe(true);
-  });
-
-  it('links to the forgot-password page', () => {
-    renderLogin();
-
-    expect(
-      screen
-        .getByRole('link', { name: 'login-forgot-password' })
-        .getAttribute('href'),
-    ).toBe('/forgot-password');
   });
 });

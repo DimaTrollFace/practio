@@ -93,25 +93,6 @@ describe('EmployeesFilters', () => {
     expect(onSetFilters).toHaveBeenCalledTimes(1);
   });
 
-  it('applies the search when the field loses focus', async () => {
-    const user = renderFilters();
-
-    await user.type(searchInput(), 'ada');
-    await user.tab();
-
-    expect(applied().search).toBe('ada');
-  });
-
-  it('applies nothing when the value matches the applied one', async () => {
-    const user = renderFilters({ search: 'ada', role: null });
-
-    await user.click(searchInput());
-    await user.keyboard('{Enter}');
-    await user.tab();
-
-    expect(onSetFilters).not.toHaveBeenCalled();
-  });
-
   it('applies a picked role at once', async () => {
     const user = renderFilters();
 

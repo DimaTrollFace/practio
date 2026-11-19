@@ -26,74 +26,44 @@ function createHttpHost() {
   return { host, sent };
 }
 
+// The status for each code; the e2e suite checks the same bodies over HTTP.
 describe('AuthExceptionFilter', () => {
-  it('maps invalid credentials to 401 with the credentials message', () => {
-    const filter = new AuthExceptionFilter();
+  it.each([
+    [
+      new InvalidCredentialsError(),
+      HttpStatus.UNAUTHORIZED,
+      'INVALID_CREDENTIALS',
+      'Invalid credentials',
+    ],
+    [
+      new InvalidRefreshTokenError(),
+      HttpStatus.UNAUTHORIZED,
+      'INVALID_REFRESH_TOKEN',
+      'Invalid refresh token',
+    ],
+    [
+      new UserNotFoundError(),
+      HttpStatus.UNAUTHORIZED,
+      'USER_NOT_FOUND',
+      'User not found',
+    ],
+    [
+      new InvalidPasswordResetTokenError(),
+      HttpStatus.BAD_REQUEST,
+      'INVALID_PASSWORD_RESET_TOKEN',
+      'Invalid or expired reset token.',
+    ],
+    [
+      new PasswordUnchangedError(),
+      HttpStatus.BAD_REQUEST,
+      'PASSWORD_UNCHANGED',
+      'Choose a different password.',
+    ],
+  ])('maps %s to %i %s', (error, statusCode, code, message) => {
     const { host, sent } = createHttpHost();
 
-    filter.catch(new InvalidCredentialsError(), host);
+    new AuthExceptionFilter().catch(error, host);
 
-    expect(sent.statusCode).toBe(HttpStatus.UNAUTHORIZED);
-    expect(sent.body).toEqual({
-      statusCode: HttpStatus.UNAUTHORIZED,
-      code: 'INVALID_CREDENTIALS',
-      message: 'Invalid credentials',
-    });
-  });
-
-  it('maps an invalid refresh token to 401 with the refresh-token message', () => {
-    const filter = new AuthExceptionFilter();
-    const { host, sent } = createHttpHost();
-
-    filter.catch(new InvalidRefreshTokenError(), host);
-
-    expect(sent.statusCode).toBe(HttpStatus.UNAUTHORIZED);
-    expect(sent.body).toEqual({
-      statusCode: HttpStatus.UNAUTHORIZED,
-      code: 'INVALID_REFRESH_TOKEN',
-      message: 'Invalid refresh token',
-    });
-  });
-
-  it('maps a missing account to 401 with the user-not-found message', () => {
-    const filter = new AuthExceptionFilter();
-    const { host, sent } = createHttpHost();
-
-    filter.catch(new UserNotFoundError(), host);
-
-    expect(sent.statusCode).toBe(HttpStatus.UNAUTHORIZED);
-    expect(sent.body).toEqual({
-      statusCode: HttpStatus.UNAUTHORIZED,
-      code: 'USER_NOT_FOUND',
-      message: 'User not found',
-    });
-  });
-
-  it('maps an invalid reset token to 400', () => {
-    const filter = new AuthExceptionFilter();
-    const { host, sent } = createHttpHost();
-
-    filter.catch(new InvalidPasswordResetTokenError(), host);
-
-    expect(sent.statusCode).toBe(HttpStatus.BAD_REQUEST);
-    expect(sent.body).toEqual({
-      statusCode: HttpStatus.BAD_REQUEST,
-      code: 'INVALID_PASSWORD_RESET_TOKEN',
-      message: 'Invalid or expired reset token.',
-    });
-  });
-
-  it('maps an unchanged password to 400', () => {
-    const filter = new AuthExceptionFilter();
-    const { host, sent } = createHttpHost();
-
-    filter.catch(new PasswordUnchangedError(), host);
-
-    expect(sent.statusCode).toBe(HttpStatus.BAD_REQUEST);
-    expect(sent.body).toEqual({
-      statusCode: HttpStatus.BAD_REQUEST,
-      code: 'PASSWORD_UNCHANGED',
-      message: 'Choose a different password.',
-    });
+    expect(sent).toEqual({ statusCode, body: { statusCode, code, message } });
   });
 });

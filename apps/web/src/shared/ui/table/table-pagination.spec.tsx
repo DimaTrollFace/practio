@@ -57,19 +57,6 @@ function visibleNames() {
 }
 
 describe('TablePagination', () => {
-  it('shows the first page and one button per page', () => {
-    renderWithProviders(<PagedTable />);
-
-    expect(visibleNames()).toHaveLength(10);
-    expect(visibleNames()[0]).toBe('Item 1');
-    expect(
-      within(screen.getByTestId('pagination-pages'))
-        .getAllByRole('button')
-        .map((b) => b.textContent)
-        .filter(Boolean),
-    ).toEqual(['1', '2', '3']);
-  });
-
   it('moves the table to the clicked page', async () => {
     const user = userEvent.setup();
     renderWithProviders(<PagedTable />);

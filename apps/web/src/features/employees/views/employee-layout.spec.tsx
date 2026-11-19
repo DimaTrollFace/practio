@@ -72,18 +72,6 @@ describe('EmployeeLayout', () => {
     openRouters.splice(0).forEach((router) => router.dispose());
   });
 
-  it("titles the page with the employee's name", async () => {
-    respond(200);
-    renderSchedules();
-
-    await waitFor(() =>
-      expect(screen.getByTestId('employee-title').textContent).toBe(
-        'Ada Lovelace',
-      ),
-    );
-    expect(screen.getByTestId('employee-schedules')).toBeTruthy();
-  });
-
   // Each tab owns its data, so a failed employee load hides no tab.
   it('renders the tab when the employee fails to load', async () => {
     respond(500);
@@ -98,8 +86,9 @@ describe('EmployeeLayout', () => {
         ),
       ).toBe(true),
     );
-    expect(screen.getByTestId('employee-title').textContent).not.toBe(
-      'Ada Lovelace',
+    // No name to show: the generic title stays.
+    expect(screen.getByTestId('employee-title').textContent).toBe(
+      'employee-title',
     );
   });
 });

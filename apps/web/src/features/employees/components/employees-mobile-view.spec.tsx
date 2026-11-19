@@ -1,7 +1,6 @@
 import { screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
-import { routes } from '@/shared/router';
 import { renderWithProviders } from '@/test/render';
 import type { Employee } from '../types/employee';
 import { EmployeesMobileView } from './employees-mobile-view';
@@ -50,22 +49,14 @@ describe('EmployeesMobileView', () => {
     renderView();
     const [grace] = cards();
 
-    expect(grace.querySelector('a[href^="mailto:"]')?.getAttribute('href')).toBe(
-      'mailto:grace@example.com',
+    expect(
+      grace.querySelector('a[href^="mailto:"]')?.getAttribute('href'),
+    ).toBe('mailto:grace@example.com');
+    expect(within(grace).getByTestId('employee-card-role').textContent).toBe(
+      'role-doctor',
     );
-    expect(within(grace).getByTestId('employee-card-role')).toBeTruthy();
     expect(grace.querySelector('time')?.getAttribute('datetime')).toBe(
       '2026-01-02T03:04:05.000Z',
     );
-  });
-
-  it('links edit to the employee and offers delete', () => {
-    renderView();
-    const [, ada] = cards();
-
-    expect(within(ada).getByTestId('employee-edit').getAttribute('href')).toBe(
-      routes.employees.detail.general.$buildPath({ params: { id: 'u2' } }),
-    );
-    expect(within(ada).getByTestId('employee-delete')).toBeTruthy();
   });
 });

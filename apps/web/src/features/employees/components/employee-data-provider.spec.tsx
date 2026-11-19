@@ -49,16 +49,6 @@ describe('EmployeeDataProvider', () => {
     expect(result.current.hasFilters).toBe(true);
   });
 
-  it('falls back to defaults for invalid URL values', () => {
-    const { result } = renderAt('/employees?p=0&t=30&oF=role&oD=up&r=ghost');
-
-    expect(result.current.state).toEqual({
-      filters: { search: '', role: null },
-      pagination: { page: 1, take: 10 },
-      orderBy: null,
-    });
-  });
-
   it('keeps a sorted field without a direction as unsorted', () => {
     const { result } = renderAt('/employees?oF=name');
 
@@ -93,15 +83,6 @@ describe('EmployeeDataProvider', () => {
 
     expect(result.current.params.search).toBe('grace');
     expect(result.current.navigationType).toBe('REPLACE');
-  });
-
-  it('drops values equal to the defaults from the URL', () => {
-    const { result } = renderAt('/employees?search=ada&p=2&t=25&r=doctor');
-
-    act(() => result.current.resetFilters());
-    act(() => result.current.setPagination({ page: 1, take: 10 }));
-
-    expect(result.current.params).toEqual({});
   });
 
   it('keeps search params the list does not own', () => {

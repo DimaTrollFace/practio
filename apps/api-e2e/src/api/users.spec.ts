@@ -89,9 +89,7 @@ function names(body: UsersPageBody): SeedName[] {
 
 // alan and zed tie on name; the API breaks the tie by id in the sort direction.
 function byId(first: SeedName, second: SeedName): [SeedName, SeedName] {
-  return users[first].id < users[second].id
-    ? [first, second]
-    : [second, first];
+  return users[first].id < users[second].id ? [first, second] : [second, first];
 }
 
 beforeAll(async () => {
@@ -221,14 +219,10 @@ describe('GET /api/users rejected requests', () => {
     expect(response.status).toBe(401);
   });
 
+  // Each rule is unit-tested in list-users.query.dto.spec.ts; these show the
+  // pipe runs on this route and refuses parameters it doesn't know.
   it.each([
-    ['limit below 1', { limit: 0 }],
     ['limit above 100', { limit: 101 }],
-    ['negative offset', { offset: -1 }],
-    ['unknown sort field', { orderBy: 'role' }],
-    ['unknown direction', { order: 'up' }],
-    ['unknown role', { role: 'ghost' }],
-    ['search over 100 characters', { search: 'a'.repeat(101) }],
     ['unknown parameter', { foo: 'bar' }],
   ])('rejects %s', async (_case, params) => {
     const response = await listUsers({ accessToken, ...params });

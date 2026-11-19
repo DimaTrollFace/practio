@@ -12,7 +12,6 @@ import {
 } from '../support/auth-http';
 import {
   countPasswordResetTokens,
-  countPasswordResetTokensForEmail,
   databaseNames,
   deleteSeededUser,
   seedPasswordResetToken,
@@ -323,9 +322,6 @@ describe('forgot password', () => {
       await expect
         .poll(() => countPasswordResetTokens(database, user.id))
         .toBe(1);
-      expect(
-        await countPasswordResetTokensForEmail(database, unknownEmail),
-      ).toBe(0);
     } finally {
       await deleteSeededUser(database, user.id);
     }

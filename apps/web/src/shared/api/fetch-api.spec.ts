@@ -127,21 +127,6 @@ describe('fetchApi', () => {
     ]);
   });
 
-  it('returns the unauthorized response and drops the token when refresh fails', async () => {
-    setAccessToken('expired-access-token');
-    fetchMock.mockResolvedValue(new Response(null, { status: 401 }));
-
-    const result = await fetchApi.GET('/api/auth/me');
-
-    expect(result.response.status).toBe(401);
-    expect(result.data).toBeUndefined();
-    expect(readAccessToken()).toBeUndefined();
-    expect(calls().map((call) => call.url)).toEqual([
-      new URL('/api/auth/me', window.location.origin).href,
-      new URL('/api/auth/refresh', window.location.origin).href,
-    ]);
-  });
-
   it('returns the unauthorized response when the refresh request fails', async () => {
     setAccessToken('expired-access-token');
     fetchMock

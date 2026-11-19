@@ -99,6 +99,7 @@ describe('EmployeesDesktopView', () => {
     }
   });
 
+  // The cycle itself is DataTable's; this checks it lands in list-state.
   it('writes header clicks to list-state: ascending, descending, then off', async () => {
     const user = userEvent.setup();
     renderTable();
@@ -106,15 +107,12 @@ describe('EmployeesDesktopView', () => {
 
     await user.click(toggle());
     expect(listOrder()).toEqual({ field: 'name', order: 'asc' });
-    expect(header(NAME).getAttribute('aria-sort')).toBe('ascending');
 
     await user.click(toggle());
     expect(listOrder()).toEqual({ field: 'name', order: 'desc' });
-    expect(header(NAME).getAttribute('aria-sort')).toBe('descending');
 
     await user.click(toggle());
     expect(listOrder()).toEqual({ field: 'name', order: null });
-    expect(header(NAME).hasAttribute('aria-sort')).toBe(false);
   });
 
   it('replaces the sort when another column is clicked', async () => {
@@ -133,12 +131,5 @@ describe('EmployeesDesktopView', () => {
     expect(within(header(ROLE)).queryByRole('button')).toBeNull();
     expect(within(header(ACTIONS)).queryByRole('button')).toBeNull();
     expect(within(header(JOINED)).queryByRole('button')).not.toBeNull();
-  });
-
-  it('pins the actions column to the end', () => {
-    renderTable();
-
-    expect(header(ACTIONS).getAttribute('data-pinned')).toBe('end');
-    expect(header(NAME).hasAttribute('data-pinned')).toBe(false);
   });
 });

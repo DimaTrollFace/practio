@@ -31,13 +31,11 @@ describe('UpdateUserRequestDto', () => {
     expect(dto.firstName).toBeUndefined();
   });
 
-  it.each([
-    ['email', 'not-an-email'],
-    ['firstName', '   '],
-    ['firstName', 'a'.repeat(101)],
-    ['lastName', ''],
-    ['role', 'ghost'],
-  ])('rejects %s = %j', async (field, value) => {
-    await expect(invalidFields({ [field]: value })).resolves.toEqual([field]);
+  // Every rule comes from the create DTO (PartialType), tested there. One
+  // case shows the rules still apply to a field that is given.
+  it('keeps the create rules for the fields it is given', async () => {
+    await expect(invalidFields({ email: 'not-an-email' })).resolves.toEqual([
+      'email',
+    ]);
   });
 });

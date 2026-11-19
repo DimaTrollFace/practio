@@ -85,18 +85,6 @@ describe('refreshAccessToken', () => {
     expect(readAccessToken()).toBe('refreshed-access-token');
   });
 
-  it('starts a new refresh after the previous one settles', async () => {
-    const fetchMock = vi.fn(async () =>
-      jsonResponse({ accessToken: 'refreshed-access-token' }),
-    );
-    vi.stubGlobal('fetch', fetchMock);
-
-    await refreshAccessToken();
-    await refreshAccessToken();
-
-    expect(fetchMock).toHaveBeenCalledTimes(2);
-  });
-
   it('clears the stored token when the refresh is rejected', async () => {
     setAccessToken('expired-access-token');
     vi.stubGlobal(

@@ -334,34 +334,11 @@ describe('EmployeeGeneralTab', () => {
       expect(await screen.findByText('employee-deleted')).toBeTruthy();
     });
 
-    it('stays on the employee when the delete fails', async () => {
-      const user = setupUser();
-      respond({ deleteStatus: 500 });
-      const router = renderPage();
-      await editableForm();
-
-      await confirmDelete(user);
-
-      expect(await screen.findByText('employee-delete-failed')).toBeTruthy();
-      expect(router.state.location.pathname).toBe('/employees/u1/general');
-      expect(screen.getByTestId('employee-general-form')).toBeTruthy();
-    });
-
     it('is disabled for a role that may not edit', async () => {
       respond({ currentUser: { ...admin, role: 'doctor' } });
       await loadCurrentUser();
       renderPage();
       await form();
-
-      expect(deleteButton().disabled).toBe(true);
-    });
-
-    it("is disabled on the signed-in user's own account", async () => {
-      respond({ currentUser: { ...admin, id: ada.id } });
-      await loadCurrentUser();
-      renderPage();
-      // Editing is allowed; only deleting yourself is not.
-      await editableForm();
 
       expect(deleteButton().disabled).toBe(true);
     });

@@ -12,12 +12,6 @@ describe('apiErrorCode', () => {
     expect(apiErrorCode(body)).toBe('PASSWORD_UNCHANGED');
   });
 
-  it('ignores the message', () => {
-    expect(apiErrorCode({ message: 'Choose a different password.' })).toBe(
-      undefined,
-    );
-  });
-
   it('rejects bodies without a known code', () => {
     const rejected = [
       null,

@@ -1,7 +1,6 @@
 export { databaseNames, ensureDatabase } from './lib/database.js';
 export {
   countPasswordResetTokens,
-  countPasswordResetTokensForEmail,
   deleteSeededUser,
   seedPasswordResetToken,
   seedUser,

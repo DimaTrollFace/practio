@@ -1,68 +1,46 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { RefreshSessionRepository } from '../ports/out/refresh-session.repository';
 import { PurgeExpiredRefreshSessionsUseCase } from './purge-expired-refresh-sessions.use-case';
 
-interface StoredRefreshSession {
-  id: string;
-  expiresAt: Date;
-}
-
-// Port contract: delete rows whose expiry is strictly before the cutoff.
+// Which rows go is the repository's job, tested against Postgres in
+// typeorm-refresh-session.repository.spec.ts. The use case only passes the
+// time on.
 function stubRefreshSessions(
-  initial: StoredRefreshSession[],
-  options?: { failure?: Error },
-): {
-  repository: RefreshSessionRepository;
-  remainingIds: () => string[];
-} {
-  const sessions = initial.map((session) => ({
-    id: session.id,
-    expiresAt: new Date(session.expiresAt.getTime()),
-  }));
-
+  deleteExpired: RefreshSessionRepository['deleteExpired'],
+): RefreshSessionRepository {
+  const unused = async () => {
+    throw new Error('not used when purging');
+  };
   return {
-    repository: {
-      save: async () => undefined,
-      findByTokenHash: async () => null,
-      findFamilyHead: async () => ({ active: null, previousId: null }),
-      rotate: async () => false,
-      revokeFamily: async () => undefined,
-      revokeAllForUser: async () => undefined,
-      deleteExpired: async (before) => {
-        if (options?.failure) throw options.failure;
-
-        const cutoff = before.getTime();
-
-        for (let index = sessions.length - 1; index >= 0; index -= 1) {
-          if (sessions[index].expiresAt.getTime() >= cutoff) continue;
-
-          sessions.splice(index, 1);
-        }
-      },
-    },
-    remainingIds: () => sessions.map((session) => session.id),
+    save: unused,
+    findByTokenHash: unused,
+    findFamilyHead: unused,
+    rotate: unused,
+    revokeFamily: unused,
+    deleteExpired,
   };
 }
 
 describe('PurgeExpiredRefreshSessionsUseCase', () => {
-  it('removes sessions that expired before the given time and keeps the rest', async () => {
+  it('deletes the sessions that expired before the given time', async () => {
+    const deleteExpired = vi.fn(async () => undefined);
+    const useCase = new PurgeExpiredRefreshSessionsUseCase(
+      stubRefreshSessions(deleteExpired),
+    );
     const now = new Date('2026-11-02T03:00:00.000Z');
-    const { repository, remainingIds } = stubRefreshSessions([
-      { id: 'expired', expiresAt: new Date(now.getTime() - 1) },
-      { id: 'at-cutoff', expiresAt: new Date(now.getTime()) },
-      { id: 'still-valid', expiresAt: new Date(now.getTime() + 1) },
-    ]);
-    const useCase = new PurgeExpiredRefreshSessionsUseCase(repository);
 
-    await useCase.execute(new Date(now.getTime()));
+    await useCase.execute(now);
 
-    expect(remainingIds()).toEqual(['at-cutoff', 'still-valid']);
+    expect(deleteExpired).toHaveBeenCalledExactlyOnceWith(now);
   });
 
   it('rejects when expired sessions cannot be deleted', async () => {
     const failure = new Error('refresh session store unavailable');
-    const { repository } = stubRefreshSessions([], { failure });
-    const useCase = new PurgeExpiredRefreshSessionsUseCase(repository);
+    const useCase = new PurgeExpiredRefreshSessionsUseCase(
+      stubRefreshSessions(async () => {
+        throw failure;
+      }),
+    );
 
     await expect(
       useCase.execute(new Date('2026-11-02T03:00:00.000Z')),

@@ -1,25 +1,27 @@
 import { describe, expect, it, vi } from 'vitest';
-import { mergeRef } from './use-merge-ref';
+import { useMergeRef } from './use-merge-ref';
 
-describe('mergeRef', () => {
-  it('writes the instance into callback refs and object refs', () => {
+describe('useMergeRef', () => {
+  it('writes the instance into callback refs and object refs, skipping empty ones', () => {
     const callback = vi.fn();
     const objectRef = { current: null as HTMLInputElement | null };
     const instance = document.createElement('input');
 
-    mergeRef(callback, objectRef, null)(instance);
+    useMergeRef(callback, objectRef, null, undefined)(instance);
 
     expect(callback).toHaveBeenCalledWith(instance);
     expect(objectRef.current).toBe(instance);
   });
 
-  it('clears object refs when the instance goes away', () => {
+  it('clears every ref when the instance goes away', () => {
+    const callback = vi.fn();
     const objectRef = {
       current: document.createElement('input') as HTMLInputElement | null,
     };
 
-    mergeRef(objectRef)(null);
+    useMergeRef(callback, objectRef)(undefined);
 
+    expect(callback).toHaveBeenCalledWith(null);
     expect(objectRef.current).toBeNull();
   });
 });

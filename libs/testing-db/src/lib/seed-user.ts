@@ -128,19 +128,6 @@ export async function countPasswordResetTokens(
   );
 }
 
-export async function countPasswordResetTokensForEmail(
-  databaseName: string,
-  email: string,
-): Promise<number> {
-  return countRows(
-    databaseName,
-    `select count(*)::int as count
-     from password_reset_tokens
-     where user_id in (select id from users where email = $1)`,
-    email,
-  );
-}
-
 async function countRows(
   databaseName: string,
   sql: string,

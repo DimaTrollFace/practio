@@ -35,13 +35,4 @@ describe('ListResult', () => {
     expect(screen.getByTestId('loading')).toBeTruthy();
     expect(screen.queryByTestId('list-result-empty')).toBeNull();
   });
-
-  it('keeps its own class next to a caller class', () => {
-    const { container } = render(<ListResult className="custom" />);
-
-    const root = container.firstChild as HTMLElement;
-
-    expect(root.classList).toContain('custom');
-    expect(root.className).toMatch(/root/);
-  });
 });

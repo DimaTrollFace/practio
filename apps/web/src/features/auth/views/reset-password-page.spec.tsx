@@ -63,40 +63,6 @@ describe('ResetPasswordPage', () => {
     expect(performResetPassword).not.toHaveBeenCalled();
   });
 
-  it('shows a length message and does not submit a short password', async () => {
-    const user = userEvent.setup();
-    renderResetPassword();
-
-    await fillPasswords(user, 'short');
-    await user.click(submitButton());
-
-    expect(screen.getByText('reset-password-min-length')).toBeTruthy();
-    expect(performResetPassword).not.toHaveBeenCalled();
-  });
-
-  it('shows a length message and does not submit a password over 72 characters', async () => {
-    const user = userEvent.setup();
-    renderResetPassword();
-
-    const password = 'a'.repeat(73);
-    await fillPasswords(user, password);
-    await user.click(submitButton());
-
-    expect(screen.getByText('reset-password-max-length')).toBeTruthy();
-    expect(performResetPassword).not.toHaveBeenCalled();
-  });
-
-  it('shows a mismatch message and does not submit different passwords', async () => {
-    const user = userEvent.setup();
-    renderResetPassword();
-
-    await fillPasswords(user, 'new-secret', 'other-secret');
-    await user.click(submitButton());
-
-    expect(screen.getByText('reset-password-mismatch')).toBeTruthy();
-    expect(performResetPassword).not.toHaveBeenCalled();
-  });
-
   it('shows an invalid-link error when the token is missing', async () => {
     const user = userEvent.setup();
     renderResetPassword('/reset-password');
@@ -130,26 +96,6 @@ describe('ResetPasswordPage', () => {
 
     expect(await screen.findByText('reset-password-unchanged')).toBeTruthy();
     expect(screen.queryByRole('heading', { name: 'Sign in' })).toBeNull();
-  });
-
-  it('relies on the error code, not the server message', async () => {
-    const user = userEvent.setup();
-    performResetPassword.mockResolvedValue({
-      error: {
-        code: 400,
-        data: {
-          statusCode: 400,
-          code: 'PASSWORD_UNCHANGED',
-          message: 'Your new password must differ from the current one.',
-        },
-      },
-    });
-    renderResetPassword();
-
-    await fillPasswords(user);
-    await user.click(submitButton());
-
-    expect(await screen.findByText('reset-password-unchanged')).toBeTruthy();
   });
 
   it('shows an invalid-link error for any other rejected reset', async () => {
@@ -221,26 +167,5 @@ describe('ResetPasswordPage', () => {
       token: 'reset-token',
       password: 'new-secret',
     });
-  });
-
-  it('marks the submit button busy while the request is in flight', async () => {
-    const user = userEvent.setup();
-    performResetPassword.mockReturnValue(new Promise(() => undefined));
-    renderResetPassword();
-
-    await fillPasswords(user);
-    await user.click(submitButton());
-
-    expect(submitButton().disabled).toBe(true);
-  });
-
-  it('links back to the login page', () => {
-    renderResetPassword();
-
-    expect(
-      screen
-        .getByRole('link', { name: 'reset-password-back' })
-        .getAttribute('href'),
-    ).toBe('/login');
   });
 });

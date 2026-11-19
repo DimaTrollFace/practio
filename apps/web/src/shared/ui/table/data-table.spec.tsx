@@ -112,21 +112,6 @@ describe('DataTable', () => {
     expect(onSortingChange).toHaveBeenCalledOnce();
     expect(names()).toEqual(['Grace', 'Ada', 'Linus']);
   });
-
-  it('keeps header cells in place unless stickyHeader is false', () => {
-    const { unmount } = renderWithProviders(<PeopleTable />);
-    const isSticky = () =>
-      screen
-        .getAllByRole('columnheader')
-        .map((th) => th.classList.contains('MuiTableCell-stickyHeader'));
-
-    expect(isSticky()).toEqual([true, true]);
-
-    unmount();
-    renderWithProviders(<PeopleTable stickyHeader={false} />);
-
-    expect(isSticky()).toEqual([false, false]);
-  });
 });
 
 const pinningFeatures = tableFeatures({

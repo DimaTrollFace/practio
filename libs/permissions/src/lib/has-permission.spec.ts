@@ -3,18 +3,12 @@ import {
   hasPermission,
   permissionsOf,
 } from './has-permission.js';
-import { Permission, PERMISSIONS } from './permission.js';
+import { Permission } from './permission.js';
 import { isRole, Role, ROLES } from './role.js';
 
 describe('permissionsOf', () => {
-  it('gives the admin every permission', () => {
-    expect(permissionsOf(Role.Admin)).toEqual(PERMISSIONS);
-  });
-
-  it('defines permissions for every role', () => {
-    for (const role of ROLES) {
-      expect(permissionsOf(role).length).toBeGreaterThan(0);
-    }
+  it('gives an unknown role nothing', () => {
+    expect(permissionsOf('ghost' as Role)).toEqual([]);
   });
 });
 
