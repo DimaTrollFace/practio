@@ -1,6 +1,6 @@
 import { Typography, type TypographyProps } from '@mui/material';
 import clsx from 'clsx';
-import { format } from 'date-fns';
+import { useFormatDate } from '@/shared/i18n';
 import styles from './template-date.module.scss';
 
 export type TemplateDateProps = Omit<
@@ -20,6 +20,7 @@ export function TemplateDate({
   className,
   ...rest
 }: TemplateDateProps) {
+  const formatDate = useFormatDate();
   const date = new Date(value);
 
   return (
@@ -31,7 +32,7 @@ export function TemplateDate({
       className={clsx(styles.root, className)}
       dateTime={date.toISOString()}
     >
-      {format(date, pattern)}
+      {formatDate(date, pattern)}
     </Typography>
   );
 }

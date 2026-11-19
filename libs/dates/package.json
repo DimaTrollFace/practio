@@ -19,5 +19,7 @@
       "scope:shared"
     ]
   },
-  "dependencies": {}
+  "dependencies": {
+    "@date-fns/tz": "^1.5.0"
+  }
 }

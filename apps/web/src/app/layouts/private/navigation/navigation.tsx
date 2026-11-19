@@ -4,7 +4,7 @@ import { useHasPermission } from '@/shared/session';
 import { NavigationHeader } from './header';
 import { navSections, visibleNavSections } from './items';
 import { NavigationSection } from './section';
-import styles from './index.module.scss';
+import styles from './navigation.module.scss';
 
 type NavigationProps = {
   collapsed: boolean;

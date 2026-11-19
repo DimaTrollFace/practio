@@ -1,7 +1,7 @@
 import { Outlet } from 'react-router';
-import styles from './index.module.scss';
+import styles from './root-layout.module.scss';
 
-export function PublicLayout() {
+export function RootLayout() {
   return (
     <div className={styles.root}>
       <Outlet />

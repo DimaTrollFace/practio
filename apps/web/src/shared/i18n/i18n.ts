@@ -102,6 +102,13 @@ void i18n.use(initReactI18next).init({
         'employee-tab-general': 'General',
         'employee-tab-schedules': 'Schedules',
         'employee-schedules-coming-soon': 'Schedules are coming soon.',
+        'employee-schedule-slot-add': 'Add working slot',
+        'employee-schedule-slot-actions': 'Actions for {{title}}, {{time}}',
+        'employee-schedule-slot-delete-title': 'Delete working slot?',
+        'employee-schedule-slot-delete-message':
+          '{{title}}, {{time}}, will be removed from the schedule.',
+        'employee-schedule-save-failed':
+          "Couldn't save the working slot. Try again.",
         'first-name-label': 'First name',
         'first-name-placeholder': 'Ada',
         'last-name-label': 'Last name',
@@ -135,7 +142,10 @@ void i18n.use(initReactI18next).init({
         retry: 'Retry',
         'action-cancel': 'Cancel',
         'action-confirm': 'Confirm',
+        'action-create': 'Create',
         'action-delete': 'Delete',
+        'action-edit': 'Edit',
+        'action-save': 'Save',
         'unsaved-changes-title': 'Discard changes?',
         'unsaved-changes-text':
           'You have unsaved changes. If you leave this page, they will be lost.',

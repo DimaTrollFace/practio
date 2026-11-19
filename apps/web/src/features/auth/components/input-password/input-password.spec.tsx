@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest';
 import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { renderWithProviders } from '@/test/render';
-import { InputPassword } from './index';
+import { InputPassword } from './input-password';
 
 function passwordInput(): HTMLInputElement {
   const input = document.querySelector('input');

@@ -1,3 +1,5 @@
+import { TZDate } from '@date-fns/tz';
+
 // Wall-clock times of day as `HH:mm` strings (24h) and as minutes since
 // midnight. A time of day has no date and no time zone: `09:00` means 09:00 on
 // the clock of whatever zone it is later combined with.
@@ -35,4 +37,57 @@ export function formatTime(minutes: number): string {
 
 function pad(value: number): string {
   return String(value).padStart(2, '0');
+}
+
+export interface TimeToDateOptions {
+  /**
+   * The calendar day, read from `date` in the runtime's local zone (its
+   * year, month and day). Never mutated.
+   */
+  date: Date;
+  /**
+   * IANA zone whose clocks show `time`, e.g. `Europe/Kyiv`. Defaults to the
+   * runtime's local zone. Throws a `RangeError` for an unknown zone.
+   */
+  timeZone?: string;
+}
+
+/**
+ * The instant when clocks show `time` on the calendar day of `date`:
+ * `('09:30', { date: 2026-11-19, timeZone: 'Europe/Kyiv' })` →
+ * 2026-11-19T07:30:00.000Z. Accepts `HH:mm` or `HH:mm:ss`; seconds are dropped
+ * as in `parseTime`. Throws a `RangeError` on an invalid time or zone.
+ *
+ * Daylight-saving edges follow `@date-fns/tz`: a time skipped by a
+ * spring-forward gap moves back by the gap (Kyiv 03:30 → 02:30); a time
+ * repeated by a fall-back overlap resolves to its later, standard-time
+ * occurrence.
+ */
+export function timeToDate(
+  time: string,
+  { date, timeZone }: TimeToDateOptions,
+): Date {
+  const minutes = parseTime(time);
+  const hours = Math.floor(minutes / 60);
+
+  if (timeZone === undefined) {
+    const result = new Date(date);
+    result.setHours(hours, minutes % 60, 0, 0);
+
+    return result;
+  }
+
+  const zoned = new TZDate(
+    date.getFullYear(),
+    date.getMonth(),
+    date.getDate(),
+    hours,
+    minutes % 60,
+    timeZone,
+  );
+  if (Number.isNaN(zoned.getTime())) {
+    throw new RangeError(`Invalid time zone "${timeZone}"`);
+  }
+
+  return new Date(zoned.getTime());
 }

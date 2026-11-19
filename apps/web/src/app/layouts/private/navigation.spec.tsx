@@ -6,7 +6,7 @@ import { setScreen } from '@/test/media';
 import { renderWithProviders } from '@/test/render';
 import { sessionApi, type CurrentUser } from '@/shared/session';
 import { store } from '@/shared/store';
-import { PrivateLayout } from './index';
+import { PrivateLayout } from './private-layout';
 
 const links = [
   ['nav-dashboard', '/'],

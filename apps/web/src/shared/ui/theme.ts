@@ -6,6 +6,22 @@ const htmlFontSize = 10;
 
 const pxToRem = (px: number) => `${px / htmlFontSize}rem`;
 
+declare module '@mui/material/Button' {
+  interface ButtonPropsVariantOverrides {
+    /** Soft tint of `color` with `color` text; between `text` and `contained`. */
+    tonal: true;
+  }
+}
+
+const tonalColors = [
+  'primary',
+  'secondary',
+  'error',
+  'warning',
+  'info',
+  'success',
+] as const;
+
 export const theme = createTheme({
   cssVariables: true,
   breakpoints: {
@@ -132,6 +148,31 @@ export const theme = createTheme({
       styleOverrides: {
         root: {
           borderRadius: 4,
+          variants: [
+            {
+              props: { variant: 'tonal' },
+              style: {
+                padding: '6px 16px',
+                '&.MuiButton-sizeSmall': { padding: '4px 10px' },
+                '&.MuiButton-sizeLarge': { padding: '8px 22px' },
+                '&.Mui-disabled': {
+                  color: 'var(--mui-palette-action-disabled)',
+                  backgroundColor:
+                    'var(--mui-palette-action-disabledBackground)',
+                },
+              },
+            },
+            ...tonalColors.map((color) => ({
+              props: { variant: 'tonal' as const, color },
+              style: {
+                color: `var(--mui-palette-${color}-main)`,
+                backgroundColor: `rgba(var(--mui-palette-${color}-mainChannel) / 0.1)`,
+                '&:hover': {
+                  backgroundColor: `rgba(var(--mui-palette-${color}-mainChannel) / 0.18)`,
+                },
+              },
+            })),
+          ],
         },
         contained: {
           '&.MuiButton-colorPrimary:active': {

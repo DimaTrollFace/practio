@@ -1,4 +1,5 @@
 import { Outlet } from 'react-router';
+import { DateLocaleProvider } from './providers/date-locale-provider';
 import { MetadataProvider } from './providers/metadata-provider';
 import { StoreProvider } from './providers/store-provider';
 import { ThemeProvider } from './providers/theme-provider';
@@ -9,13 +10,15 @@ export function App() {
   return (
     <StoreProvider>
       <TranslateProvider>
-        <MetadataProvider>
-          <ThemeProvider>
-            <ToastProvider>
-              <Outlet />
-            </ToastProvider>
-          </ThemeProvider>
-        </MetadataProvider>
+        <DateLocaleProvider>
+          <MetadataProvider>
+            <ThemeProvider>
+              <ToastProvider>
+                <Outlet />
+              </ToastProvider>
+            </ThemeProvider>
+          </MetadataProvider>
+        </DateLocaleProvider>
       </TranslateProvider>
     </StoreProvider>
   );

@@ -2,7 +2,7 @@ import { ChevronLeft } from '@mui/icons-material';
 import { IconButton } from '@mui/material';
 import { useTranslate } from '@/shared/i18n';
 import { Navigation } from '../navigation';
-import styles from './index.module.scss';
+import styles from './navigation-rail.module.scss';
 
 type NavigationRailProps = {
   collapsed: boolean;

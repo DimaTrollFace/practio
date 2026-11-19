@@ -7,7 +7,7 @@ import { readAccessToken, setAccessToken } from '@/shared/api';
 import { store } from '@/shared/store';
 import { setScreen } from '@/test/media';
 import { renderWithProviders } from '@/test/render';
-import { PrivateLayout } from './index';
+import { PrivateLayout } from './private-layout';
 
 const { fetchMock } = vi.hoisted(() => {
   const fetchMock = vi.fn<typeof fetch>();

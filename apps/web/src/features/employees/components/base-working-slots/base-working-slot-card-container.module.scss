@@ -1,0 +1,16 @@
+.root {
+  position: relative;
+  background-color: rgba(var(--mui-palette-primary-mainChannel) / 0.05);
+  padding: 0.8rem;
+  transition: 0.2s;
+  border: 2px solid transparent;
+  &:hover {
+    border-color: var(--mui-palette-primary-main);
+    background-color: rgba(var(--mui-palette-primary-mainChannel) / 0.1);
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.2);
+  }
+}
+
+.highlighted {
+  border-color: var(--mui-palette-primary-main);
+}

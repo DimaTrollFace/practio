@@ -5,7 +5,7 @@ import { NativeScroll } from '@/shared/ui';
 import { PrivateHeader } from './header';
 import { MobileNavigation } from './mobile';
 import { NavigationRail } from './rail';
-import styles from './index.module.scss';
+import styles from './private-layout.module.scss';
 
 export function PrivateLayout() {
   const theme = useTheme();

@@ -2,7 +2,7 @@ import { Chip, Typography } from '@mui/material';
 import { Outlet } from 'react-router';
 import { useTranslate } from '@/shared/i18n';
 import globe from './globe.svg';
-import styles from './index.module.scss';
+import styles from './login-layout.module.scss';
 
 export function LoginLayout() {
   const { t } = useTranslate();
