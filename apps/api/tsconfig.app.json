@@ -37,6 +37,9 @@
       "path": "../../libs/permissions/tsconfig.lib.json"
     },
     {
+      "path": "../../libs/dates/tsconfig.lib.json"
+    },
+    {
       "path": "../../libs/testing-db/tsconfig.lib.json"
     }
   ]

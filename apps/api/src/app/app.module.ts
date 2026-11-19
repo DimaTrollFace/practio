@@ -8,6 +8,7 @@ import {
   AuthModule,
   PermissionsGuard,
 } from '../modules/auth/auth.module';
+import { SchedulesModule } from '../modules/schedules/schedules.module';
 import { UsersModule } from '../modules/users/users.module';
 import { DatabaseModule } from '../shared/database/database.module';
 
@@ -37,6 +38,7 @@ import { DatabaseModule } from '../shared/database/database.module';
     DatabaseModule,
     AuthModule,
     UsersModule,
+    SchedulesModule,
   ],
   controllers: [],
   providers: [

@@ -35,6 +35,12 @@ When changing TanStack Table code in `apps/web`, read the matching skill before 
 
 <!-- nx configuration end-->
 
+# API (apps/api)
+
+Follow the `hexagonal-architecture` skill. Project specifics:
+
+- `domain` may import pure shared libs from `libs/` (`@practio/dates`, `@practio/permissions`): deterministic functions and types with no I/O, framework or ambient state. Frameworks (`@nestjs/*`, class-validator, Swagger), ORMs, I/O clients and `process.env` stay out of `domain` and `application`.
+
 # Web app (apps/web)
 
 Follow the `frontend-architecture` skill. Project specifics:

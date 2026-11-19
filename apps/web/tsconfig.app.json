@@ -46,6 +46,9 @@
     },
     {
       "path": "../../libs/permissions/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/dates/tsconfig.lib.json"
     }
   ]
 }
