@@ -74,7 +74,8 @@ export const FilterPanelDrawer = ({
             fullWidth
             startIcon={<Check />}
             onClick={apply}
-            disabled={isLoading}
+            // Never disabled: leaving a field applies it and starts loading,
+            // and a tap on Apply must still close the drawer.
             data-testid="filter-panel-apply"
           >
             {t('filter-panel-apply')}

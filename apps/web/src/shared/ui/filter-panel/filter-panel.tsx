@@ -13,7 +13,10 @@ export type FilterPanelProps = {
   onApply?: () => void;
   /** Forces a layout. When omitted, the screen size decides. */
   isMobile?: boolean;
-  /** Disables Clear and Apply, e.g. while the filtered list is loading. */
+  /**
+   * Disables Clear, e.g. while the filtered list is loading. Apply in the
+   * drawer stays enabled so it can always close the drawer.
+   */
   isLoading?: boolean;
   /**
    * Whether any field holds a value Clear would remove. When false, Clear is

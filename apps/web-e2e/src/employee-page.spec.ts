@@ -96,3 +96,71 @@ test('deletes an employee from the list after confirming', async ({ page }) => {
   await expect(page.getByTestId('confirm-dialog')).toHaveCount(0);
   await expect(page.getByTestId('list-result-empty')).toBeVisible();
 });
+
+test('asks before dropping unsaved changes, and keeps or drops them', async ({
+  page,
+}) => {
+  const tag = `p${randomBytes(4).toString('hex')}`;
+  const user = await seedUser(database, { lastName: `Lovelace${tag}` });
+  createdIds.push(user.id);
+  const generalTab = new RegExp(`/employees/${user.id}/general$`);
+  const fields = form(page);
+
+  await page.goto(`/employees/${user.id}/general`);
+  await expect(fields.lastName).toHaveValue(`Lovelace${tag}`);
+  await fields.lastName.fill(`Byron${tag}`);
+
+  // Stay: the edit is still there.
+  await page.getByTestId('employee-back').click();
+  await expect(page.getByTestId('unsaved-changes-dialog')).toBeVisible();
+  await page.getByTestId('unsaved-changes-stay').click();
+  await expect(page.getByTestId('unsaved-changes-dialog')).toHaveCount(0);
+  await expect(page).toHaveURL(generalTab);
+  await expect(fields.lastName).toHaveValue(`Byron${tag}`);
+
+  // Leave: the edit is dropped, nothing was saved.
+  await page.getByTestId('employee-back').click();
+  await page.getByTestId('unsaved-changes-leave').click();
+  await expect(page).toHaveURL(/\/employees$/);
+  await page.goto(`/employees/${user.id}/general`);
+  await expect(fields.lastName).toHaveValue(`Lovelace${tag}`);
+});
+
+test('keeps a new employee with missing or taken details on the form', async ({
+  page,
+}) => {
+  const existing = await seedUser(database);
+  createdIds.push(existing.id);
+  const fields = form(page);
+
+  await page.goto('/employees/new');
+  await fields.submit.click();
+
+  for (const field of [fields.firstName, fields.lastName, fields.email]) {
+    await expect(field).toHaveAttribute('aria-invalid', 'true');
+  }
+
+  await fields.firstName.fill('Grace');
+  await fields.lastName.fill('Hopper');
+  await fields.email.fill(existing.email);
+  await fields.submit.click();
+
+  await expect(fields.email).toHaveAttribute('aria-invalid', 'true');
+  await expect(fields.firstName).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(page).toHaveURL(/\/employees\/new$/);
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('offers Add employee in the row under the bar', async ({ page }) => {
+    await page.goto('/employees');
+
+    await page
+      .getByTestId('mobile-header-actions')
+      .getByTestId('employees-add')
+      .click();
+
+    await expect(page).toHaveURL(/\/employees\/new$/);
+  });
+});

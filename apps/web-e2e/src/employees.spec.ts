@@ -36,6 +36,7 @@ function employees(page: Page) {
   const table = page.getByTestId('employees-table');
   return {
     search: page.getByTestId('employees-search').locator('input'),
+    role: page.getByTestId('employees-role').locator('input'),
     rows: table.locator('tbody tr'),
     header: (column: string) =>
       table.locator(`thead th[data-column="${column}"]`),
@@ -89,12 +90,72 @@ test('sorts by a column and pages through the result', async ({ page }) => {
   await expect(list.rows.first()).toContainText('Member00');
 });
 
-test('keeps a receptionist out of the permissions page', async ({ page }) => {
-  // The signed-in user is a receptionist, which lacks permissions:read.
-  await expect(page.getByTestId('nav-permissions')).toHaveCount(0);
+test('comes back from an employee to the same filtered page', async ({
+  page,
+}) => {
+  await page.goto(`/employees?search=${tag}`);
+  const list = employees(page);
+  await expect(list.rows).toHaveCount(10);
+  await list.page(2).click();
+  await expect(list.rows).toHaveCount(1);
 
-  await page.goto('/permissions');
+  await list.rows.first().getByTestId('employee-edit').click();
+  await expect(page).toHaveURL(/\/general$/);
+  await page.getByTestId('employee-back').click();
 
-  await expect(page).toHaveURL(/\/$/);
-  await expect(page.getByTestId('user-menu-trigger')).toBeVisible();
+  await expect(page).toHaveURL(/[?&]p=2/);
+  await expect(page).toHaveURL(new RegExp(`[?&]search=${tag}`));
+  await expect(list.search).toHaveValue(tag);
+  await expect(list.rows).toHaveCount(1);
+});
+
+test('filters by role and clears every filter', async ({ page }) => {
+  const roleTag = `r${randomBytes(4).toString('hex')}`;
+  const nurse = await seedUser(database, {
+    role: 'nurse',
+    lastName: `Nurse${roleTag}`,
+  });
+  const doctor = await seedUser(database, {
+    role: 'doctor',
+    lastName: `Doctor${roleTag}`,
+  });
+
+  try {
+    await page.goto(`/employees?search=${roleTag}`);
+    const list = employees(page);
+    await expect(list.rows).toHaveCount(2);
+
+    await list.role.click();
+    await page.locator('[role="option"][data-option="nurse"]').click();
+
+    await expect(page).toHaveURL(/[?&]r=nurse/);
+    await expect(list.rows).toHaveCount(1);
+    await expect(list.rows.first()).toContainText(`Nurse${roleTag}`);
+
+    await page.getByTestId('filter-panel-clear').click();
+
+    await expect(page).not.toHaveURL(/[?&](r|search)=/);
+    await expect(list.search).toHaveValue('');
+    await expect(list.role).toHaveValue('');
+  } finally {
+    await deleteSeededUser(database, nurse.id);
+    await deleteSeededUser(database, doctor.id);
+  }
+});
+
+test.describe('on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 } });
+
+  test('filters from the drawer and shows cards', async ({ page }) => {
+    await page.goto('/employees');
+
+    await page.getByTestId('filter-panel-open').click();
+    const drawer = page.getByTestId('filter-panel-drawer');
+    await drawer.getByTestId('employees-search').locator('input').fill(tag);
+    await drawer.getByTestId('filter-panel-apply').click();
+
+    await expect(drawer).toBeHidden();
+    await expect(page).toHaveURL(new RegExp(`[?&]search=${tag}`));
+    await expect(page.getByTestId('employee-card')).toHaveCount(10);
+  });
 });

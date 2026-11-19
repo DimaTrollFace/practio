@@ -149,3 +149,27 @@ test('sets a new password from the reset link and signs in', async ({
   );
   await expect(page).toHaveURL(/\/$/);
 });
+
+test('keeps the reset form when the passwords differ', async ({ page }) => {
+  await page.goto('/reset-password?token=any-token');
+  const form = resetPasswordForm(page);
+
+  await form.password.fill(NEW_PASSWORD);
+  await form.confirmPassword.fill(`${NEW_PASSWORD}-other`);
+  await form.submit.click();
+
+  await expect(form.confirmPassword).toHaveAttribute('aria-invalid', 'true');
+  await expect(page).toHaveURL(/\/reset-password/);
+});
+
+test('reports a reset link that is not valid and stays', async ({ page }) => {
+  await page.goto('/reset-password?token=not-a-reset-token');
+  const form = resetPasswordForm(page);
+
+  await form.password.fill(NEW_PASSWORD);
+  await form.confirmPassword.fill(NEW_PASSWORD);
+  await form.submit.click();
+
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(page).toHaveURL(/\/reset-password/);
+});

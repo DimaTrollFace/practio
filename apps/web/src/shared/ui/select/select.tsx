@@ -7,7 +7,13 @@ import {
   type ChipTypeMap,
 } from '@mui/material';
 import clsx from 'clsx';
-import { memo, type ReactNode, type Ref } from 'react';
+import {
+  type HTMLAttributes,
+  type Key,
+  memo,
+  type ReactNode,
+  type Ref,
+} from 'react';
 import { useTranslate } from '@/shared/i18n';
 import { Input } from '../input';
 import { SelectListBox } from './select-list-box';
@@ -114,6 +120,17 @@ const Component = <
     />
   );
 
+  // MUI's default option, plus the option's value, so tests can pick an
+  // option by value instead of by its translated label.
+  const renderDefaultOption = (
+    { key, ...props }: HTMLAttributes<HTMLLIElement> & { key: Key },
+    option: Option,
+  ) => (
+    <li key={key} {...props} data-option={String(getOptionValue(option))}>
+      {getOptionLabel(option)}
+    </li>
+  );
+
   return (
     <Autocomplete<
       Option,
@@ -129,6 +146,7 @@ const Component = <
       getOptionValue={getOptionValue}
       getOptionLabel={getOptionLabel}
       getOptionDisabled={getOptionDisabled}
+      renderOption={renderDefaultOption}
       {...rest}
       className={clsx(styles.root, className)}
       classes={{

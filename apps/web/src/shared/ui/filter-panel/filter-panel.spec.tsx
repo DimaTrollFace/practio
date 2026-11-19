@@ -63,15 +63,28 @@ describe('FilterPanel', () => {
       expect(isDisabled('filter-panel-clear')).toBe(true);
     });
 
-    it('disables Clear and Apply in the drawer but still opens it', async () => {
+    it('disables only Clear in the drawer, which still opens', async () => {
       const user = userEvent.setup();
       renderPanel({ isMobile: true, isLoading: true });
 
       await user.click(screen.getByTestId('filter-panel-open'));
 
       expect(isDisabled('filter-panel-clear')).toBe(true);
-      expect(isDisabled('filter-panel-apply')).toBe(true);
+      expect(isDisabled('filter-panel-apply')).toBe(false);
       expect(isDisabled('filter-panel-close')).toBe(false);
+    });
+
+    // Leaving a field applies it, so the list is often loading by the time
+    // Apply is tapped; the tap must still apply and close.
+    it('applies and closes the drawer while loading', async () => {
+      const user = userEvent.setup();
+      const { onApply } = renderPanel({ isMobile: true, isLoading: true });
+
+      await user.click(screen.getByTestId('filter-panel-open'));
+      await user.click(screen.getByTestId('filter-panel-apply'));
+
+      expect(onApply).toHaveBeenCalledTimes(1);
+      await waitFor(() => expect(screen.queryByTestId('field')).toBeNull());
     });
   });
 
