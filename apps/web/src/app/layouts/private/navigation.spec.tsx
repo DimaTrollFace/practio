@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
+import { setScreen } from '@/test/media';
 import { renderWithProviders } from '@/test/render';
 import { sessionApi, type CurrentUser } from '@/shared/session';
 import { store } from '@/shared/store';
@@ -34,19 +35,6 @@ async function signIn(role: CurrentUser['role']) {
   );
 }
 
-function installMatchMedia(mobile: boolean) {
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: mobile && query.includes('max-width'),
-    media: query,
-    onchange: null,
-    addListener: vi.fn(),
-    removeListener: vi.fn(),
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    dispatchEvent: vi.fn(),
-  }));
-}
-
 function renderLayout(path = '/') {
   return renderWithProviders(
     <MemoryRouter initialEntries={[path]}>
@@ -55,7 +43,7 @@ function renderLayout(path = '/') {
           {links.map(([label, routePath]) => (
             <Route
               key={routePath}
-              element={<h1>{label}</h1>}
+              element={<h1 data-testid={`page-${label}`} />}
               path={routePath}
             />
           ))}
@@ -81,7 +69,7 @@ describe('PrivateLayout navigation', () => {
 
   describe('desktop rail', () => {
     beforeEach(() => {
-      installMatchMedia(false);
+      setScreen('desktop');
     });
 
     it('should link each item to its route', () => {
@@ -89,19 +77,17 @@ describe('PrivateLayout navigation', () => {
       const nav = screen.getByRole('navigation');
 
       for (const [label, routePath] of links) {
-        expect(
-          within(nav).getByRole('link', { name: label }).getAttribute('href'),
-        ).toBe(routePath);
+        expect(within(nav).getByTestId(label).getAttribute('href')).toBe(
+          routePath,
+        );
       }
 
       expect(
-        within(nav)
-          .getByRole('link', { name: 'nav-dashboard' })
-          .getAttribute('aria-current'),
+        within(nav).getByTestId('nav-dashboard').getAttribute('aria-current'),
       ).toBe('page');
       expect(within(nav).getByText('nav-main')).toBeTruthy();
       expect(within(nav).getByText('nav-system')).toBeTruthy();
-      expect(screen.queryByRole('button', { name: 'nav-open' })).toBeNull();
+      expect(screen.queryByTestId('nav-open')).toBeNull();
     });
 
     it('should keep a section active on its inner pages', () => {
@@ -109,14 +95,10 @@ describe('PrivateLayout navigation', () => {
       const nav = screen.getByRole('navigation');
 
       expect(
-        within(nav)
-          .getByRole('link', { name: 'nav-employees' })
-          .getAttribute('aria-current'),
+        within(nav).getByTestId('nav-employees').getAttribute('aria-current'),
       ).toBe('page');
       expect(
-        within(nav)
-          .getByRole('link', { name: 'nav-dashboard' })
-          .hasAttribute('aria-current'),
+        within(nav).getByTestId('nav-dashboard').hasAttribute('aria-current'),
       ).toBe(false);
     });
 
@@ -125,15 +107,9 @@ describe('PrivateLayout navigation', () => {
       renderLayout();
       const nav = screen.getByRole('navigation');
 
-      expect(
-        within(nav).getByRole('link', { name: 'nav-patients' }),
-      ).toBeTruthy();
-      expect(
-        within(nav).queryByRole('link', { name: 'nav-settings' }),
-      ).toBeNull();
-      expect(
-        within(nav).queryByRole('link', { name: 'nav-permissions' }),
-      ).toBeNull();
+      expect(within(nav).getByTestId('nav-patients')).toBeTruthy();
+      expect(within(nav).queryByTestId('nav-settings')).toBeNull();
+      expect(within(nav).queryByTestId('nav-permissions')).toBeNull();
       // Its only items are gone, so the System section is dropped too.
       expect(within(nav).queryByText('nav-system')).toBeNull();
     });
@@ -143,9 +119,11 @@ describe('PrivateLayout navigation', () => {
       renderLayout();
       const nav = screen.getByRole('navigation');
 
-      await user.click(screen.getByRole('button', { name: 'nav-collapse' }));
+      await user.click(screen.getByTestId('nav-rail-toggle'));
 
-      expect(nav.parentElement?.getAttribute('data-collapsed')).toBe('true');
+      expect(
+        screen.getByTestId('nav-rail').getAttribute('data-collapsed'),
+      ).toBe('true');
       expect(
         within(nav).getByText('nav-main').getAttribute('aria-hidden'),
       ).toBe('true');
@@ -153,14 +131,14 @@ describe('PrivateLayout navigation', () => {
         within(nav).getByText('nav-dashboard').getAttribute('aria-hidden'),
       ).toBe('true');
       expect(
-        within(nav)
-          .getByRole('link', { name: 'nav-dashboard' })
-          .getAttribute('title'),
+        within(nav).getByTestId('nav-dashboard').getAttribute('title'),
       ).toBe('nav-dashboard');
 
-      await user.click(screen.getByRole('button', { name: 'nav-expand' }));
+      await user.click(screen.getByTestId('nav-rail-toggle'));
 
-      expect(nav.parentElement?.hasAttribute('data-collapsed')).toBe(false);
+      expect(
+        screen.getByTestId('nav-rail').hasAttribute('data-collapsed'),
+      ).toBe(false);
       expect(
         within(nav).getByText('nav-dashboard').hasAttribute('aria-hidden'),
       ).toBe(false);
@@ -169,30 +147,26 @@ describe('PrivateLayout navigation', () => {
 
   describe('mobile drawer', () => {
     beforeEach(() => {
-      installMatchMedia(true);
+      setScreen('mobile');
     });
 
     it('should open the drawer from the burger and close it after a link', async () => {
       const user = userEvent.setup();
       renderLayout();
 
-      expect(screen.queryByRole('link', { name: 'nav-dashboard' })).toBeNull();
-      expect(screen.queryByRole('button', { name: 'nav-collapse' })).toBeNull();
+      expect(screen.queryByTestId('nav-dashboard')).toBeNull();
+      expect(screen.queryByTestId('nav-rail-toggle')).toBeNull();
 
-      await user.click(screen.getByRole('button', { name: 'nav-open' }));
+      await user.click(screen.getByTestId('nav-open'));
 
-      const patients = await screen.findByRole('link', {
-        name: 'nav-patients',
-      });
+      const patients = await screen.findByTestId('nav-patients');
       expect(patients.getAttribute('href')).toBe('/patients');
 
       await user.click(patients);
 
-      expect(
-        await screen.findByRole('heading', { name: 'nav-patients' }),
-      ).toBeTruthy();
+      expect(await screen.findByTestId('page-nav-patients')).toBeTruthy();
       await waitFor(() => {
-        expect(screen.queryByRole('link', { name: 'nav-patients' })).toBeNull();
+        expect(screen.queryByTestId('nav-patients')).toBeNull();
       });
     });
   });

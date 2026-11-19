@@ -11,6 +11,7 @@ import {
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
+import { pageButton } from '@/test/pagination';
 import { renderWithProviders } from '@/test/render';
 import { DataTable } from './data-table';
 import { TablePagination } from './table-pagination';
@@ -60,11 +61,7 @@ describe('TablePagination', () => {
   it('moves the table to the clicked page', async () => {
     const user = userEvent.setup();
     renderWithProviders(<PagedTable />);
-    await user.click(
-      within(screen.getByTestId('pagination-pages')).getByRole('button', {
-        name: /page 2/i,
-      }),
-    );
+    await user.click(pageButton(2));
 
     expect(visibleNames()[0]).toBe('Item 11');
   });

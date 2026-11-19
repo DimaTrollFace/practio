@@ -85,6 +85,7 @@ export function LoginPage() {
                 {...getFieldProps(renderProps, { translateLabel: false })}
                 disabled={formState.isSubmitting}
                 autoComplete="email"
+                data-testid="login-email"
                 label={t('login-email')}
                 placeholder={t('login-email-placeholder')}
               />
@@ -100,6 +101,7 @@ export function LoginPage() {
                 {...getFieldProps(renderProps, { translateLabel: false })}
                 disabled={formState.isSubmitting}
                 autoComplete="current-password"
+                data-testid="login-password"
                 label={t('login-password')}
               />
             );

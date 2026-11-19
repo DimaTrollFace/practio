@@ -2,7 +2,11 @@ import { act, renderHook } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { Provider } from 'react-redux';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { clearAccessToken, readAccessToken, setAccessToken } from '@/shared/api';
+import {
+  clearAccessToken,
+  readAccessToken,
+  setAccessToken,
+} from '@/shared/api';
 import { sessionApi } from '@/shared/session';
 import { store } from '@/shared/store';
 import { useLogout } from './use-logout';

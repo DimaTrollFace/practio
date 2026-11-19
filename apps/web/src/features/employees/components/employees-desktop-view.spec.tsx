@@ -8,6 +8,7 @@ import {
   useListState,
 } from '@/shared/list-state';
 import { renderWithProviders } from '@/test/render';
+import { columnHeader } from '@/test/table';
 import type { EmployeesListFilters } from '../model/employees-list-params';
 import type { Employee } from '../types/employee';
 import { EmployeesDesktopView } from './employees-desktop-view';
@@ -30,12 +31,12 @@ const employees: Employee[] = [
   },
 ];
 
-// Column order from use-employees-columns.
-const NAME = 0;
-const EMAIL = 1;
-const ROLE = 2;
-const JOINED = 3;
-const ACTIONS = 4;
+// Column ids from use-employees-columns.
+const NAME = 'name';
+const EMAIL = 'email';
+const ROLE = 'role';
+const JOINED = 'createdAt';
+const ACTIONS = 'actions';
 
 function Harness({ orderBy }: { orderBy: ListOrder | null }) {
   const methods = useListState<EmployeesListFilters>({
@@ -63,7 +64,7 @@ function renderTable(orderBy: ListOrder | null = null) {
   );
 }
 
-const header = (index: number) => screen.getAllByRole('columnheader')[index];
+const header = (id: string) => columnHeader(id);
 
 const listOrder = () =>
   JSON.parse(screen.getByTestId('order').textContent ?? 'null');
@@ -94,8 +95,8 @@ describe('EmployeesDesktopView', () => {
   it('shows no sorted header for a field the API cannot sort by', () => {
     renderTable({ field: 'role', order: 'asc' });
 
-    for (const index of [NAME, EMAIL, ROLE, JOINED]) {
-      expect(header(index).hasAttribute('aria-sort')).toBe(false);
+    for (const id of [NAME, EMAIL, ROLE, JOINED]) {
+      expect(header(id).hasAttribute('aria-sort')).toBe(false);
     }
   });
 

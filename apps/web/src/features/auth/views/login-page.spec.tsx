@@ -32,7 +32,7 @@ function renderLogin() {
     <MemoryRouter initialEntries={['/login']}>
       <Routes>
         <Route path="/login" element={<LoginPage />} />
-        <Route path="/" element={<h1>Home</h1>} />
+        <Route path="/" element={<h1 data-testid="home-page" />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -69,7 +69,7 @@ describe('LoginPage', () => {
     const user = userEvent.setup();
     renderLogin();
 
-    await user.click(screen.getByRole('button', { name: 'login-submit' }));
+    await user.click(screen.getByTestId('login-submit'));
 
     expect(screen.getAllByText('rule-required')).toHaveLength(2);
     expect(performLogin).not.toHaveBeenCalled();
@@ -81,10 +81,10 @@ describe('LoginPage', () => {
     renderLogin();
 
     await fillCredentials(user);
-    await user.click(screen.getByRole('button', { name: 'login-submit' }));
+    await user.click(screen.getByTestId('login-submit'));
 
     expect(await screen.findByText('login-invalid-credentials')).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: 'Home' })).toBeNull();
+    expect(screen.queryByTestId('home-page')).toBeNull();
     expect(readAccessToken()).toBeUndefined();
   });
 
@@ -94,10 +94,10 @@ describe('LoginPage', () => {
     renderLogin();
 
     await fillCredentials(user);
-    await user.click(screen.getByRole('button', { name: 'login-submit' }));
+    await user.click(screen.getByTestId('login-submit'));
 
     expect(await screen.findByText('login-too-many-requests')).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: 'Home' })).toBeNull();
+    expect(screen.queryByTestId('home-page')).toBeNull();
   });
 
   it('shows a generic error for any other login failure', async () => {
@@ -106,10 +106,10 @@ describe('LoginPage', () => {
     renderLogin();
 
     await fillCredentials(user);
-    await user.click(screen.getByRole('button', { name: 'login-submit' }));
+    await user.click(screen.getByTestId('login-submit'));
 
     expect(await screen.findByText('login-failed')).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: 'Home' })).toBeNull();
+    expect(screen.queryByTestId('home-page')).toBeNull();
   });
 
   it('shows a generic error when the current user cannot be loaded', async () => {
@@ -121,11 +121,11 @@ describe('LoginPage', () => {
     renderLogin();
 
     await fillCredentials(user);
-    await user.click(screen.getByRole('button', { name: 'login-submit' }));
+    await user.click(screen.getByTestId('login-submit'));
 
     expect(await screen.findByText('login-failed')).toBeTruthy();
     expect(performCurrentUser).toHaveBeenCalledOnce();
-    expect(screen.queryByRole('heading', { name: 'Home' })).toBeNull();
+    expect(screen.queryByTestId('home-page')).toBeNull();
   });
 
   it('stores the access token and opens home after a successful login', async () => {
@@ -137,9 +137,9 @@ describe('LoginPage', () => {
     renderLogin();
 
     await fillCredentials(user);
-    await user.click(screen.getByRole('button', { name: 'login-submit' }));
+    await user.click(screen.getByTestId('login-submit'));
 
-    expect(await screen.findByRole('heading', { name: 'Home' })).toBeTruthy();
+    expect(await screen.findByTestId('home-page')).toBeTruthy();
     expect(readAccessToken()).toBe('token-1');
     expect(performCurrentUser).toHaveBeenCalledOnce();
   });

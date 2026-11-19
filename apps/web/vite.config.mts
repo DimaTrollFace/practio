@@ -64,6 +64,8 @@ export default defineConfig(() => ({
     watch: false,
     globals: true,
     environment: 'jsdom',
+    // Dates render in local time; pin it so a test means the same everywhere.
+    env: { TZ: 'UTC' },
     setupFiles: ['src/test/setup.ts'],
     include: ['{src,tests}/**/*.{test,spec}.{js,mjs,cjs,ts,mts,cts,jsx,tsx}'],
     reporters: ['default'],

@@ -9,6 +9,7 @@ export function ForgotPasswordSentAlert() {
     <Alert
       icon={<MarkEmailRead fontSize="inherit" />}
       severity="info"
+      data-testid="forgot-password-sent"
       sx={{
         alignItems: 'flex-start',
         bgcolor: 'background.default',

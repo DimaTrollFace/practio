@@ -37,7 +37,8 @@ function employees(page: Page) {
   return {
     search: page.getByTestId('employees-search').locator('input'),
     rows: table.locator('tbody tr'),
-    header: (index: number) => table.locator('thead th').nth(index),
+    header: (column: string) =>
+      table.locator(`thead th[data-column="${column}"]`),
     page: (number: number) =>
       page
         .getByTestId('pagination-pages')
@@ -73,7 +74,7 @@ test('sorts by a column and pages through the result', async ({ page }) => {
   await expect(list.rows).toHaveCount(10);
 
   // Name column: the first click sorts ascending, the second descending.
-  const sortByName = list.header(0).getByRole('button');
+  const sortByName = list.header('name').getByRole('button');
   await sortByName.click();
   await sortByName.click();
 

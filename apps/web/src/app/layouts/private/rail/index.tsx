@@ -20,6 +20,7 @@ export function NavigationRail({
       <aside
         className={styles.rail}
         data-collapsed={collapsed ? 'true' : undefined}
+        data-testid="nav-rail"
       >
         <Navigation collapsed={collapsed} />
       </aside>
@@ -28,6 +29,7 @@ export function NavigationRail({
         aria-expanded={!collapsed}
         aria-label={t(collapsed ? 'nav-expand' : 'nav-collapse')}
         className={styles.toggle}
+        data-testid="nav-rail-toggle"
         size="small"
         onClick={onToggleCollapsed}
       >

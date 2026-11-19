@@ -7,7 +7,9 @@ import { sessionApi, type CurrentUser } from '@/shared/session';
 import { store } from '@/shared/store';
 import { HeaderSlotOutlet } from '@/shared/ui';
 import { setScreen, stubResizeObserver } from '@/test/media';
+import { pageButton } from '@/test/pagination';
 import { renderWithProviders } from '@/test/render';
+import { columnHeader } from '@/test/table';
 import { loadCurrentUser } from '@/test/session';
 import { setupUser } from '@/test/user';
 import { employeesApi } from '../api/employees';
@@ -252,9 +254,10 @@ describe('EmployeesPage', () => {
     await waitFor(() => expect(bodyRows()).toHaveLength(1));
     expect(lastQuery()).not.toHaveProperty('orderBy');
 
-    const [nameHeader] = within(
+    const nameHeader = columnHeader(
+      'name',
       screen.getByTestId('employees-table'),
-    ).getAllByRole('columnheader');
+    );
     await user.click(within(nameHeader).getByRole('button'));
 
     await waitFor(() =>
@@ -268,11 +271,7 @@ describe('EmployeesPage', () => {
     renderPage();
     await waitFor(() => expect(lastQuery()).toMatchObject({ offset: '0' }));
 
-    await user.click(
-      within(screen.getByTestId('pagination-pages')).getByRole('button', {
-        name: /page 2/i,
-      }),
-    );
+    await user.click(pageButton(2));
 
     await waitFor(() => expect(lastQuery()).toMatchObject({ offset: '10' }));
   });

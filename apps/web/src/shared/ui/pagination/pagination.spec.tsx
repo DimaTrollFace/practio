@@ -2,6 +2,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { i18n } from '@/shared/i18n';
+import { pageButton } from '@/test/pagination';
 import { renderWithProviders } from '@/test/render';
 import { Pagination, type PaginationProps } from './pagination';
 
@@ -42,7 +43,7 @@ describe('Pagination', () => {
     const user = userEvent.setup();
     const { onPageChange } = renderPagination();
 
-    await user.click(pages().getByRole('button', { name: /page 3/i }));
+    await user.click(pageButton(3));
 
     expect(onPageChange).toHaveBeenCalledWith(3);
   });

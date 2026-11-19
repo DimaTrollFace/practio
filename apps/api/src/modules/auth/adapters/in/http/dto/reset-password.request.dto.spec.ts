@@ -3,50 +3,33 @@ import { validate } from 'class-validator';
 import { describe, expect, it } from 'vitest';
 import { ResetPasswordRequestDto } from './reset-password.request.dto';
 
+// Which field failed, not the library's wording.
+async function invalidFields(body: Record<string, unknown>) {
+  const errors = await validate(plainToInstance(ResetPasswordRequestDto, body));
+  return errors.map((error) => error.property);
+}
+
 describe('ResetPasswordRequestDto', () => {
-  it('rejects a password shorter than 8 characters', async () => {
-    const dto = plainToInstance(ResetPasswordRequestDto, {
-      token: 'reset-token',
-      password: 'short',
-    });
-
-    await expect(validate(dto)).resolves.toEqual([
-      expect.objectContaining({
-        property: 'password',
-        constraints: {
-          minLength: 'password must be longer than or equal to 8 characters',
-        },
-      }),
-    ]);
+  it.each([
+    ['the shortest password', 'a'.repeat(8)],
+    ['the longest password', 'a'.repeat(72)],
+  ])('accepts %s', async (_label, password) => {
+    await expect(
+      invalidFields({ token: 'reset-token', password }),
+    ).resolves.toEqual([]);
   });
 
-  it('rejects a password longer than 72 characters', async () => {
-    const dto = plainToInstance(ResetPasswordRequestDto, {
-      token: 'reset-token',
-      password: 'a'.repeat(73),
-    });
-
-    await expect(validate(dto)).resolves.toEqual([
-      expect.objectContaining({
-        property: 'password',
-        constraints: {
-          maxLength: 'password must be shorter than or equal to 72 characters',
-        },
+  it.each([
+    ['a password under 8 characters', { password: 'a'.repeat(7) }, 'password'],
+    ['a password over 72 characters', { password: 'a'.repeat(73) }, 'password'],
+    ['an empty token', { token: '' }, 'token'],
+  ])('rejects %s', async (_label, overrides, field) => {
+    await expect(
+      invalidFields({
+        token: 'reset-token',
+        password: 'new-secret',
+        ...overrides,
       }),
-    ]);
-  });
-
-  it('rejects an empty token', async () => {
-    const dto = plainToInstance(ResetPasswordRequestDto, {
-      token: '',
-      password: 'new-secret',
-    });
-
-    await expect(validate(dto)).resolves.toEqual([
-      expect.objectContaining({
-        property: 'token',
-        constraints: { isNotEmpty: 'token should not be empty' },
-      }),
-    ]);
+    ).resolves.toEqual([field]);
   });
 });

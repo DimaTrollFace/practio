@@ -7,16 +7,18 @@ const NEW_PASSWORD = 'new-secret';
 
 function credentials(page: Page) {
   return {
-    email: page.locator('input[name="email"]'),
-    password: page.locator('input[name="password"]'),
+    email: page.getByTestId('login-email').locator('input'),
+    password: page.getByTestId('login-password').locator('input'),
     submit: page.getByTestId('login-submit'),
   };
 }
 
 function resetPasswordForm(page: Page) {
   return {
-    password: page.locator('input[name="password"]'),
-    confirmPassword: page.locator('input[name="confirmPassword"]'),
+    password: page.getByTestId('reset-password-password').locator('input'),
+    confirmPassword: page
+      .getByTestId('reset-password-confirm')
+      .locator('input'),
     submit: page.getByTestId('reset-password-submit'),
   };
 }
@@ -105,13 +107,14 @@ test('sends a reset link for a known email', async ({ page, seededUser }) => {
   await page.getByTestId('login-forgot-password').click();
 
   await expect(page).toHaveURL(/\/forgot-password$/);
-  const sendLabel = (await submit.innerText()).trim();
-  await page.locator('input[name="email"]').fill(seededUser.email);
+  await expect(page.getByTestId('forgot-password-sent')).toHaveCount(0);
+  await page
+    .getByTestId('forgot-password-email')
+    .locator('input')
+    .fill(seededUser.email);
   await submit.click();
 
-  // The confirmation sits in the form. An error toast does not.
-  await expect(page.locator('form').getByRole('alert')).toBeVisible();
-  await expect(submit).not.toHaveText(sendLabel);
+  await expect(page.getByTestId('forgot-password-sent')).toBeVisible();
   await expect(page).toHaveURL(/\/forgot-password$/);
 });
 

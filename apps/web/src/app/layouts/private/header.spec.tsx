@@ -5,6 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { sessionApi, type CurrentUser } from '@/shared/session';
 import { readAccessToken, setAccessToken } from '@/shared/api';
 import { store } from '@/shared/store';
+import { setScreen } from '@/test/media';
 import { renderWithProviders } from '@/test/render';
 import { PrivateLayout } from './index';
 
@@ -21,19 +22,6 @@ const ada: CurrentUser = {
   lastName: 'Lovelace',
   role: 'admin',
 };
-
-function installMatchMedia(mobile: boolean) {
-  vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: mobile && query.includes('max-width'),
-    media: query,
-    onchange: null,
-    addListener: vi.fn(),
-    removeListener: vi.fn(),
-    addEventListener: vi.fn(),
-    removeEventListener: vi.fn(),
-    dispatchEvent: vi.fn(),
-  }));
-}
 
 function pathOf(input: Parameters<typeof fetch>[0]): string {
   const url = input instanceof Request ? input.url : String(input);
@@ -72,16 +60,16 @@ function renderLayout() {
       <Routes>
         <Route element={<PrivateLayout />}>
           <Route element={<h1>nav-dashboard</h1>} path="/" />
-          <Route element={<h1>nav-profile</h1>} path="/profile" />
+          <Route element={<h1 data-testid="profile-page" />} path="/profile" />
         </Route>
-        <Route element={<h1>login</h1>} path="/login" />
+        <Route element={<h1 data-testid="login-page" />} path="/login" />
       </Routes>
     </MemoryRouter>,
   );
 }
 
 async function openMenu(user: ReturnType<typeof userEvent.setup>) {
-  await user.click(screen.getByRole('button', { name: 'user-menu-open' }));
+  await user.click(screen.getByTestId('user-menu-trigger'));
 
   return screen.findByRole('menu');
 }
@@ -91,7 +79,7 @@ describe('PrivateLayout header', () => {
     fetchMock.mockReset();
     answerFetch(204);
     store.dispatch(sessionApi.util.resetApiState());
-    installMatchMedia(false);
+    setScreen('desktop');
   });
 
   afterEach(() => {
@@ -103,7 +91,7 @@ describe('PrivateLayout header', () => {
     await signIn(ada);
     renderLayout();
 
-    const trigger = screen.getByRole('button', { name: 'user-menu-open' });
+    const trigger = screen.getByTestId('user-menu-trigger');
     expect(within(trigger).getByText('Ada Lovelace')).toBeTruthy();
     expect(within(trigger).getByText('AL')).toBeTruthy();
     expect(trigger.getAttribute('aria-haspopup')).toBe('menu');
@@ -114,7 +102,7 @@ describe('PrivateLayout header', () => {
     await signIn({ ...ada, firstName: '', lastName: '' });
     renderLayout();
 
-    const trigger = screen.getByRole('button', { name: 'user-menu-open' });
+    const trigger = screen.getByTestId('user-menu-trigger');
     expect(within(trigger).getByText('ada@example.com')).toBeTruthy();
     expect(within(trigger).getByText('A')).toBeTruthy();
   });
@@ -128,19 +116,13 @@ describe('PrivateLayout header', () => {
 
     // The open menu hides the page behind it from assistive tech.
     expect(
-      screen
-        .getByRole('button', { hidden: true, name: 'user-menu-open' })
-        .getAttribute('aria-expanded'),
+      screen.getByTestId('user-menu-trigger').getAttribute('aria-expanded'),
     ).toBe('true');
     expect(within(menu).getByText('ada@example.com')).toBeTruthy();
 
-    await user.click(
-      within(menu).getByRole('menuitem', { name: 'user-menu-profile' }),
-    );
+    await user.click(within(menu).getByTestId('user-menu-profile'));
 
-    expect(
-      await screen.findByRole('heading', { name: 'nav-profile' }),
-    ).toBeTruthy();
+    expect(await screen.findByTestId('profile-page')).toBeTruthy();
   });
 
   it('logs out, forgets the session and lands on login', async () => {
@@ -149,11 +131,9 @@ describe('PrivateLayout header', () => {
     renderLayout();
 
     const menu = await openMenu(user);
-    await user.click(
-      within(menu).getByRole('menuitem', { name: 'user-menu-logout' }),
-    );
+    await user.click(within(menu).getByTestId('user-menu-logout'));
 
-    expect(await screen.findByRole('heading', { name: 'login' })).toBeTruthy();
+    expect(await screen.findByTestId('login-page')).toBeTruthy();
     expect(logoutCalls()).toHaveLength(1);
     expect((logoutCalls()[0]?.[0] as Request).method).toBe('POST');
     expect(readAccessToken()).toBeUndefined();
@@ -170,25 +150,21 @@ describe('PrivateLayout header', () => {
     renderLayout();
 
     const menu = await openMenu(user);
-    await user.click(
-      within(menu).getByRole('menuitem', { name: 'user-menu-logout' }),
-    );
+    await user.click(within(menu).getByTestId('user-menu-logout'));
 
-    expect(await screen.findByRole('heading', { name: 'login' })).toBeTruthy();
+    expect(await screen.findByTestId('login-page')).toBeTruthy();
     expect(await screen.findByText('logout-failed')).toBeTruthy();
     expect(readAccessToken()).toBeUndefined();
   });
 
   it('puts the account menu in the mobile bar', async () => {
-    installMatchMedia(true);
+    setScreen('mobile');
     await signIn(ada);
     renderLayout();
 
     const bar = screen.getByRole('banner');
-    expect(within(bar).getByRole('button', { name: 'nav-open' })).toBeTruthy();
-    expect(
-      within(bar).getByRole('button', { name: 'user-menu-open' }),
-    ).toBeTruthy();
+    expect(within(bar).getByTestId('nav-open')).toBeTruthy();
+    expect(within(bar).getByTestId('user-menu-trigger')).toBeTruthy();
     expect(screen.getAllByRole('banner')).toHaveLength(1);
   });
 });

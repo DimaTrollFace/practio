@@ -13,6 +13,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '@/test/render';
+import { columnHeader } from '@/test/table';
 import { DataTable } from './data-table';
 
 type Person = { id: string; name: string; age: number };
@@ -146,14 +147,14 @@ function PinnedTable({
 describe('DataTable column pinning', () => {
   it('makes pinned header and body cells sticky with the column size', () => {
     renderWithProviders(<PinnedTable />);
-    const headers = screen.getAllByRole('columnheader');
-    const actionsHeader = headers[2];
     const [, body] = screen.getAllByRole('rowgroup');
-    const firstRowCells = within(
-      within(body).getAllByRole('row')[0],
-    ).getAllByRole('cell');
+    const firstRow = within(body).getAllByRole('row')[0];
+    const actionsCell = firstRow.querySelector<HTMLElement>(
+      '[data-column="actions"]',
+    );
 
-    for (const cell of [actionsHeader, firstRowCells[2]]) {
+    for (const cell of [columnHeader('actions'), actionsCell]) {
+      if (!cell) throw new Error('No actions cell in the first row');
       expect(cell.getAttribute('data-pinned')).toBe('end');
       expect(cell.style.position).toBe('sticky');
       expect(cell.style.insetInlineEnd).toBe('0px');
@@ -165,7 +166,8 @@ describe('DataTable column pinning', () => {
     renderWithProviders(
       <PinnedTable columnPinning={{ start: ['name', 'age'], end: [] }} />,
     );
-    const [nameHeader, ageHeader] = screen.getAllByRole('columnheader');
+    const nameHeader = columnHeader('name');
+    const ageHeader = columnHeader('age');
 
     expect(nameHeader.getAttribute('data-pinned')).toBe('start');
     expect(nameHeader.style.insetInlineStart).toBe('0px');
@@ -177,7 +179,7 @@ describe('DataTable column pinning', () => {
 
   it('leaves unpinned columns in the normal flow', () => {
     renderWithProviders(<PinnedTable />);
-    const [nameHeader] = screen.getAllByRole('columnheader');
+    const nameHeader = columnHeader('name');
 
     expect(nameHeader.hasAttribute('data-pinned')).toBe(false);
     expect(nameHeader.style.position).toBe('');

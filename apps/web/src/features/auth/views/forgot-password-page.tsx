@@ -91,6 +91,7 @@ export function ForgotPasswordPage() {
               <InputEmail
                 {...getFieldProps(renderProps, { translateLabel: false })}
                 autoComplete="email"
+                data-testid="forgot-password-email"
                 disabled={formState.isSubmitting}
                 label={t('forgot-password-email')}
                 placeholder={t('forgot-password-email-placeholder')}

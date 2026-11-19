@@ -19,7 +19,11 @@ function GoTo({ to, options }: { to: string; options?: NavigateOptions }) {
   const navigate = useNavigate();
 
   return (
-    <button type="button" onClick={() => void navigate(to, options)}>
+    <button
+      type="button"
+      data-testid="go"
+      onClick={() => void navigate(to, options)}
+    >
       go
     </button>
   );
@@ -55,7 +59,7 @@ function renderGuard({
   return router;
 }
 
-const leave = () => screen.getByRole('button', { name: 'go' });
+const leave = () => screen.getByTestId('go');
 
 describe('UnsavedChangesGuard', () => {
   afterEach(() => {

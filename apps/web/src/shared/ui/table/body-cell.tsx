@@ -20,7 +20,11 @@ export function BodyCell<
   TData extends RowData,
 >({ cell, children, ...props }: BodyCellProps<TFeatures, TData>) {
   return (
-    <TableCell {...pinnedCellProps(cell.column)} {...props}>
+    <TableCell
+      data-column={cell.column.id}
+      {...pinnedCellProps(cell.column)}
+      {...props}
+    >
       {children ?? <FlexRender cell={cell} />}
     </TableCell>
   );

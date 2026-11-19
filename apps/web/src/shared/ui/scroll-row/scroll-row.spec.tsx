@@ -20,10 +20,11 @@ type Layout = {
   scrollLeft?: number;
 };
 
+const isDisabled = (testId: string) =>
+  screen.getByTestId(testId).hasAttribute('data-disabled');
+
 function getViewport() {
-  const viewport = screen.getByTestId('child').parentElement?.parentElement;
-  if (!viewport) throw new Error('viewport not found');
-  return viewport;
+  return screen.getByTestId('scroll-row-viewport');
 }
 
 function setLayout({ scrollWidth, clientWidth, scrollLeft = 0 }: Layout) {
@@ -71,12 +72,8 @@ describe('ScrollRow', () => {
     setLayout({ scrollWidth: 300, clientWidth: 100 });
     act(() => resize());
 
-    expect(
-      screen.getByTestId('scroll-row-start').classList.contains('Mui-disabled'),
-    ).toBe(true);
-    expect(
-      screen.getByTestId('scroll-row-end').classList.contains('Mui-disabled'),
-    ).toBe(false);
+    expect(isDisabled('scroll-row-start')).toBe(true);
+    expect(isDisabled('scroll-row-end')).toBe(false);
   });
 
   it('disables the end arrow once scrolled to the end', () => {
@@ -91,12 +88,8 @@ describe('ScrollRow', () => {
     });
     fireEvent.scroll(viewport);
 
-    expect(
-      screen.getByTestId('scroll-row-start').classList.contains('Mui-disabled'),
-    ).toBe(false);
-    expect(
-      screen.getByTestId('scroll-row-end').classList.contains('Mui-disabled'),
-    ).toBe(true);
+    expect(isDisabled('scroll-row-start')).toBe(false);
+    expect(isDisabled('scroll-row-end')).toBe(true);
   });
 
   it('scrolls by one visible width when an arrow is clicked', () => {

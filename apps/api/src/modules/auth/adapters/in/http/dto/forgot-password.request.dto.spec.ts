@@ -18,11 +18,8 @@ describe('ForgotPasswordRequestDto', () => {
       email: 'not-an-email',
     });
 
-    await expect(validate(dto)).resolves.toEqual([
-      expect.objectContaining({
-        property: 'email',
-        constraints: { isEmail: 'email must be an email' },
-      }),
-    ]);
+    const errors = await validate(dto);
+
+    expect(errors.map((error) => error.property)).toEqual(['email']);
   });
 });

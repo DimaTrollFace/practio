@@ -19,7 +19,7 @@ function renderResetPassword(entry = '/reset-password?token=reset-token') {
     <MemoryRouter initialEntries={[entry]}>
       <Routes>
         <Route path="/reset-password" element={<ResetPasswordPage />} />
-        <Route path="/login" element={<h1>Sign in</h1>} />
+        <Route path="/login" element={<h1 data-testid="login-page" />} />
       </Routes>
     </MemoryRouter>,
   );
@@ -74,7 +74,7 @@ describe('ResetPasswordPage', () => {
       await screen.findByText('reset-password-invalid-token'),
     ).toBeTruthy();
     expect(performResetPassword).not.toHaveBeenCalled();
-    expect(screen.queryByRole('heading', { name: 'Sign in' })).toBeNull();
+    expect(screen.queryByTestId('login-page')).toBeNull();
   });
 
   it('shows the unchanged-password error', async () => {
@@ -95,7 +95,7 @@ describe('ResetPasswordPage', () => {
     await user.click(submitButton());
 
     expect(await screen.findByText('reset-password-unchanged')).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: 'Sign in' })).toBeNull();
+    expect(screen.queryByTestId('login-page')).toBeNull();
   });
 
   it('shows an invalid-link error for any other rejected reset', async () => {
@@ -118,7 +118,7 @@ describe('ResetPasswordPage', () => {
     expect(
       await screen.findByText('reset-password-invalid-token'),
     ).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: 'Sign in' })).toBeNull();
+    expect(screen.queryByTestId('login-page')).toBeNull();
   });
 
   it('shows the rate-limit error', async () => {
@@ -134,7 +134,7 @@ describe('ResetPasswordPage', () => {
     expect(
       await screen.findByText('reset-password-too-many-requests'),
     ).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: 'Sign in' })).toBeNull();
+    expect(screen.queryByTestId('login-page')).toBeNull();
   });
 
   it('shows a generic error for any other failure', async () => {
@@ -148,7 +148,7 @@ describe('ResetPasswordPage', () => {
     await user.click(submitButton());
 
     expect(await screen.findByText('reset-password-failed')).toBeTruthy();
-    expect(screen.queryByRole('heading', { name: 'Sign in' })).toBeNull();
+    expect(screen.queryByTestId('login-page')).toBeNull();
   });
 
   it('opens the login page after the password is updated', async () => {
@@ -159,9 +159,7 @@ describe('ResetPasswordPage', () => {
     await fillPasswords(user);
     await user.click(submitButton());
 
-    expect(
-      await screen.findByRole('heading', { name: 'Sign in' }),
-    ).toBeTruthy();
+    expect(await screen.findByTestId('login-page')).toBeTruthy();
     expect(screen.getByText('reset-password-success')).toBeTruthy();
     expect(performResetPassword).toHaveBeenCalledWith({
       token: 'reset-token',

@@ -53,10 +53,16 @@ export function ScrollRow({
           // focused child into view on its own.
           tabIndex={-1}
           aria-hidden
+          // TabScrollButton shows disabled only through a class.
+          data-disabled={!canScrollStart || undefined}
           data-testid="scroll-row-start"
         />
       ) : null}
-      <div ref={viewportRef} className={styles.viewport}>
+      <div
+        ref={viewportRef}
+        className={styles.viewport}
+        data-testid="scroll-row-viewport"
+      >
         <div
           ref={contentRef}
           className={clsx(styles.content, styles[`align-${align}`])}
@@ -73,6 +79,7 @@ export function ScrollRow({
           onClick={scrollEnd}
           tabIndex={-1}
           aria-hidden
+          data-disabled={!canScrollEnd || undefined}
           data-testid="scroll-row-end"
         />
       ) : null}

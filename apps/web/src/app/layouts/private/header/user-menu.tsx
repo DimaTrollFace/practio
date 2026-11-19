@@ -87,7 +87,11 @@ export function UserMenu() {
             {user.email}
           </Typography>
         </div>
-        <MenuItem className={styles.item} onClick={openProfile}>
+        <MenuItem
+          className={styles.item}
+          data-testid="user-menu-profile"
+          onClick={openProfile}
+        >
           <ListItemIcon className={styles.itemIcon}>
             <AccountCircleOutlined />
           </ListItemIcon>

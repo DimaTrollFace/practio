@@ -22,6 +22,8 @@ export function HeaderCell<
   return (
     <TableCell
       colSpan={header.colSpan}
+      // Lets tests and styles find a column by id, not by position.
+      data-column={header.column.id}
       {...pinnedCellProps(header.column)}
       {...props}
     >
