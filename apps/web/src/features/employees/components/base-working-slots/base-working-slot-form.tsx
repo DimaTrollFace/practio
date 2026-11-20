@@ -1,5 +1,5 @@
 import { Stack } from '@mui/material';
-import type { ReactNode } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import {
   BaseWorkingSlotButtonCancel,
   BaseWorkingSlotButtonCreate,
@@ -25,27 +25,36 @@ export const BaseWorkingSlotForm = ({
   onSubmit,
   submitLabel,
 }: BaseWorkingSlotFormProps) => {
+  // A real <form>, so Enter in a field saves like the submit button does.
+  const handleSubmit = (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    onSubmit();
+  };
+
   return (
-    <BaseWorkingSlotCardContainer
-      highlighted
+    <form
+      noValidate
+      onSubmit={handleSubmit}
       data-testid="base-working-slot-form"
     >
-      <BaseWorkingSlotGeneralError />
-      {children}
-      <Stack direction="row" spacing={0.2}>
-        <BaseWorkingSlotButtonCancel
-          data-testid="base-working-slot-form-cancel"
-          disabled={isLoading}
-          onClick={onClose}
-        />
-        <BaseWorkingSlotButtonCreate
-          data-testid="base-working-slot-form-submit"
-          disabled={isLoading}
-          onClick={onSubmit}
-        >
-          {submitLabel}
-        </BaseWorkingSlotButtonCreate>
-      </Stack>
-    </BaseWorkingSlotCardContainer>
+      <BaseWorkingSlotCardContainer highlighted>
+        <BaseWorkingSlotGeneralError />
+        {children}
+        <Stack direction="row" spacing={0.2}>
+          <BaseWorkingSlotButtonCancel
+            data-testid="base-working-slot-form-cancel"
+            disabled={isLoading}
+            onClick={onClose}
+          />
+          <BaseWorkingSlotButtonCreate
+            type="submit"
+            data-testid="base-working-slot-form-submit"
+            disabled={isLoading}
+          >
+            {submitLabel}
+          </BaseWorkingSlotButtonCreate>
+        </Stack>
+      </BaseWorkingSlotCardContainer>
+    </form>
   );
 };

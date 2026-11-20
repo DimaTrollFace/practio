@@ -139,6 +139,13 @@ export const workingSlotsApi = rtkApi
     }),
   });
 
+/** The action that marks an employee's slots stale, so the board refetches. */
+export function invalidateWorkingSlots(employeeId: string) {
+  return workingSlotsApi.util.invalidateTags([
+    { type: WORKING_SLOTS_TAG, id: employeeId },
+  ]);
+}
+
 export const {
   useWorkingSlotsQuery,
   useCreateWorkingSlotMutation,

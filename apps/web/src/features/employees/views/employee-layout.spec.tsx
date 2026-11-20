@@ -24,10 +24,20 @@ const ada = {
   createdAt: '2026-01-02T03:04:05.000Z',
 };
 
-/** Answers GET /api/users/u1 with `status`; every other request gets 401. */
+/**
+ * Answers GET /api/users/u1 with `status` and the Schedules tab's slots with
+ * an empty week; every other request gets 401.
+ */
 function respond(status: number) {
   fetchMock.mockImplementation(async (input) => {
     const { pathname } = new URL((input as Request).url);
+
+    if (pathname === '/api/users/u1/working-slots') {
+      return new Response(JSON.stringify([]), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    }
 
     if (pathname !== '/api/users/u1')
       return new Response(null, { status: 401 });

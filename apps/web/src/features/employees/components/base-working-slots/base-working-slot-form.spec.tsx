@@ -102,4 +102,22 @@ describe('BaseWorkingSlotForm', () => {
       ),
     );
   });
+
+  it('submits on Enter in a field', async () => {
+    const user = setupUser();
+    const { onSubmit } = renderForm();
+
+    await user.type(screen.getByTestId('field'), '{Enter}');
+
+    expect(onSubmit).toHaveBeenCalledTimes(1);
+  });
+
+  it('does not submit on Enter while loading', async () => {
+    const user = setupUser();
+    const { onSubmit } = renderForm({ isLoading: true });
+
+    await user.type(screen.getByTestId('field'), '{Enter}');
+
+    expect(onSubmit).not.toHaveBeenCalled();
+  });
 });

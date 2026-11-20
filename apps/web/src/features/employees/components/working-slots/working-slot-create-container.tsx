@@ -18,6 +18,7 @@ export function WorkingSlotCreateContainer({
   const { id: employeeId } = useTypedParams(routes.employees.detail);
   const [createWorkingSlot] = useCreateWorkingSlotMutation();
   const { form, submit, isSaving } = useWorkingSlotForm({
+    employeeId,
     defaultValues: workingSlotFormDefaults,
     save: (values) =>
       createWorkingSlot({ employeeId, body: { dayOfWeek, ...values } }),

@@ -23,6 +23,7 @@ export function WorkingSlotEditContainer({
   const { id: employeeId } = useTypedParams(routes.employees.detail);
   const [updateWorkingSlot] = useUpdateWorkingSlotMutation();
   const { form, submit, isSaving } = useWorkingSlotForm({
+    employeeId,
     defaultValues: { startTime: slot.startTime, endTime: slot.endTime },
     save: (values) =>
       updateWorkingSlot({

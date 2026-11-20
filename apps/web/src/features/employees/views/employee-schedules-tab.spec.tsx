@@ -50,6 +50,8 @@ interface Answers {
   saveBody?: unknown;
   /** Status of DELETE. */
   deleteStatus?: number;
+  /** PATCH finds the slot deleted by someone else: 404, and it's gone. */
+  goneOnEdit?: boolean;
 }
 
 // A small in-memory API, so refetches after a change show the change.
@@ -59,6 +61,7 @@ function respond({
   saveStatus,
   saveBody = null,
   deleteStatus = 204,
+  goneOnEdit = false,
 }: Answers = {}) {
   let slots: WorkingSlotDto[] = [monday];
   let nextId = 2;
@@ -85,6 +88,13 @@ function respond({
         return jsonResponse(created, 201);
       }
       case 'PATCH': {
+        if (goneOnEdit) {
+          slots = slots.filter((slot) => slot.id !== slotId);
+          return jsonResponse(
+            { statusCode: 404, code: 'WORKING_SLOT_NOT_FOUND' },
+            404,
+          );
+        }
         if (saveStatus) return jsonResponse(saveBody, saveStatus);
         const changes = await request.clone().json();
         slots = slots.map((slot) =>
@@ -276,6 +286,23 @@ describe('EmployeeSchedulesTab', () => {
       endTime: '14:00',
     });
     await waitFor(() => expect(slotTimes(1)).toEqual(['09:00 - 14:00']));
+  });
+
+  it('reloads the week when the edited slot was deleted elsewhere', async () => {
+    const user = setupUser();
+    respond({ goneOnEdit: true });
+    await loadCurrentUser();
+    renderTab();
+    await board();
+
+    await user.dblClick(
+      within(day(1)).getByTestId('base-working-slot-content'),
+    );
+    fillTimes('09:00', '14:00');
+    await user.click(screen.getByTestId('base-working-slot-form-submit'));
+
+    await waitFor(() => expect(slotTimes(1)).toEqual([]));
+    expect(screen.queryByTestId('base-working-slot-form')).toBeNull();
   });
 
   it('deletes a slot after confirming', async () => {

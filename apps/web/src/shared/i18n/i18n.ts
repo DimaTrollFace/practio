@@ -112,6 +112,8 @@ void i18n.use(initReactI18next).init({
           "Couldn't save the working slot. Try again.",
         'employee-schedule-slot-overlap':
           'This slot overlaps another one on the same day.',
+        'employee-schedule-slot-gone':
+          'This slot no longer exists; the schedule has been reloaded.',
         'employee-schedule-slot-end-after-start': 'End must be after start.',
         'start-time-label': 'Start',
         'start-time-placeholder': '09:00',

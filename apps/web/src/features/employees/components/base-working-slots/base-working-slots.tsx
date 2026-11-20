@@ -43,7 +43,7 @@ export const BaseWorkingSlots = <S extends WorkingSlotSchedule>({
 }: BaseWorkingSlotsProps<S>) => {
   const locale = useDateLocale();
 
-  // The current week; its first day follows the locale (Sunday for en-US).
+  // The current week; its first day follows the date locale (`useDateLocale`).
   const dates = useMemo(() => {
     const today = new Date();
     const start = startOfWeek(today, { locale });

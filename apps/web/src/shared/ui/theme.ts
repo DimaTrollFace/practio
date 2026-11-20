@@ -212,6 +212,9 @@ export const theme = createTheme({
           borderRadius: 4,
           // White on any surface: the grey page, tinted cards, highlighted forms.
           backgroundColor: theme.vars.palette.background.paper,
+          '&.Mui-disabled': {
+            backgroundColor: theme.vars.palette.action.disabledBackground,
+          },
           '& .MuiOutlinedInput-notchedOutline': {
             borderColor: theme.palette.divider,
           },
