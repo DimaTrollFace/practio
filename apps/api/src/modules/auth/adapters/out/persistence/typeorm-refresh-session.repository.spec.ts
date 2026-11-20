@@ -11,6 +11,7 @@ import {
   it,
   vi,
 } from 'vitest';
+import { createTransactionHost } from '../../../../../shared/database/testing/create-transaction-host';
 import { NewRefreshSession } from '../../../application/ports/out/refresh-session.repository';
 import { RefreshSession } from '../../../domain/entities/refresh-session';
 import { UserOrmEntity } from '../../../../users/user.orm-entity';
@@ -85,7 +86,9 @@ describe('TypeOrmRefreshSessionRepository', () => {
     await dataSource.initialize();
     await seedUsers(dataSource);
     rows = dataSource.getRepository(RefreshSessionOrmEntity);
-    repository = new TypeOrmRefreshSessionRepository(rows);
+    repository = new TypeOrmRefreshSessionRepository(
+      await createTransactionHost(dataSource),
+    );
   }, 30_000);
 
   afterAll(async () => {

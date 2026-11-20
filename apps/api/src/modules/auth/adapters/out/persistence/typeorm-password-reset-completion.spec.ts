@@ -3,6 +3,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { ensureDatabase } from '@practio/testing-db';
 import { DataSource } from 'typeorm';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { createTransactionHost } from '../../../../../shared/database/testing/create-transaction-host';
 import { UserOrmEntity } from '../../../../users/user.orm-entity';
 import { PasswordResetTokenOrmEntity } from './password-reset-token.orm-entity';
 import { RefreshSessionOrmEntity } from './refresh-session.orm-entity';
@@ -50,7 +51,9 @@ describe('TypeOrmPasswordResetCompletion', () => {
       logging: false,
     });
     await dataSource.initialize();
-    completion = new TypeOrmPasswordResetCompletion(dataSource.manager);
+    completion = new TypeOrmPasswordResetCompletion(
+      await createTransactionHost(dataSource),
+    );
   }, 30_000);
 
   afterAll(async () => {

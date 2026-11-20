@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { TransactionHost } from '@nestjs-cls/transactional';
+import { TransactionalAdapterTypeOrm } from '@nestjs-cls/transactional-adapter-typeorm';
 import type {
   ClinicSettings,
   UpdateClinicSettingsInput,
@@ -13,9 +13,13 @@ import {
 @Injectable()
 export class ClinicSettingsService {
   constructor(
-    @InjectRepository(ClinicSettingsOrmEntity)
-    private readonly settings: Repository<ClinicSettingsOrmEntity>,
+    private readonly txHost: TransactionHost<TransactionalAdapterTypeOrm>,
   ) {}
+
+  // Joins the caller's transaction when one is active.
+  private get settings() {
+    return this.txHost.tx.getRepository(ClinicSettingsOrmEntity);
+  }
 
   async get(): Promise<ClinicSettings> {
     return toClinicSettings(await this.findOrCreateRow());

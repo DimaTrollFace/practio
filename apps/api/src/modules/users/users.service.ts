@@ -4,9 +4,10 @@ import {
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
+import { TransactionHost } from '@nestjs-cls/transactional';
+import { TransactionalAdapterTypeOrm } from '@nestjs-cls/transactional-adapter-typeorm';
 import { hash } from 'bcrypt';
-import { QueryFailedError, Repository } from 'typeorm';
+import { QueryFailedError } from 'typeorm';
 import { normalizeEmail } from '../../shared/normalize-email';
 import {
   CreateUserInput,
@@ -34,9 +35,13 @@ const SORT_COLUMNS: Record<UserSortField, string[]> = {
 @Injectable()
 export class UsersService {
   constructor(
-    @InjectRepository(UserOrmEntity)
-    private readonly users: Repository<UserOrmEntity>,
+    private readonly txHost: TransactionHost<TransactionalAdapterTypeOrm>,
   ) {}
+
+  // Joins the caller's transaction when one is active.
+  private get users() {
+    return this.txHost.tx.getRepository(UserOrmEntity);
+  }
 
   findById(id: string): Promise<User | null> {
     return this.users.findOneBy({ id });

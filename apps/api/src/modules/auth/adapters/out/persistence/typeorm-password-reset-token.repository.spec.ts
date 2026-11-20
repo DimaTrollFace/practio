@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { ensureDatabase } from '@practio/testing-db';
 import { DataSource, Repository } from 'typeorm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { createTransactionHost } from '../../../../../shared/database/testing/create-transaction-host';
 import { NewPasswordResetToken } from '../../../application/ports/out/password-reset-token.repository';
 import { UserOrmEntity } from '../../../../users/user.orm-entity';
 import { PasswordResetTokenOrmEntity } from './password-reset-token.orm-entity';
@@ -71,7 +72,9 @@ describe('TypeOrmPasswordResetTokenRepository', () => {
     await dataSource.initialize();
     await seedUsers(dataSource);
     rows = dataSource.getRepository(PasswordResetTokenOrmEntity);
-    repository = new TypeOrmPasswordResetTokenRepository(rows);
+    repository = new TypeOrmPasswordResetTokenRepository(
+      await createTransactionHost(dataSource),
+    );
   }, 30_000);
 
   afterAll(async () => {

@@ -1,7 +1,8 @@
 import { randomUUID } from 'node:crypto';
 import { Injectable } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { IsNull, LessThan, Not, Repository } from 'typeorm';
+import { TransactionHost } from '@nestjs-cls/transactional';
+import { TransactionalAdapterTypeOrm } from '@nestjs-cls/transactional-adapter-typeorm';
+import { IsNull, LessThan, Not } from 'typeorm';
 import {
   NewRefreshSession,
   RefreshFamilyHead,
@@ -16,9 +17,13 @@ export class TypeOrmRefreshSessionRepository
   implements RefreshSessionRepository
 {
   constructor(
-    @InjectRepository(RefreshSessionOrmEntity)
-    private readonly sessions: Repository<RefreshSessionOrmEntity>,
+    private readonly txHost: TransactionHost<TransactionalAdapterTypeOrm>,
   ) {}
+
+  // Joins the caller's transaction when one is active.
+  private get sessions() {
+    return this.txHost.tx.getRepository(RefreshSessionOrmEntity);
+  }
 
   async save(session: NewRefreshSession): Promise<void> {
     await this.sessions.save({
@@ -68,7 +73,8 @@ export class TypeOrmRefreshSessionRepository
   // that row was already revoked.
   async rotate(input: RotateRefreshSessionInput): Promise<boolean> {
     const { currentId, successor } = input;
-    return this.sessions.manager.transaction(async (manager) => {
+    return this.txHost.withTransaction(async () => {
+      const manager = this.txHost.tx;
       const current = await manager.findOne(RefreshSessionOrmEntity, {
         where: { id: currentId },
         lock: { mode: 'pessimistic_write' },

@@ -5,6 +5,7 @@ import { ensureDatabase } from '@practio/testing-db';
 import { compare, getRounds } from 'bcrypt';
 import { DataSource, Repository } from 'typeorm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { createTransactionHost } from '../../shared/database/testing/create-transaction-host';
 import { UserOrmEntity } from './user.orm-entity';
 import { UsersService } from './users.service';
 
@@ -47,7 +48,7 @@ describe('UsersService', () => {
     });
     await dataSource.initialize();
     repository = dataSource.getRepository(UserOrmEntity);
-    service = new UsersService(repository);
+    service = new UsersService(await createTransactionHost(dataSource));
   }, 30_000);
 
   afterAll(async () => {

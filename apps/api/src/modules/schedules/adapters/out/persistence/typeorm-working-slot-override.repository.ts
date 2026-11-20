@@ -1,7 +1,8 @@
 import { Injectable } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
+import { TransactionHost } from '@nestjs-cls/transactional';
+import { TransactionalAdapterTypeOrm } from '@nestjs-cls/transactional-adapter-typeorm';
 import { formatTime, isCalendarDate, parseTime } from '@practio/dates';
-import { Between, Repository } from 'typeorm';
+import { Between } from 'typeorm';
 import {
   NewWorkingSlotOverride,
   WorkingSlotOverrideKey,
@@ -16,9 +17,13 @@ export class TypeOrmWorkingSlotOverrideRepository
   implements WorkingSlotOverrideRepository
 {
   constructor(
-    @InjectRepository(WorkingSlotOverrideOrmEntity)
-    private readonly overrides: Repository<WorkingSlotOverrideOrmEntity>,
+    private readonly txHost: TransactionHost<TransactionalAdapterTypeOrm>,
   ) {}
+
+  // Joins the caller's transaction when one is active.
+  private get overrides() {
+    return this.txHost.tx.getRepository(WorkingSlotOverrideOrmEntity);
+  }
 
   async listByEmployee({
     employeeId,

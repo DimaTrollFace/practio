@@ -40,6 +40,7 @@ When changing TanStack Table code in `apps/web`, read the matching skill before 
 Follow the `hexagonal-architecture` skill. Project specifics:
 
 - `domain` may import pure shared libs from `libs/` (`@practio/dates`, `@practio/permissions`): deterministic functions and types with no I/O, framework or ambient state. Frameworks (`@nestjs/*`, class-validator, Swagger), ORMs, I/O clients and `process.env` stay out of `domain` and `application`.
+- Transactions: when a use case needs several writes to succeed or fail together, it injects `TransactionRunner` (`src/shared/transaction-runner.ts`, token `TRANSACTION_RUNNER`) and wraps that work in `run(...)`. A throw rolls everything back, and a nested `run` joins the outer one. Persistence adapters never inject a TypeORM `Repository` or `EntityManager`; they read `TransactionHost<TransactionalAdapterTypeOrm>#tx`, so they join the active transaction. Lint enforces this under `src/modules`. Keep mail, HTTP calls and other side effects that a rollback can't undo outside `run`. Unit-test use cases with a pass-through fake `{ run: (work) => work() }`. Persistence specs get a host from `createTransactionHost(dataSource)` in `src/shared/database/testing/`.
 
 # Web app (apps/web)
 

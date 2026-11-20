@@ -1,6 +1,6 @@
 import { Injectable } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
-import { Repository } from 'typeorm';
+import { TransactionHost } from '@nestjs-cls/transactional';
+import { TransactionalAdapterTypeOrm } from '@nestjs-cls/transactional-adapter-typeorm';
 import {
   NewPasswordResetToken,
   PasswordResetTokenRepository,
@@ -13,14 +13,19 @@ export class TypeOrmPasswordResetTokenRepository
   implements PasswordResetTokenRepository
 {
   constructor(
-    @InjectRepository(PasswordResetTokenOrmEntity)
-    private readonly tokens: Repository<PasswordResetTokenOrmEntity>,
+    private readonly txHost: TransactionHost<TransactionalAdapterTypeOrm>,
   ) {}
+
+  // Joins the caller's transaction when one is active.
+  private get tokens() {
+    return this.txHost.tx.getRepository(PasswordResetTokenOrmEntity);
+  }
 
   // user_id is unique, so the previous token has to go before the new one
   // is inserted.
   async replace(token: NewPasswordResetToken): Promise<void> {
-    await this.tokens.manager.transaction(async (manager) => {
+    await this.txHost.withTransaction(async () => {
+      const manager = this.txHost.tx;
       await manager.delete(PasswordResetTokenOrmEntity, {
         userId: token.userId,
       });

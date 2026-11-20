@@ -1,6 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { InjectEntityManager } from '@nestjs/typeorm';
-import { EntityManager, MoreThan } from 'typeorm';
+import { TransactionHost } from '@nestjs-cls/transactional';
+import { TransactionalAdapterTypeOrm } from '@nestjs-cls/transactional-adapter-typeorm';
+import { MoreThan } from 'typeorm';
 import { UserOrmEntity } from '../../../../users/user.orm-entity';
 import {
   CompletePasswordResetInput,
@@ -15,8 +16,7 @@ class AccountGone extends Error {}
 @Injectable()
 export class TypeOrmPasswordResetCompletion implements PasswordResetCompletion {
   constructor(
-    @InjectEntityManager()
-    private readonly manager: EntityManager,
+    private readonly txHost: TransactionHost<TransactionalAdapterTypeOrm>,
   ) {}
 
   // Deleting the token row is the gate. A concurrent reset with the same token
@@ -32,7 +32,8 @@ export class TypeOrmPasswordResetCompletion implements PasswordResetCompletion {
 
   private consume(input: CompletePasswordResetInput): Promise<boolean> {
     const { tokenId, userId, passwordHash } = input;
-    return this.manager.transaction(async (manager) => {
+    return this.txHost.withTransaction(async () => {
+      const manager = this.txHost.tx;
       const consumed = await manager.delete(PasswordResetTokenOrmEntity, {
         id: tokenId,
         userId,

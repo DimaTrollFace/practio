@@ -1,7 +1,7 @@
 import { Injectable } from '@nestjs/common';
-import { InjectRepository } from '@nestjs/typeorm';
+import { TransactionHost } from '@nestjs-cls/transactional';
+import { TransactionalAdapterTypeOrm } from '@nestjs-cls/transactional-adapter-typeorm';
 import { formatTime, isDayOfWeek, parseTime } from '@practio/dates';
-import { Repository } from 'typeorm';
 import {
   NewWorkingSlot,
   WorkingSlotKey,
@@ -13,9 +13,13 @@ import { WorkingSlotOrmEntity } from './working-slot.orm-entity';
 @Injectable()
 export class TypeOrmWorkingSlotRepository implements WorkingSlotRepository {
   constructor(
-    @InjectRepository(WorkingSlotOrmEntity)
-    private readonly slots: Repository<WorkingSlotOrmEntity>,
+    private readonly txHost: TransactionHost<TransactionalAdapterTypeOrm>,
   ) {}
+
+  // Joins the caller's transaction when one is active.
+  private get slots() {
+    return this.txHost.tx.getRepository(WorkingSlotOrmEntity);
+  }
 
   async listByEmployee(employeeId: string): Promise<WorkingSlot[]> {
     const rows = await this.slots.find({

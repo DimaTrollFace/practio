@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { ensureDatabase } from '@practio/testing-db';
 import { DataSource, QueryFailedError, Repository } from 'typeorm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { createTransactionHost } from '../../../../../shared/database/testing/create-transaction-host';
 import { UserOrmEntity } from '../../../../users/user.orm-entity';
 import { TypeOrmWorkingSlotRepository } from './typeorm-working-slot.repository';
 import { WorkingSlotOrmEntity } from './working-slot.orm-entity';
@@ -49,7 +50,9 @@ describe('TypeOrmWorkingSlotRepository', () => {
       })),
     );
     rows = dataSource.getRepository(WorkingSlotOrmEntity);
-    repository = new TypeOrmWorkingSlotRepository(rows);
+    repository = new TypeOrmWorkingSlotRepository(
+      await createTransactionHost(dataSource),
+    );
   }, 30_000);
 
   afterAll(async () => {

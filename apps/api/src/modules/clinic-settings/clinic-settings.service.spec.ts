@@ -2,6 +2,7 @@ import 'reflect-metadata';
 import { ensureDatabase } from '@practio/testing-db';
 import { DataSource, Repository } from 'typeorm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { createTransactionHost } from '../../shared/database/testing/create-transaction-host';
 import {
   CLINIC_SETTINGS_ID,
   ClinicSettingsOrmEntity,
@@ -40,7 +41,9 @@ describe('ClinicSettingsService', () => {
     });
     await dataSource.initialize();
     repository = dataSource.getRepository(ClinicSettingsOrmEntity);
-    service = new ClinicSettingsService(repository);
+    service = new ClinicSettingsService(
+      await createTransactionHost(dataSource),
+    );
   }, 30_000);
 
   afterAll(async () => {
