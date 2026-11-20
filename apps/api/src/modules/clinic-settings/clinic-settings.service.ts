@@ -1,0 +1,61 @@
+import { Injectable } from '@nestjs/common';
+import { InjectRepository } from '@nestjs/typeorm';
+import { Repository } from 'typeorm';
+import type {
+  ClinicSettings,
+  UpdateClinicSettingsInput,
+} from './clinic-settings';
+import {
+  CLINIC_SETTINGS_ID,
+  ClinicSettingsOrmEntity,
+} from './clinic-settings.orm-entity';
+
+@Injectable()
+export class ClinicSettingsService {
+  constructor(
+    @InjectRepository(ClinicSettingsOrmEntity)
+    private readonly settings: Repository<ClinicSettingsOrmEntity>,
+  ) {}
+
+  async get(): Promise<ClinicSettings> {
+    return toClinicSettings(await this.findOrCreateRow());
+  }
+
+  async update(input: UpdateClinicSettingsInput): Promise<ClinicSettings> {
+    const row = await this.findOrCreateRow();
+    const { timeZone, title, description } = input;
+
+    if (timeZone !== undefined) row.timeZone = timeZone;
+    if (title !== undefined) row.title = title;
+    if (description !== undefined) row.description = description;
+
+    return toClinicSettings(await this.settings.save(row));
+  }
+
+  // The row is created with column defaults the first time it is needed, so
+  // a fresh database works without a seed. Every read and write goes through
+  // the fixed id, so there is never a second row.
+  private async findOrCreateRow(): Promise<ClinicSettingsOrmEntity> {
+    const row = await this.settings.findOneBy({ id: CLINIC_SETTINGS_ID });
+    if (row) return row;
+
+    // orIgnore: two first requests at once must not fail on the primary key.
+    await this.settings
+      .createQueryBuilder()
+      .insert()
+      .values({ id: CLINIC_SETTINGS_ID })
+      .orIgnore()
+      .execute();
+
+    return this.settings.findOneByOrFail({ id: CLINIC_SETTINGS_ID });
+  }
+}
+
+function toClinicSettings(row: ClinicSettingsOrmEntity): ClinicSettings {
+  return {
+    timeZone: row.timeZone,
+    title: row.title,
+    description: row.description,
+    updatedAt: row.updatedAt,
+  };
+}

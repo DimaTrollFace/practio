@@ -8,6 +8,7 @@ import {
   AuthModule,
   PermissionsGuard,
 } from '../modules/auth/auth.module';
+import { ClinicSettingsModule } from '../modules/clinic-settings/clinic-settings.module';
 import { SchedulesModule } from '../modules/schedules/schedules.module';
 import { UsersModule } from '../modules/users/users.module';
 import { DatabaseModule } from '../shared/database/database.module';
@@ -39,6 +40,7 @@ import { DatabaseModule } from '../shared/database/database.module';
     AuthModule,
     UsersModule,
     SchedulesModule,
+    ClinicSettingsModule,
   ],
   controllers: [],
   providers: [

@@ -5,9 +5,18 @@ import { Role } from '@practio/permissions';
 import { DataSource } from 'typeorm';
 import { PasswordResetTokenOrmEntity } from '../modules/auth/adapters/out/persistence/password-reset-token.orm-entity';
 import { RefreshSessionOrmEntity } from '../modules/auth/adapters/out/persistence/refresh-session.orm-entity';
+import {
+  CLINIC_SETTINGS_ID,
+  ClinicSettingsOrmEntity,
+} from '../modules/clinic-settings/clinic-settings.orm-entity';
 import { UserOrmEntity } from '../modules/users/user.orm-entity';
 
 const DEMO_PASSWORD = 'practio';
+const DEMO_CLINIC = {
+  timeZone: 'Europe/Kyiv',
+  title: 'Practio Demo Clinic',
+  description: 'Appointments, schedules and patient records for a demo clinic.',
+};
 
 interface DemoUser {
   email: string;
@@ -66,6 +75,7 @@ async function seed(): Promise<void> {
       UserOrmEntity,
       RefreshSessionOrmEntity,
       PasswordResetTokenOrmEntity,
+      ClinicSettingsOrmEntity,
     ],
     synchronize: true,
   });
@@ -83,6 +93,11 @@ async function seed(): Promise<void> {
       );
       console.log(`Demo ${demo.role} ready: ${demo.email} / ${DEMO_PASSWORD}`);
     }
+
+    await dataSource
+      .getRepository(ClinicSettingsOrmEntity)
+      .save({ id: CLINIC_SETTINGS_ID, ...DEMO_CLINIC });
+    console.log(`Clinic ready: ${DEMO_CLINIC.title} (${DEMO_CLINIC.timeZone})`);
   } finally {
     await dataSource.destroy();
   }
