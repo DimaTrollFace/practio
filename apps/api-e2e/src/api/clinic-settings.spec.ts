@@ -69,10 +69,11 @@ afterAll(async () => {
 });
 
 describe('GET /api/clinic-settings', () => {
-  it('rejects a request without an access token', async () => {
+  it('returns the settings without an access token', async () => {
     const response = await clinicSettingsRequest({ method: 'GET' });
 
-    expect(response.status).toBe(401);
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual(await readOk());
   });
 
   it('returns the settings to any signed-in role', async () => {

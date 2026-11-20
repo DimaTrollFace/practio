@@ -9,3 +9,5 @@ export function loadClinicSettingsGeneralTab() {
     (module) => module.ClinicSettingsGeneralTab,
   );
 }
+
+export { useClinicSettingsQuery } from './api/clinic-settings';

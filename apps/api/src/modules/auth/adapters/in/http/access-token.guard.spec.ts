@@ -7,7 +7,7 @@ import {
   AccessTokenReader,
 } from '../../../application/ports/out/access-token-reader';
 import { AccessTokenGuard } from './access-token.guard';
-import { Public } from './public.decorator';
+import { Public } from '../../../../../shared/public.decorator';
 
 const claims: AccessTokenClaims = {
   userId: 'user-1',

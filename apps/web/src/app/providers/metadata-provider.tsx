@@ -1,19 +1,25 @@
-import React from 'react';
+import type { ReactNode } from 'react';
+import { useClinicSettingsQuery } from '@/features/clinic-settings';
 
-interface Props {
-  children: React.ReactNode;
+// Shown while the settings load or when they fail to load.
+const DEFAULT_TITLE = 'Practio';
+
+interface MetadataProviderProps {
+  children: ReactNode;
 }
-export const MetadataProvider: React.FC<Props> = ({ children }) => {
-  const metaTitle = 'Web';
-  const metaDescription = 'Web';
-  const metaKeywords = 'Web';
+
+// Renders the page title and description from the clinic settings. The
+// settings endpoint is public, so this also works on the login page.
+export function MetadataProvider({ children }: MetadataProviderProps) {
+  const { data: settings } = useClinicSettingsQuery();
+  const title = settings?.title || DEFAULT_TITLE;
+  const description = settings?.description;
 
   return (
     <>
-      <title>{metaTitle}</title>
-      <meta name="description" content={metaDescription} />
-      <meta name="keywords" content={metaKeywords} />
+      <title>{title}</title>
+      {description ? <meta name="description" content={description} /> : null}
       {children}
     </>
   );
-};
+}

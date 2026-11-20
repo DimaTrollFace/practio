@@ -34,7 +34,7 @@ import { RotateRefreshTokenUseCase } from '../../../application/use-cases/rotate
 import { InvalidRefreshTokenError } from '../../../domain/errors/invalid-refresh-token.error';
 import { AuthExceptionFilter } from './auth-exception.filter';
 import { CurrentUser } from '../../../../../shared/current-user';
-import { Public } from './public.decorator';
+import { Public } from '../../../../../shared/public.decorator';
 import { AuthErrorResponseDto } from './dto/auth-error.response.dto';
 import { CurrentUserResponseDto } from './dto/current-user.response.dto';
 import { ForgotPasswordRequestDto } from './dto/forgot-password.request.dto';

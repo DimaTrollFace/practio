@@ -12,7 +12,7 @@ import {
   type AccessTokenClaims,
   type AccessTokenReader,
 } from '../../../application/ports/out/access-token-reader';
-import { IS_PUBLIC_KEY } from './public.decorator';
+import { IS_PUBLIC_KEY } from '../../../../../shared/public.decorator';
 
 type RequestWithAccessToken = Request & { user?: AccessTokenClaims };
 
