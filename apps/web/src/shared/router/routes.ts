@@ -41,6 +41,17 @@ export const routes = route({
     }),
     settings: route({
       path: 'settings',
+      children: {
+        // Clinic-wide settings; each tab is a child route.
+        clinic: route({
+          path: 'clinic',
+          children: {
+            general: route({
+              path: 'general',
+            }),
+          },
+        }),
+      },
     }),
     permissions: route({
       path: 'permissions',

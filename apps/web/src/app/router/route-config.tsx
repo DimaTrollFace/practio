@@ -5,6 +5,10 @@ import {
   loadResetPasswordPage,
 } from '@/features/auth';
 import {
+  loadClinicSettingsGeneralTab,
+  loadClinicSettingsLayout,
+} from '@/features/clinic-settings';
+import {
   loadEmployeeCreatePage,
   loadEmployeeGeneralTab,
   loadEmployeeLayout,
@@ -134,7 +138,46 @@ export function createRouteConfig(): RouteObject[] {
                 },
                 {
                   path: routes.settings.$path(),
-                  element: null,
+                  children: [
+                    {
+                      // /settings opens its first page.
+                      index: true,
+                      element: (
+                        <Navigate
+                          to={routes.settings.$.clinic.$path({
+                            relative: true,
+                          })}
+                          replace
+                        />
+                      ),
+                    },
+                    {
+                      path: routes.settings.clinic.$path(),
+                      lazy: {
+                        Component: loadClinicSettingsLayout,
+                      },
+                      children: [
+                        {
+                          // /settings/clinic opens its first tab.
+                          index: true,
+                          element: (
+                            <Navigate
+                              to={routes.settings.clinic.$.general.$path({
+                                relative: true,
+                              })}
+                              replace
+                            />
+                          ),
+                        },
+                        {
+                          path: routes.settings.clinic.general.$path(),
+                          lazy: {
+                            Component: loadClinicSettingsGeneralTab,
+                          },
+                        },
+                      ],
+                    },
+                  ],
                 },
                 {
                   path: routes.permissions.$path(),

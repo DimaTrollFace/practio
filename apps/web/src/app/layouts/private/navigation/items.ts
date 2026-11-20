@@ -9,10 +9,19 @@ import {
 import type { Permission } from '@practio/permissions';
 import { permissionForPath, routes } from '@/shared/router';
 
-export type NavItem = {
+/** A page link inside a nav group. */
+export type NavLink = {
   labelKey: string;
   to: string;
+};
+
+export type NavItem = NavLink & {
   Icon: typeof DashboardOutlined;
+  /**
+   * Makes the item an expandable group. `to` is then the group's own path:
+   * the collapsed rail links to it, and it opens the first child page.
+   */
+  children?: NavLink[];
 };
 
 export type NavSection = {
@@ -53,6 +62,12 @@ export const navSections: NavSection[] = [
         labelKey: 'nav-settings',
         to: routes.settings.$path(),
         Icon: SettingsOutlined,
+        children: [
+          {
+            labelKey: 'nav-clinic-settings',
+            to: routes.settings.clinic.$path(),
+          },
+        ],
       },
       {
         labelKey: 'nav-permissions',
@@ -63,19 +78,30 @@ export const navSections: NavSection[] = [
   },
 ];
 
-// Drops items the role may not open, then sections left empty.
+// Drops items and group pages the role may not open, then groups and
+// sections left empty.
 export function visibleNavSections(
   sections: NavSection[],
   can: (permission: Permission) => boolean,
 ): NavSection[] {
+  // The routes are guarded by the same map, so a visible link always opens.
+  const isVisible = (link: NavLink) => {
+    const permission = permissionForPath(link.to);
+    return !permission || can(permission);
+  };
+
   return sections
     .map((section) => ({
       ...section,
-      items: section.items.filter((item) => {
-        // The routes are guarded by the same map, so a visible item always opens.
-        const permission = permissionForPath(item.to);
-        return !permission || can(permission);
-      }),
+      items: section.items
+        .filter(isVisible)
+        .map((item) =>
+          item.children
+            ? { ...item, children: item.children.filter(isVisible) }
+            : item,
+        )
+        // A group with no page left to open is dropped.
+        .filter((item) => !item.children || item.children.length > 0),
     }))
     .filter((section) => section.items.length > 0);
 }

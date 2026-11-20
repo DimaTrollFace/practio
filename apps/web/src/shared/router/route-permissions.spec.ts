@@ -11,6 +11,7 @@ describe('permissionForPath', () => {
     ['/employees/42/general', Permission.EmployeesRead],
     ['/employees/42/schedules', Permission.EmployeesRead],
     ['/settings', Permission.SettingsManage],
+    ['/settings/clinic/general', Permission.SettingsManage],
     ['/permissions', Permission.PermissionsRead],
   ])('requires a permission for %s', (pathname, permission) => {
     expect(permissionForPath(pathname)).toBe(permission);

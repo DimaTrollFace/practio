@@ -15,6 +15,10 @@ import {
   loadResetPasswordPage,
 } from '@/features/auth';
 import {
+  loadClinicSettingsGeneralTab,
+  loadClinicSettingsLayout,
+} from '@/features/clinic-settings';
+import {
   loadEmployeeCreatePage,
   loadEmployeeGeneralTab,
   loadEmployeeLayout,
@@ -44,6 +48,13 @@ const ada: CurrentUser = {
   firstName: 'Ada',
   lastName: 'Lovelace',
   role: 'admin',
+};
+
+const clinicSettings = {
+  timeZone: 'Europe/Kyiv',
+  title: 'Practio Clinic',
+  description: 'Family clinic in Kyiv.',
+  updatedAt: '2026-01-02T03:04:05.000Z',
 };
 
 const grace = {
@@ -98,6 +109,14 @@ function answerAsSignedIn(user: CurrentUser) {
       });
     }
 
+    // The clinic settings page loads the settings.
+    if (pathOf(input) === '/api/clinic-settings') {
+      return new Response(JSON.stringify(clinicSettings), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    }
+
     return new Response(null, { status: 401 });
   });
 }
@@ -137,6 +156,8 @@ describe('router guards', () => {
       loadEmployeeSchedulesTab(),
       loadEmployeesPage(),
       loadPermissionsPage(),
+      loadClinicSettingsLayout(),
+      loadClinicSettingsGeneralTab(),
     ]);
   }, 30_000);
 
@@ -223,6 +244,18 @@ describe('router guards', () => {
 
       expect(router.state.location.pathname).toBe('/employees/42/schedules');
       expect(await screen.findByTestId('employee-schedules')).toBeTruthy();
+    });
+
+    it('opens the settings on the clinic General tab', async () => {
+      const router = await open('/settings');
+
+      // Two <Navigate> hops: /settings → /settings/clinic → its first tab.
+      await waitFor(() =>
+        expect(router.state.location.pathname).toBe('/settings/clinic/general'),
+      );
+      expect(
+        await screen.findByTestId('clinic-settings-general-form'),
+      ).toBeTruthy();
     });
 
     it('opens the permissions page', async () => {

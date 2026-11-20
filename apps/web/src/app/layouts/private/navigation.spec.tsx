@@ -13,9 +13,11 @@ const links = [
   ['nav-patients', '/patients'],
   ['nav-calendar', '/calendar'],
   ['nav-employees', '/employees'],
-  ['nav-settings', '/settings'],
   ['nav-permissions', '/permissions'],
 ] as const;
+
+// Nested under the Settings group, which opens and closes instead of linking.
+const settingsLinks = [['nav-clinic-settings', '/settings/clinic']] as const;
 
 const { fetchMock } = vi.hoisted(() => {
   const fetchMock = vi.fn<typeof fetch>();
@@ -40,7 +42,7 @@ function renderLayout(path = '/') {
     <MemoryRouter initialEntries={[path]}>
       <Routes>
         <Route element={<PrivateLayout />}>
-          {links.map(([label, routePath]) => (
+          {[...links, ...settingsLinks].map(([label, routePath]) => (
             <Route
               key={routePath}
               element={<h1 data-testid={`page-${label}`} />}
@@ -48,6 +50,7 @@ function renderLayout(path = '/') {
             />
           ))}
           <Route element={<h1>employee</h1>} path="/employees/:id/general" />
+          <Route element={<h1>clinic</h1>} path="/settings/clinic/general" />
         </Route>
       </Routes>
     </MemoryRouter>,
@@ -100,6 +103,63 @@ describe('PrivateLayout navigation', () => {
       expect(
         within(nav).getByTestId('nav-dashboard').hasAttribute('aria-current'),
       ).toBe(false);
+    });
+
+    it('should open the Settings group to show its pages', async () => {
+      const user = userEvent.setup();
+      renderLayout();
+      const nav = screen.getByRole('navigation');
+      const settings = within(nav).getByTestId('nav-settings');
+
+      expect(settings.getAttribute('aria-expanded')).toBe('false');
+      expect(within(nav).queryByTestId('nav-clinic-settings')).toBeNull();
+
+      await user.click(settings);
+
+      expect(settings.getAttribute('aria-expanded')).toBe('true');
+      for (const [label, routePath] of settingsLinks) {
+        expect(within(nav).getByTestId(label).getAttribute('href')).toBe(
+          routePath,
+        );
+      }
+
+      await user.click(within(nav).getByTestId('nav-clinic-settings'));
+
+      expect(
+        await screen.findByTestId('page-nav-clinic-settings'),
+      ).toBeTruthy();
+      expect(
+        within(nav)
+          .getByTestId('nav-clinic-settings')
+          .getAttribute('aria-current'),
+      ).toBe('page');
+    });
+
+    it('should open the Settings group on its pages and mark the page active', () => {
+      renderLayout('/settings/clinic/general');
+      const nav = screen.getByRole('navigation');
+
+      expect(
+        within(nav).getByTestId('nav-settings').getAttribute('aria-expanded'),
+      ).toBe('true');
+      expect(
+        within(nav)
+          .getByTestId('nav-clinic-settings')
+          .getAttribute('aria-current'),
+      ).toBe('page');
+    });
+
+    it('should link the Settings group to its path in the collapsed rail', async () => {
+      const user = userEvent.setup();
+      renderLayout();
+
+      await user.click(screen.getByTestId('nav-rail-toggle'));
+
+      const nav = screen.getByRole('navigation');
+      expect(within(nav).getByTestId('nav-settings').getAttribute('href')).toBe(
+        '/settings',
+      );
+      expect(within(nav).queryByTestId('nav-clinic-settings')).toBeNull();
     });
 
     it('should hide items the role may not open', async () => {

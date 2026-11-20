@@ -1,6 +1,7 @@
 import { List, Typography } from '@mui/material';
 import { useTranslate } from '@/shared/i18n';
 import { NavigationItem } from './item';
+import { NavigationItemGroup } from './item-group';
 import type { NavItem } from './items';
 import styles from './section.module.scss';
 
@@ -34,14 +35,23 @@ export function NavigationSection({
         {t(labelKey)}
       </Typography>
       <List className={styles.list} disablePadding>
-        {items.map((item) => (
-          <NavigationItem
-            key={item.labelKey}
-            collapsed={collapsed}
-            item={item}
-            onNavigate={onNavigate}
-          />
-        ))}
+        {items.map((item) =>
+          item.children ? (
+            <NavigationItemGroup
+              key={item.labelKey}
+              collapsed={collapsed}
+              item={{ ...item, children: item.children }}
+              onNavigate={onNavigate}
+            />
+          ) : (
+            <NavigationItem
+              key={item.labelKey}
+              collapsed={collapsed}
+              item={item}
+              onNavigate={onNavigate}
+            />
+          ),
+        )}
       </List>
     </div>
   );

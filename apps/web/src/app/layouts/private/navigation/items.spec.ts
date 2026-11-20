@@ -19,10 +19,15 @@ const sections: NavSection[] = [
   },
 ];
 
+// A group shows as [label, [page labels]].
 const labels = (visible: NavSection[]) =>
   visible.map(({ labelKey, items }) => [
     labelKey,
-    items.map((item) => item.labelKey),
+    items.map((item) =>
+      item.children
+        ? [item.labelKey, item.children.map((child) => child.labelKey)]
+        : item.labelKey,
+    ),
   ]);
 
 describe('visibleNavSections', () => {
@@ -49,6 +54,55 @@ describe('visibleNavSections', () => {
     ]);
   });
 
+  describe('groups', () => {
+    const grouped: NavSection[] = [
+      {
+        labelKey: 'system',
+        items: [
+          {
+            labelKey: 'settings',
+            to: routes.settings.$path(),
+            Icon,
+            children: [
+              { labelKey: 'clinic', to: routes.settings.clinic.$path() },
+              { labelKey: 'open', to: '/settings-free' },
+            ],
+          },
+        ],
+      },
+    ];
+
+    it('keeps the pages the role may open', () => {
+      expect(labels(visibleNavSections(grouped, () => true))).toEqual([
+        ['system', [['settings', ['clinic', 'open']]]],
+      ]);
+    });
+
+    it('drops a group whose own path the role may not open', () => {
+      expect(labels(visibleNavSections(grouped, () => false))).toEqual([]);
+    });
+
+    it('drops a group left without pages', () => {
+      const guarded: NavSection[] = [
+        {
+          labelKey: 'main',
+          items: [
+            {
+              labelKey: 'group',
+              to: '/free',
+              Icon,
+              children: [
+                { labelKey: 'employees', to: routes.employees.$path() },
+              ],
+            },
+          ],
+        },
+      ];
+
+      expect(labels(visibleNavSections(guarded, () => false))).toEqual([]);
+    });
+  });
+
   // What each role sees in the real menu.
   it.each(ROLES.map((role) => [role]))('shows %s the right menu', (role) => {
     const visible = visibleNavSections(navSections, (permission) =>
@@ -61,7 +115,12 @@ describe('visibleNavSections', () => {
         ['nav-dashboard', 'nav-patients', 'nav-calendar', 'nav-employees'],
       ],
       ...(role === Role.Admin
-        ? [['nav-system', ['nav-settings', 'nav-permissions']]]
+        ? [
+            [
+              'nav-system',
+              [['nav-settings', ['nav-clinic-settings']], 'nav-permissions'],
+            ],
+          ]
         : []),
     ]);
   });

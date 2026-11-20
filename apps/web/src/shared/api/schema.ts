@@ -164,6 +164,22 @@ export interface paths {
     patch: operations['WorkingSlotsController_update'];
     trace?: never;
   };
+  '/api/clinic-settings': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ClinicSettingsController_get'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch: operations['ClinicSettingsController_update'];
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -300,6 +316,42 @@ export interface components {
        * @example 18:00
        */
       endTime?: string;
+    };
+    ClinicSettingsResponseDto: {
+      /**
+       * @description IANA time zone. Working-slot times are wall-clock times in it.
+       * @example Europe/Kyiv
+       */
+      timeZone: string;
+      /**
+       * @description The web app's page title.
+       * @example Practio Clinic
+       */
+      title: string;
+      /**
+       * @description The web app's meta description. Empty when not set.
+       * @example Family clinic in Kyiv.
+       */
+      description: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    UpdateClinicSettingsRequestDto: {
+      /**
+       * @description IANA time zone.
+       * @example Europe/Kyiv
+       */
+      timeZone?: string;
+      /**
+       * @description The web app's page title.
+       * @example Practio Clinic
+       */
+      title?: string;
+      /**
+       * @description The web app's meta description. Send '' to clear it.
+       * @example Family clinic in Kyiv.
+       */
+      description?: string;
     };
   };
   responses: never;
@@ -975,6 +1027,78 @@ export interface operations {
       };
       /** @description Overlaps another slot on the same day. */
       409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ClinicSettingsController_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The clinic settings. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ClinicSettingsResponseDto'];
+        };
+      };
+      /** @description Missing or invalid access token. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  ClinicSettingsController_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateClinicSettingsRequestDto'];
+      };
+    };
+    responses: {
+      /** @description The clinic settings after the change. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ClinicSettingsResponseDto'];
+        };
+      };
+      /** @description Invalid body. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing or invalid access token. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The role lacks settings:manage. */
+      403: {
         headers: {
           [name: string]: unknown;
         };
