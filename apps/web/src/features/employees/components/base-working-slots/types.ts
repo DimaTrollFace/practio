@@ -2,8 +2,7 @@ import type { DayOfWeek } from '@practio/dates';
 
 /** A recurring weekly slot; times are `HH:mm` or `HH:mm:ss`. */
 export interface WorkingSlotSchedule {
-  id: number;
-  title: string;
+  id: string;
 
   dayOfWeek: DayOfWeek;
 

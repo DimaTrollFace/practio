@@ -210,6 +210,8 @@ export const theme = createTheme({
       styleOverrides: {
         root: ({ theme }) => ({
           borderRadius: 4,
+          // White on any surface: the grey page, tinted cards, highlighted forms.
+          backgroundColor: theme.vars.palette.background.paper,
           '& .MuiOutlinedInput-notchedOutline': {
             borderColor: theme.palette.divider,
           },

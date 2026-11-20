@@ -24,6 +24,8 @@ export interface BaseWorkingSlotsProps<S extends WorkingSlotSchedule> {
   orientation?: 'vertical' | 'horizontal';
   /** IANA zone the schedule times are in, e.g. 'Europe/Kyiv'; defaults to the browser's. */
   timeZone?: string;
+  /** Hides the add buttons; the view container decides how to lock its slot. */
+  readOnly?: boolean;
   schedules: S[];
   ComponentCreateContainer: ComponentType<BaseWorkingSlotsCreateProps>;
   ComponentViewContainer: ComponentType<BaseWorkingSlotsViewProps<S>>;
@@ -34,6 +36,7 @@ export const BaseWorkingSlots = <S extends WorkingSlotSchedule>({
   schedules,
   orientation = 'horizontal',
   timeZone,
+  readOnly = false,
   ComponentCreateContainer,
   ComponentViewContainer,
   ComponentEditContainer,
@@ -103,10 +106,12 @@ export const BaseWorkingSlots = <S extends WorkingSlotSchedule>({
                   />
                 );
               })}
-              <BaseWorkingSlotNewContainer
-                ComponentCreateContainer={ComponentCreateContainer}
-                dayOfWeek={item.dayOfWeek}
-              />
+              {!readOnly && (
+                <BaseWorkingSlotNewContainer
+                  ComponentCreateContainer={ComponentCreateContainer}
+                  dayOfWeek={item.dayOfWeek}
+                />
+              )}
             </div>
           </div>
         );

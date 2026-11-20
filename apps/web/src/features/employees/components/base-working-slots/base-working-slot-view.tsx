@@ -97,10 +97,7 @@ export const BaseWorkingSlotView = (props: BaseWorkingSlotViewProps) => {
         onDoubleClick={edit}
         onKeyDown={handleContentKeyDown}
       >
-        <Typography variant="body2" component={'div'}>
-          {slot.title}
-        </Typography>
-        <Typography variant="body2" component={'div'}>
+        <Typography variant="subtitle2" component={'div'}>
           {time}
         </Typography>
       </div>
@@ -109,10 +106,7 @@ export const BaseWorkingSlotView = (props: BaseWorkingSlotViewProps) => {
           <IconButton
             {...trigger}
             data-testid="base-working-slot-actions"
-            aria-label={t('employee-schedule-slot-actions', {
-              title: slot.title,
-              time,
-            })}
+            aria-label={t('employee-schedule-slot-actions', { time })}
             size="small"
             className={styles.controls}
             disabled={disabled}
@@ -129,10 +123,7 @@ export const BaseWorkingSlotView = (props: BaseWorkingSlotViewProps) => {
           onDecline={confirm.onClose}
           ButtonAgreeProps={{ color: 'error', children: t('action-delete') }}
         >
-          {t('employee-schedule-slot-delete-message', {
-            title: slot.title,
-            time,
-          })}
+          {t('employee-schedule-slot-delete-message', { time })}
         </DialogConfirm>
       )}
     </BaseWorkingSlotCardContainer>

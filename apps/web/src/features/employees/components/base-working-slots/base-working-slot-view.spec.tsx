@@ -6,8 +6,7 @@ import type { WorkingSlot } from './types';
 import { BaseWorkingSlotView } from './base-working-slot-view';
 
 const slot: WorkingSlot = {
-  id: 1,
-  title: 'Morning',
+  id: '1',
   dayOfWeek: 1,
   startTime: '09:00',
   endTime: '12:30',
@@ -45,11 +44,10 @@ async function chooseDelete() {
 }
 
 describe('BaseWorkingSlotView', () => {
-  it('shows the title and the time range', () => {
+  it('shows the time range', () => {
     renderView();
 
     const content = screen.getByTestId('base-working-slot-content').textContent;
-    expect(content).toContain('Morning');
     expect(content).toContain('09:00 - 12:30');
   });
 

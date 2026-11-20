@@ -11,7 +11,7 @@ import { useTranslation } from 'react-i18next';
 
 /** date-fns locale per i18next base language; add one when a language ships. */
 const DATE_LOCALES: Record<string, Locale> = {
-  en: enUS,
+  en: { ...enUS, options: { ...enUS.options, weekStartsOn: 1 } },
 };
 
 const DEFAULT_DATE_LOCALE = enUS;

@@ -38,17 +38,20 @@ function Create({ dayOfWeek, onClose }: BaseWorkingSlotsCreateProps) {
 const schedule = (
   overrides: Partial<WorkingSlotSchedule> & Pick<WorkingSlotSchedule, 'id'>,
 ): WorkingSlotSchedule => ({
-  title: `Slot ${overrides.id}`,
   dayOfWeek: 1,
   startTime: '09:00',
   endTime: '12:00',
   ...overrides,
 });
 
-function renderSlots(schedules: WorkingSlotSchedule[]) {
+function renderSlots(
+  schedules: WorkingSlotSchedule[],
+  { readOnly }: { readOnly?: boolean } = {},
+) {
   renderWithProviders(
     <BaseWorkingSlots
       schedules={schedules}
+      readOnly={readOnly}
       ComponentCreateContainer={Create}
       ComponentViewContainer={View}
       ComponentEditContainer={Edit}
@@ -75,8 +78,8 @@ describe('BaseWorkingSlots', () => {
 
   it("puts each slot in its day's column, Sunday as 7", () => {
     renderSlots([
-      schedule({ id: 1, dayOfWeek: 1 }),
-      schedule({ id: 2, dayOfWeek: 7 }),
+      schedule({ id: '1', dayOfWeek: 1 }),
+      schedule({ id: '2', dayOfWeek: 7 }),
     ]);
 
     expect(viewIds(1)).toEqual(['view-1']);
@@ -86,9 +89,9 @@ describe('BaseWorkingSlots', () => {
 
   it('orders the slots of a day by start time', () => {
     renderSlots([
-      schedule({ id: 1, startTime: '14:00', endTime: '18:00' }),
-      schedule({ id: 2, startTime: '08:00', endTime: '20:00' }),
-      schedule({ id: 3, startTime: '10:00:00', endTime: '11:00:00' }),
+      schedule({ id: '1', startTime: '14:00', endTime: '18:00' }),
+      schedule({ id: '2', startTime: '08:00', endTime: '20:00' }),
+      schedule({ id: '3', startTime: '10:00:00', endTime: '11:00:00' }),
     ]);
 
     expect(viewIds(1)).toEqual(['view-2', 'view-3', 'view-1']);
@@ -96,7 +99,7 @@ describe('BaseWorkingSlots', () => {
 
   it('switches a slot between view and edit', async () => {
     const user = setupUser();
-    renderSlots([schedule({ id: 1 })]);
+    renderSlots([schedule({ id: '1' })]);
 
     await user.click(screen.getByTestId('open-edit-1'));
 
@@ -119,5 +122,12 @@ describe('BaseWorkingSlots', () => {
     await user.click(screen.getByTestId('close-create-3'));
 
     expect(screen.queryByTestId('create-3')).toBeNull();
+  });
+
+  it('hides the add buttons when read-only', () => {
+    renderSlots([schedule({ id: '1' })], { readOnly: true });
+
+    expect(screen.queryAllByTestId('base-working-slot-add')).toEqual([]);
+    expect(screen.getByTestId('view-1')).toBeTruthy();
   });
 });

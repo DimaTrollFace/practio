@@ -132,6 +132,38 @@ export interface paths {
     patch: operations['UsersController_update'];
     trace?: never;
   };
+  '/api/users/{userId}/working-slots': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['WorkingSlotsController_list'];
+    put?: never;
+    post: operations['WorkingSlotsController_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/users/{userId}/working-slots/{slotId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete: operations['WorkingSlotsController_remove'];
+    options?: never;
+    head?: never;
+    patch: operations['WorkingSlotsController_update'];
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -179,7 +211,10 @@ export interface components {
     ResetPasswordRequestDto: {
       /** @example reset-token */
       token: string;
-      /** @example new-password */
+      /**
+       * @description At most 72 bytes in UTF-8.
+       * @example new-password
+       */
       password: string;
     };
     /** @enum {string} */
@@ -217,6 +252,54 @@ export interface components {
       firstName?: string;
       lastName?: string;
       role?: components['schemas']['Role'];
+    };
+    WorkingSlotResponseDto: {
+      id: string;
+      /**
+       * @description 1 is Monday, 7 is Sunday.
+       * @enum {number}
+       */
+      dayOfWeek: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+      /**
+       * @description Clinic wall-clock time.
+       * @example 09:00
+       */
+      startTime: string;
+      /**
+       * @description Clinic wall-clock time.
+       * @example 18:00
+       */
+      endTime: string;
+    };
+    CreateWorkingSlotRequestDto: {
+      /**
+       * @description ISO day of the week: 1 is Monday, 7 is Sunday.
+       * @example 1
+       * @enum {number}
+       */
+      dayOfWeek: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+      /** @example 09:00 */
+      startTime: string;
+      /**
+       * @description Exclusive; must be after startTime on the same day.
+       * @example 18:00
+       */
+      endTime: string;
+    };
+    UpdateWorkingSlotRequestDto: {
+      /**
+       * @description ISO day of the week: 1 is Monday, 7 is Sunday.
+       * @example 1
+       * @enum {number}
+       */
+      dayOfWeek?: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+      /** @example 09:00 */
+      startTime?: string;
+      /**
+       * @description Exclusive; must be after startTime on the same day.
+       * @example 18:00
+       */
+      endTime?: string;
     };
   };
   responses: never;
@@ -677,6 +760,228 @@ export interface operations {
       };
     };
   };
+  WorkingSlotsController_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        userId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The weekly slots, by day of week and start. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WorkingSlotResponseDto'][];
+        };
+      };
+      /** @description The user id is not a UUID. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing or invalid access token. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The role lacks employees:read. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No user has this id. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  WorkingSlotsController_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        userId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateWorkingSlotRequestDto'];
+      };
+    };
+    responses: {
+      /** @description The created slot. */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WorkingSlotResponseDto'];
+        };
+      };
+      /** @description Invalid id or body, or start is not before end. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing or invalid access token. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The role lacks employees:write. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No user has this id. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Overlaps another slot on the same day. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  WorkingSlotsController_remove: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        userId: string;
+        slotId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The slot was deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description An id is not a UUID. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing or invalid access token. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The role lacks employees:write. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The user has no slot with this id. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  WorkingSlotsController_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        userId: string;
+        slotId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateWorkingSlotRequestDto'];
+      };
+    };
+    responses: {
+      /** @description The slot after the change. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WorkingSlotResponseDto'];
+        };
+      };
+      /** @description Invalid ids or body, or start is not before end. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing or invalid access token. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The role lacks employees:write. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The user has no slot with this id. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Overlaps another slot on the same day. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
 }
 type FlattenedDeepRequired<T> = {
   [K in keyof T]-?: FlattenedDeepRequired<
@@ -706,3 +1011,12 @@ export const userSortFieldValues: ReadonlyArray<
 export const sortOrderValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['SortOrder']
 > = ['asc', 'desc'];
+export const workingSlotResponseDtoDayOfWeekValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['WorkingSlotResponseDto']['dayOfWeek']
+> = [1, 2, 3, 4, 5, 6, 7];
+export const createWorkingSlotRequestDtoDayOfWeekValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['CreateWorkingSlotRequestDto']['dayOfWeek']
+> = [1, 2, 3, 4, 5, 6, 7];
+export const updateWorkingSlotRequestDtoDayOfWeekValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['UpdateWorkingSlotRequestDto']['dayOfWeek']
+> = [1, 2, 3, 4, 5, 6, 7];

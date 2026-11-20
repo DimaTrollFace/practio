@@ -101,14 +101,22 @@ void i18n.use(initReactI18next).init({
         'employee-tabs-label': 'Employee sections',
         'employee-tab-general': 'General',
         'employee-tab-schedules': 'Schedules',
-        'employee-schedules-coming-soon': 'Schedules are coming soon.',
         'employee-schedule-slot-add': 'Add working slot',
-        'employee-schedule-slot-actions': 'Actions for {{title}}, {{time}}',
+        'employee-schedule-slot-actions': 'Actions for {{time}}',
         'employee-schedule-slot-delete-title': 'Delete working slot?',
         'employee-schedule-slot-delete-message':
-          '{{title}}, {{time}}, will be removed from the schedule.',
+          '{{time}} will be removed from the schedule.',
+        'employee-schedule-slot-delete-failed':
+          "Couldn't delete the working slot. Try again.",
         'employee-schedule-save-failed':
           "Couldn't save the working slot. Try again.",
+        'employee-schedule-slot-overlap':
+          'This slot overlaps another one on the same day.',
+        'employee-schedule-slot-end-after-start': 'End must be after start.',
+        'start-time-label': 'Start',
+        'start-time-placeholder': '09:00',
+        'end-time-label': 'End',
+        'end-time-placeholder': '18:00',
         'first-name-label': 'First name',
         'first-name-placeholder': 'Ada',
         'last-name-label': 'Last name',

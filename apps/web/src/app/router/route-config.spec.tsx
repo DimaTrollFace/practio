@@ -90,6 +90,14 @@ function answerAsSignedIn(user: CurrentUser) {
       });
     }
 
+    // The Schedules tab loads employee 42's working slots.
+    if (pathOf(input) === '/api/users/42/working-slots') {
+      return new Response(JSON.stringify([]), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    }
+
     return new Response(null, { status: 401 });
   });
 }
