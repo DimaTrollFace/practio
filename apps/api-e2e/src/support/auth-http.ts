@@ -95,6 +95,26 @@ export async function usersRequest(input: {
   return toResponse(response);
 }
 
+// GET and PATCH /api/clinic-settings. Without an access token the request
+// goes out unauthenticated.
+export async function clinicSettingsRequest(input: {
+  method: 'GET' | 'PATCH';
+  accessToken?: string;
+  body?: unknown;
+}): Promise<AuthHttpResponse> {
+  const { method, accessToken, body } = input;
+  const headers: Record<string, string> = {};
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+
+  const response = await fetch(apiUrl('/api/clinic-settings'), {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  return toResponse(response);
+}
+
 export async function refresh(
   refreshToken?: string,
 ): Promise<AuthHttpResponse> {
