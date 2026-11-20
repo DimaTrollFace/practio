@@ -1,3 +1,4 @@
+import { TransactionRunner } from '../../../../shared/transaction-runner';
 import {
   assertValidSlotTimes,
   slotsOverlap,
@@ -7,6 +8,7 @@ import {
 import { EmployeeNotFoundError } from '../../domain/errors/employee-not-found.error';
 import { OverlappingWorkingSlotError } from '../../domain/errors/overlapping-working-slot.error';
 import { EmployeeLookup } from '../ports/out/employee-lookup';
+import { EmployeeScheduleLock } from '../ports/out/employee-schedule-lock';
 import { WorkingSlotRepository } from '../ports/out/working-slot.repository';
 
 export interface CreateWorkingSlotCommand extends WorkingSlotTimes {
@@ -17,11 +19,23 @@ export class CreateWorkingSlotUseCase {
   constructor(
     private readonly employees: EmployeeLookup,
     private readonly slots: WorkingSlotRepository,
+    private readonly transactions: TransactionRunner,
+    private readonly scheduleLock: EmployeeScheduleLock,
   ) {}
 
   async execute(command: CreateWorkingSlotCommand): Promise<WorkingSlot> {
     assertValidSlotTimes(command);
 
+    // The lock makes a concurrent change for the same employee wait, so the
+    // overlap check still holds when the slot is written.
+    return this.transactions.run(async () => {
+      await this.scheduleLock.lock(command.employeeId);
+
+      return this.apply(command);
+    });
+  }
+
+  private async apply(command: CreateWorkingSlotCommand): Promise<WorkingSlot> {
     const employeeExists = await this.employees.exists(command.employeeId);
     if (!employeeExists) throw new EmployeeNotFoundError();
 

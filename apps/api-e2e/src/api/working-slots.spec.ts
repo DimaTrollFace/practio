@@ -129,6 +129,22 @@ describe('working slots', () => {
     expect(response.body).toMatchObject({ code: 'OVERLAPPING_WORKING_SLOT' });
   });
 
+  it('keeps one of several overlapping slots sent at the same time', async () => {
+    const responses = await Promise.all(
+      ['09:00', '10:00', '11:00', '12:00', '13:00'].map((startTime) =>
+        slotsRequest({
+          method: 'POST',
+          body: { dayOfWeek: 3, startTime, endTime: '15:00' },
+        }),
+      ),
+    );
+
+    const statuses = responses.map((response) => response.status).sort();
+    expect(statuses).toEqual([201, 409, 409, 409, 409]);
+    const listed = await slotsRequest({ method: 'GET' });
+    expect(listed.body).toHaveLength(1);
+  });
+
   it('answers 400 for an end before the start or a malformed time', async () => {
     const reversed = await slotsRequest({
       method: 'POST',

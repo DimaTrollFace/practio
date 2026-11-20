@@ -6,6 +6,8 @@ import { InvalidTimeRangeError } from '../../domain/errors/invalid-time-range.er
 import { OverlappingWorkingSlotError } from '../../domain/errors/overlapping-working-slot.error';
 import { CreateWorkingSlotOverrideUseCase } from './create-working-slot-override.use-case';
 import { FakeEmployeeLookup } from './employee-lookup.fake';
+import { FakeEmployeeScheduleLock } from './employee-schedule-lock.fake';
+import { FakeTransactionRunner } from './transaction-runner.fake';
 
 const EMPLOYEE_ID = 'employee-1';
 const DATE = '2026-11-21';
@@ -17,12 +19,19 @@ function setup(
   ],
 ) {
   const overrides = new InMemoryWorkingSlotOverrideRepository(existing);
+  const transactions = new FakeTransactionRunner();
+  let atLock: unknown;
+  const lock = new FakeEmployeeScheduleLock(transactions, () => {
+    atLock = structuredClone(overrides.all());
+  });
   const useCase = new CreateWorkingSlotOverrideUseCase(
     new FakeEmployeeLookup([EMPLOYEE_ID]),
     overrides,
+    transactions,
+    lock,
   );
 
-  return { overrides, useCase };
+  return { overrides, lock, useCase, lockedState: () => atLock };
 }
 
 describe('CreateWorkingSlotOverrideUseCase', () => {
@@ -117,5 +126,20 @@ describe('CreateWorkingSlotOverrideUseCase', () => {
         end: at(18),
       }),
     ).rejects.toBeInstanceOf(EmployeeNotFoundError);
+  });
+
+  it('locks the employee inside the transaction before writing', async () => {
+    const { overrides, lock, useCase, lockedState } = setup();
+    const before = structuredClone(overrides.all());
+
+    await useCase.execute({
+      employeeId: EMPLOYEE_ID,
+      date: DATE,
+      start: at(13),
+      end: at(18),
+    });
+
+    expect(lock.locked).toEqual([EMPLOYEE_ID]);
+    expect(lockedState()).toEqual(before);
   });
 });

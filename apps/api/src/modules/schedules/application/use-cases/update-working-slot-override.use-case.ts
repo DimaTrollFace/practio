@@ -1,3 +1,4 @@
+import { TransactionRunner } from '../../../../shared/transaction-runner';
 import {
   assertValidOverrideTimes,
   overridesOverlap,
@@ -6,6 +7,7 @@ import {
 } from '../../domain/entities/working-slot-override';
 import { OverlappingWorkingSlotError } from '../../domain/errors/overlapping-working-slot.error';
 import { WorkingSlotOverrideNotFoundError } from '../../domain/errors/working-slot-override-not-found.error';
+import { EmployeeScheduleLock } from '../ports/out/employee-schedule-lock';
 import {
   WorkingSlotOverrideKey,
   WorkingSlotOverrideRepository,
@@ -17,9 +19,25 @@ export interface UpdateWorkingSlotOverrideCommand
     Partial<WorkingSlotOverrideTimes> {}
 
 export class UpdateWorkingSlotOverrideUseCase {
-  constructor(private readonly overrides: WorkingSlotOverrideRepository) {}
+  constructor(
+    private readonly overrides: WorkingSlotOverrideRepository,
+    private readonly transactions: TransactionRunner,
+    private readonly scheduleLock: EmployeeScheduleLock,
+  ) {}
 
-  async execute(
+  // The lock makes a concurrent change for the same employee wait, so the
+  // overlap check still holds when the override is written.
+  execute(
+    command: UpdateWorkingSlotOverrideCommand,
+  ): Promise<WorkingSlotOverride> {
+    return this.transactions.run(async () => {
+      await this.scheduleLock.lock(command.employeeId);
+
+      return this.apply(command);
+    });
+  }
+
+  private async apply(
     command: UpdateWorkingSlotOverrideCommand,
   ): Promise<WorkingSlotOverride> {
     const current = await this.overrides.findById({

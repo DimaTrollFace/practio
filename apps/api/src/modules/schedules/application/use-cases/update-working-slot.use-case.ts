@@ -1,3 +1,4 @@
+import { TransactionRunner } from '../../../../shared/transaction-runner';
 import {
   assertValidSlotTimes,
   slotsOverlap,
@@ -6,6 +7,7 @@ import {
 } from '../../domain/entities/working-slot';
 import { OverlappingWorkingSlotError } from '../../domain/errors/overlapping-working-slot.error';
 import { WorkingSlotNotFoundError } from '../../domain/errors/working-slot-not-found.error';
+import { EmployeeScheduleLock } from '../ports/out/employee-schedule-lock';
 import {
   WorkingSlotKey,
   WorkingSlotRepository,
@@ -17,9 +19,23 @@ export interface UpdateWorkingSlotCommand
     Partial<WorkingSlotTimes> {}
 
 export class UpdateWorkingSlotUseCase {
-  constructor(private readonly slots: WorkingSlotRepository) {}
+  constructor(
+    private readonly slots: WorkingSlotRepository,
+    private readonly transactions: TransactionRunner,
+    private readonly scheduleLock: EmployeeScheduleLock,
+  ) {}
 
-  async execute(command: UpdateWorkingSlotCommand): Promise<WorkingSlot> {
+  // The lock makes a concurrent change for the same employee wait, so the
+  // overlap check still holds when the slot is written.
+  execute(command: UpdateWorkingSlotCommand): Promise<WorkingSlot> {
+    return this.transactions.run(async () => {
+      await this.scheduleLock.lock(command.employeeId);
+
+      return this.apply(command);
+    });
+  }
+
+  private async apply(command: UpdateWorkingSlotCommand): Promise<WorkingSlot> {
     const current = await this.slots.findById({
       employeeId: command.employeeId,
       slotId: command.slotId,

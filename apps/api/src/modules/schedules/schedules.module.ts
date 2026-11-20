@@ -1,13 +1,22 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import {
+  TRANSACTION_RUNNER,
+  TransactionRunner,
+} from '../../shared/transaction-runner';
 import { UsersModule } from '../users/users.module';
 import { WorkingSlotOverridesController } from './adapters/in/http/working-slot-overrides.controller';
 import { WorkingSlotsController } from './adapters/in/http/working-slots.controller';
+import { PostgresEmployeeScheduleLock } from './adapters/out/persistence/postgres-employee-schedule-lock';
 import { TypeOrmWorkingSlotOverrideRepository } from './adapters/out/persistence/typeorm-working-slot-override.repository';
 import { TypeOrmWorkingSlotRepository } from './adapters/out/persistence/typeorm-working-slot.repository';
 import { WorkingSlotOverrideOrmEntity } from './adapters/out/persistence/working-slot-override.orm-entity';
 import { WorkingSlotOrmEntity } from './adapters/out/persistence/working-slot.orm-entity';
 import { UsersModuleEmployeeLookup } from './adapters/out/users/users-module-employee-lookup';
+import {
+  EMPLOYEE_SCHEDULE_LOCK,
+  EmployeeScheduleLock,
+} from './application/ports/out/employee-schedule-lock';
 import {
   EMPLOYEE_LOOKUP,
   EmployeeLookup,
@@ -41,6 +50,10 @@ import { UpdateWorkingSlotUseCase } from './application/use-cases/update-working
   providers: [
     { provide: EMPLOYEE_LOOKUP, useClass: UsersModuleEmployeeLookup },
     {
+      provide: EMPLOYEE_SCHEDULE_LOCK,
+      useClass: PostgresEmployeeScheduleLock,
+    },
+    {
       provide: WORKING_SLOT_REPOSITORY,
       useClass: TypeOrmWorkingSlotRepository,
     },
@@ -52,15 +65,37 @@ import { UpdateWorkingSlotUseCase } from './application/use-cases/update-working
     },
     {
       provide: CreateWorkingSlotUseCase,
-      useFactory: (employees: EmployeeLookup, slots: WorkingSlotRepository) =>
-        new CreateWorkingSlotUseCase(employees, slots),
-      inject: [EMPLOYEE_LOOKUP, WORKING_SLOT_REPOSITORY],
+      useFactory: (
+        employees: EmployeeLookup,
+        slots: WorkingSlotRepository,
+        transactions: TransactionRunner,
+        scheduleLock: EmployeeScheduleLock,
+      ) =>
+        new CreateWorkingSlotUseCase(
+          employees,
+          slots,
+          transactions,
+          scheduleLock,
+        ),
+      inject: [
+        EMPLOYEE_LOOKUP,
+        WORKING_SLOT_REPOSITORY,
+        TRANSACTION_RUNNER,
+        EMPLOYEE_SCHEDULE_LOCK,
+      ],
     },
     {
       provide: UpdateWorkingSlotUseCase,
-      useFactory: (slots: WorkingSlotRepository) =>
-        new UpdateWorkingSlotUseCase(slots),
-      inject: [WORKING_SLOT_REPOSITORY],
+      useFactory: (
+        slots: WorkingSlotRepository,
+        transactions: TransactionRunner,
+        scheduleLock: EmployeeScheduleLock,
+      ) => new UpdateWorkingSlotUseCase(slots, transactions, scheduleLock),
+      inject: [
+        WORKING_SLOT_REPOSITORY,
+        TRANSACTION_RUNNER,
+        EMPLOYEE_SCHEDULE_LOCK,
+      ],
     },
     {
       provide: DeleteWorkingSlotUseCase,
@@ -85,14 +120,39 @@ import { UpdateWorkingSlotUseCase } from './application/use-cases/update-working
       useFactory: (
         employees: EmployeeLookup,
         overrides: WorkingSlotOverrideRepository,
-      ) => new CreateWorkingSlotOverrideUseCase(employees, overrides),
-      inject: [EMPLOYEE_LOOKUP, WORKING_SLOT_OVERRIDE_REPOSITORY],
+        transactions: TransactionRunner,
+        scheduleLock: EmployeeScheduleLock,
+      ) =>
+        new CreateWorkingSlotOverrideUseCase(
+          employees,
+          overrides,
+          transactions,
+          scheduleLock,
+        ),
+      inject: [
+        EMPLOYEE_LOOKUP,
+        WORKING_SLOT_OVERRIDE_REPOSITORY,
+        TRANSACTION_RUNNER,
+        EMPLOYEE_SCHEDULE_LOCK,
+      ],
     },
     {
       provide: UpdateWorkingSlotOverrideUseCase,
-      useFactory: (overrides: WorkingSlotOverrideRepository) =>
-        new UpdateWorkingSlotOverrideUseCase(overrides),
-      inject: [WORKING_SLOT_OVERRIDE_REPOSITORY],
+      useFactory: (
+        overrides: WorkingSlotOverrideRepository,
+        transactions: TransactionRunner,
+        scheduleLock: EmployeeScheduleLock,
+      ) =>
+        new UpdateWorkingSlotOverrideUseCase(
+          overrides,
+          transactions,
+          scheduleLock,
+        ),
+      inject: [
+        WORKING_SLOT_OVERRIDE_REPOSITORY,
+        TRANSACTION_RUNNER,
+        EMPLOYEE_SCHEDULE_LOCK,
+      ],
     },
     {
       provide: DeleteWorkingSlotOverrideUseCase,
