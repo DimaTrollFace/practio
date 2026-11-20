@@ -22,8 +22,6 @@ import type {
  */
 export interface BaseWorkingSlotsProps<S extends WorkingSlotSchedule> {
   orientation?: 'vertical' | 'horizontal';
-  /** IANA zone the schedule times are in, e.g. 'Europe/Kyiv'; defaults to the browser's. */
-  timeZone?: string;
   /** Hides the add buttons; the view container decides how to lock its slot. */
   readOnly?: boolean;
   schedules: S[];
@@ -35,7 +33,6 @@ export interface BaseWorkingSlotsProps<S extends WorkingSlotSchedule> {
 export const BaseWorkingSlots = <S extends WorkingSlotSchedule>({
   schedules,
   orientation = 'horizontal',
-  timeZone,
   readOnly = false,
   ComponentCreateContainer,
   ComponentViewContainer,
@@ -64,8 +61,8 @@ export const BaseWorkingSlots = <S extends WorkingSlotSchedule>({
         .map((schedule) => {
           return {
             ...schedule,
-            start: timeToDate(schedule.startTime, { date, timeZone }),
-            end: timeToDate(schedule.endTime, { date, timeZone }),
+            start: timeToDate(schedule.startTime, { date }),
+            end: timeToDate(schedule.endTime, { date }),
           };
         })
         .sort((a, b) => {
@@ -78,7 +75,7 @@ export const BaseWorkingSlots = <S extends WorkingSlotSchedule>({
         workingSlots,
       };
     });
-  }, [schedules, dates, timeZone]);
+  }, [schedules, dates]);
 
   return (
     <div
