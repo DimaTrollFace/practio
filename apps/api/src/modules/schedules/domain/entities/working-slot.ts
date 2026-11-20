@@ -1,13 +1,13 @@
 import { type DayOfWeek, timeRangesOverlap } from '@practio/dates';
 import { InvalidTimeRangeError } from '../errors/invalid-time-range.error';
-import { LocalTime } from '../value-objects/local-time';
+import { ClinicTime } from '../value-objects/clinic-time';
 
 // When a slot repeats: every `dayOfWeek`, from `start` (included) to `end`
 // (excluded), in the clinic's wall-clock time.
 export interface WorkingSlotTimes {
   dayOfWeek: DayOfWeek;
-  start: LocalTime;
-  end: LocalTime;
+  start: ClinicTime;
+  end: ClinicTime;
 }
 
 // One weekly working interval of an employee. A day may have several.
