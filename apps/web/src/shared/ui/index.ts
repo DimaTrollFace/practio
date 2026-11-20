@@ -75,3 +75,5 @@ export { theme } from './theme';
 export { useMergeRef } from './use-merge-ref';
 export { useOpen } from './use-open';
 export type { UseOpenResult } from './use-open';
+export { NavigationItem } from './navigation-item'
+export type { NavigationItemOption } from './navigation-item'

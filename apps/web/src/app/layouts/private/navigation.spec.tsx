@@ -149,7 +149,7 @@ describe('PrivateLayout navigation', () => {
       ).toBe('page');
     });
 
-    it('should link the Settings group to its path in the collapsed rail', async () => {
+    it('should link the Settings group to its first page in the collapsed rail', async () => {
       const user = userEvent.setup();
       renderLayout();
 
@@ -157,7 +157,7 @@ describe('PrivateLayout navigation', () => {
 
       const nav = screen.getByRole('navigation');
       expect(within(nav).getByTestId('nav-settings').getAttribute('href')).toBe(
-        '/settings',
+        '/settings/clinic',
       );
       expect(within(nav).queryByTestId('nav-clinic-settings')).toBeNull();
     });

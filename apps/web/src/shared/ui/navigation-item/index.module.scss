@@ -1,0 +1,158 @@
+// Colors come from the MUI theme's CSS variables (cssVariables: true).
+// A row is the icon box (4rem) + the label. Inner rows hang off a guide line
+// drawn under the parent's icon, so any depth reads as a tree.
+
+.root {
+  display: flex;
+  flex-direction: column;
+}
+
+.item {
+  gap: 0.4rem;
+  min-height: 4.4rem;
+  padding: 0 0.8rem 0 0.4rem;
+  border-radius: 0.8rem;
+  color: var(--mui-palette-text-secondary);
+  transition:
+    background-color 200ms ease,
+    color 200ms ease;
+
+  &:hover {
+    background: var(--mui-palette-action-hover);
+    color: var(--mui-palette-text-primary);
+
+    .icon {
+      color: var(--mui-palette-primary-main);
+
+      &::after {
+        opacity: 0.08;
+      }
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--mui-palette-primary-main);
+    outline-offset: -2px;
+  }
+
+  &.itemActive {
+    color: var(--mui-palette-primary-main);
+
+    .icon {
+      color: var(--mui-palette-primary-contrastText);
+
+      &::after {
+        opacity: 1;
+      }
+    }
+
+    .text {
+      font-weight: 600;
+    }
+  }
+
+  // The narrow rail: only the icon, centered.
+  &[data-collapsed='true'] {
+    justify-content: center;
+    padding: 0;
+
+    .text {
+      flex: 0;
+      max-width: 0;
+      opacity: 0;
+    }
+  }
+
+  // Inner rows have no icon: the label starts right after the guide line.
+  &.itemInner {
+    min-height: 3.6rem;
+    padding-left: 1.2rem;
+
+    .icon {
+      display: none;
+    }
+
+    .text {
+      font-size: 1.3rem;
+    }
+
+    &.itemActive {
+      background: rgb(var(--mui-palette-primary-mainChannel) / 0.08);
+    }
+  }
+}
+
+.icon {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+  // Overrides ListItemIcon's 56px minimum.
+  min-width: 0;
+  width: 4rem;
+  height: 4rem;
+  font-size: 2rem;
+  color: inherit;
+  transition: color 200ms ease;
+
+  svg {
+    font-size: inherit;
+  }
+
+  // The square behind the icon: faint on hover, filled when active.
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0.2rem;
+    z-index: -1;
+    border-radius: 0.8rem;
+    background-color: var(--mui-palette-primary-main);
+    opacity: 0;
+    transition: opacity 200ms ease;
+  }
+}
+
+.text {
+  flex: 1;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 1.4rem;
+  font-weight: 500;
+  line-height: 2rem;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  transition:
+    opacity 200ms ease,
+    max-width 200ms ease;
+
+  // ListItemText's Typography brings the theme's body font; the row decides.
+  > * {
+    overflow: hidden;
+    font: inherit;
+    text-overflow: inherit;
+  }
+}
+
+.arrow {
+  flex-shrink: 0;
+  font-size: 2rem;
+  color: var(--mui-palette-text-secondary);
+  transition: transform 200ms ease;
+
+  &.arrowOpen {
+    transform: rotate(180deg);
+  }
+}
+
+// The rows under a group, behind a guide line centered under its icon.
+.children {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  margin: 0.2rem 0 0.4rem 2.4rem;
+  padding-left: 0.4rem;
+  border-left: 1px solid var(--mui-palette-divider);
+}
