@@ -10,11 +10,13 @@ import { InvalidTimeRangeError } from '../../../domain/errors/invalid-time-range
 import { OverlappingWorkingSlotError } from '../../../domain/errors/overlapping-working-slot.error';
 import { ScheduleErrorCode } from '../../../domain/errors/schedule-error-code';
 import { WorkingSlotNotFoundError } from '../../../domain/errors/working-slot-not-found.error';
+import { WorkingSlotOverrideNotFoundError } from '../../../domain/errors/working-slot-override-not-found.error';
 
 type ScheduleError =
   | InvalidTimeRangeError
   | OverlappingWorkingSlotError
   | WorkingSlotNotFoundError
+  | WorkingSlotOverrideNotFoundError
   | EmployeeNotFoundError;
 
 // Keyed by code, so a new code without a status fails to compile.
@@ -22,6 +24,7 @@ const STATUS_BY_CODE: Record<ScheduleErrorCode, HttpStatus> = {
   INVALID_TIME_RANGE: HttpStatus.BAD_REQUEST,
   OVERLAPPING_WORKING_SLOT: HttpStatus.CONFLICT,
   WORKING_SLOT_NOT_FOUND: HttpStatus.NOT_FOUND,
+  WORKING_SLOT_OVERRIDE_NOT_FOUND: HttpStatus.NOT_FOUND,
   EMPLOYEE_NOT_FOUND: HttpStatus.NOT_FOUND,
 };
 
@@ -29,6 +32,7 @@ const STATUS_BY_CODE: Record<ScheduleErrorCode, HttpStatus> = {
   InvalidTimeRangeError,
   OverlappingWorkingSlotError,
   WorkingSlotNotFoundError,
+  WorkingSlotOverrideNotFoundError,
   EmployeeNotFoundError,
 )
 export class ScheduleExceptionFilter implements ExceptionFilter {

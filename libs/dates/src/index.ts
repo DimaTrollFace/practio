@@ -1,3 +1,4 @@
+export { CALENDAR_DATE_PATTERN, isCalendarDate } from './lib/calendar-date.js';
 export { DAYS_OF_WEEK, DayOfWeek, isDayOfWeek } from './lib/day-of-week.js';
 export {
   formatTime,
