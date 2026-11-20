@@ -6,6 +6,11 @@ import {
   type SeededUser,
 } from '@practio/testing-db';
 import { login, usersRequest } from '../support/auth-http';
+import {
+  BURSTS,
+  overlappingStartTimes,
+  PARALLEL_REQUESTS,
+} from '../support/concurrency';
 
 const database = databaseNames.e2e;
 const DATE = '2026-11-21';
@@ -164,20 +169,28 @@ describe('working slot overrides', () => {
     expect(response.body).toMatchObject({ code: 'OVERLAPPING_WORKING_SLOT' });
   });
 
+  // Many requests in several bursts, so that without the lock at least two
+  // of them almost surely interleave between the overlap check and the write.
   it('keeps one of several overlapping overrides sent at the same time', async () => {
-    const responses = await Promise.all(
-      ['09:00', '10:00', '11:00', '12:00', '13:00'].map((startTime) =>
-        overridesRequest({
-          method: 'POST',
-          body: { date: DATE, startTime, endTime: '15:00' },
-        }),
-      ),
-    );
+    for (let burst = 0; burst < BURSTS; burst += 1) {
+      const responses = await Promise.all(
+        overlappingStartTimes().map((startTime) =>
+          overridesRequest({
+            method: 'POST',
+            body: { date: DATE, startTime, endTime: '15:00' },
+          }),
+        ),
+      );
 
-    const statuses = responses.map((response) => response.status).sort();
-    expect(statuses).toEqual([201, 409, 409, 409, 409]);
-    const listed = await overridesRequest({ method: 'GET', path: PERIOD });
-    expect(listed.body).toHaveLength(1);
+      const created = responses.filter((response) => response.status === 201);
+      const rejected = responses.filter((response) => response.status === 409);
+      expect(created).toHaveLength(1);
+      expect(rejected).toHaveLength(PARALLEL_REQUESTS - 1);
+      const listed = await overridesRequest({ method: 'GET', path: PERIOD });
+      expect(listed.body).toHaveLength(1);
+
+      await clearOverrides();
+    }
   });
 
   it('answers 400 for an end before the start or a malformed date', async () => {
