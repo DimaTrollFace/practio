@@ -115,6 +115,52 @@ export async function clinicSettingsRequest(input: {
   return toResponse(response);
 }
 
+// /api/patients and /api/patients/:id. Without an access token the request
+// goes out unauthenticated.
+export async function patientsRequest(
+  input: ResourceRequestInput,
+): Promise<AuthHttpResponse> {
+  return resourceRequest({ ...input, resource: '/api/patients' });
+}
+
+// /api/genders and /api/genders/:id. Without an access token the request
+// goes out unauthenticated.
+export async function gendersRequest(
+  input: ResourceRequestInput,
+): Promise<AuthHttpResponse> {
+  return resourceRequest({ ...input, resource: '/api/genders' });
+}
+
+export interface ResourceRequestInput {
+  method: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  /** After the resource, e.g. `/${id}`; empty for the collection. */
+  path?: string;
+  query?: Record<string, string | number | undefined>;
+  accessToken?: string;
+  body?: unknown;
+}
+
+async function resourceRequest(
+  input: ResourceRequestInput & { resource: string },
+): Promise<AuthHttpResponse> {
+  const { resource, method, path = '', query = {}, accessToken, body } = input;
+  const params = new URLSearchParams();
+  for (const [key, value] of Object.entries(query)) {
+    if (value !== undefined) params.set(key, String(value));
+  }
+  const suffix = params.size > 0 ? `?${params}` : '';
+  const headers: Record<string, string> = {};
+  if (accessToken) headers.Authorization = `Bearer ${accessToken}`;
+  if (body !== undefined) headers['Content-Type'] = 'application/json';
+
+  const response = await fetch(apiUrl(`${resource}${path}${suffix}`), {
+    method,
+    headers,
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  return toResponse(response);
+}
+
 export async function refresh(
   refreshToken?: string,
 ): Promise<AuthHttpResponse> {

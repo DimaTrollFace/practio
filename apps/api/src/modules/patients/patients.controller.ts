@@ -1,0 +1,136 @@
+import {
+  Body,
+  Controller,
+  Delete,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Param,
+  ParseUUIDPipe,
+  Patch,
+  Post,
+  Query,
+} from '@nestjs/common';
+import {
+  ApiBadRequestResponse,
+  ApiBearerAuth,
+  ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiNoContentResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
+import { Permission } from '@practio/permissions';
+import { RequirePermissions } from '../../shared/require-permissions';
+import { CreatePatientRequestDto } from './dto/create-patient.request.dto';
+import { ListPatientsQueryDto } from './dto/list-patients.query.dto';
+import {
+  PatientResponseDto,
+  PatientsPageResponseDto,
+} from './dto/patients-page.response.dto';
+import { UpdatePatientRequestDto } from './dto/update-patient.request.dto';
+import { PatientsService } from './patients.service';
+
+// Protected by the global access token guard.
+@ApiTags('patients')
+@ApiBearerAuth()
+@Controller('patients')
+export class PatientsController {
+  constructor(private readonly patientsService: PatientsService) {}
+
+  @Get()
+  @RequirePermissions(Permission.PatientsRead)
+  @ApiOkResponse({
+    type: PatientsPageResponseDto,
+    description: 'One page of patients matching the search.',
+  })
+  @ApiBadRequestResponse({ description: 'Invalid query parameters.' })
+  @ApiUnauthorizedResponse({ description: 'Missing or invalid access token.' })
+  @ApiForbiddenResponse({ description: 'The role lacks patients:read.' })
+  list(@Query() query: ListPatientsQueryDto): Promise<PatientsPageResponseDto> {
+    return this.patientsService.list({
+      search: query.search || undefined,
+      genderId: query.genderId,
+      limit: query.limit,
+      offset: query.offset,
+      orderBy: query.orderBy,
+      order: query.order,
+    });
+  }
+
+  @Post()
+  @RequirePermissions(Permission.PatientsWrite)
+  @ApiCreatedResponse({ type: PatientResponseDto, description: 'The patient.' })
+  @ApiBadRequestResponse({
+    description: 'Invalid body, unknown gender or future date of birth.',
+  })
+  @ApiUnauthorizedResponse({ description: 'Missing or invalid access token.' })
+  @ApiForbiddenResponse({ description: 'The role lacks patients:write.' })
+  create(@Body() body: CreatePatientRequestDto): Promise<PatientResponseDto> {
+    return this.patientsService.create({
+      firstName: body.firstName,
+      lastName: body.lastName,
+      middleName: body.middleName,
+      dateOfBirth: body.dateOfBirth,
+      genderId: body.genderId,
+      phone: body.phone,
+      email: body.email,
+      address: body.address,
+      notes: body.notes,
+    });
+  }
+
+  @Get(':id')
+  @RequirePermissions(Permission.PatientsRead)
+  @ApiOkResponse({ type: PatientResponseDto, description: 'The patient.' })
+  @ApiBadRequestResponse({ description: 'The id is not a UUID.' })
+  @ApiUnauthorizedResponse({ description: 'Missing or invalid access token.' })
+  @ApiForbiddenResponse({ description: 'The role lacks patients:read.' })
+  @ApiNotFoundResponse({ description: 'No patient has this id.' })
+  get(@Param('id', ParseUUIDPipe) id: string): Promise<PatientResponseDto> {
+    return this.patientsService.get(id);
+  }
+
+  @Patch(':id')
+  @RequirePermissions(Permission.PatientsWrite)
+  @ApiOkResponse({
+    type: PatientResponseDto,
+    description: 'The patient after the change.',
+  })
+  @ApiBadRequestResponse({
+    description: 'Invalid id, body, gender or future date of birth.',
+  })
+  @ApiUnauthorizedResponse({ description: 'Missing or invalid access token.' })
+  @ApiForbiddenResponse({ description: 'The role lacks patients:write.' })
+  @ApiNotFoundResponse({ description: 'No patient has this id.' })
+  update(
+    @Param('id', ParseUUIDPipe) id: string,
+    @Body() body: UpdatePatientRequestDto,
+  ): Promise<PatientResponseDto> {
+    return this.patientsService.update(id, {
+      firstName: body.firstName,
+      lastName: body.lastName,
+      middleName: body.middleName,
+      dateOfBirth: body.dateOfBirth,
+      genderId: body.genderId,
+      phone: body.phone,
+      email: body.email,
+      address: body.address,
+      notes: body.notes,
+    });
+  }
+
+  @Delete(':id')
+  @HttpCode(HttpStatus.NO_CONTENT)
+  @RequirePermissions(Permission.PatientsWrite)
+  @ApiNoContentResponse({ description: 'The patient was deleted.' })
+  @ApiBadRequestResponse({ description: 'The id is not a UUID.' })
+  @ApiUnauthorizedResponse({ description: 'Missing or invalid access token.' })
+  @ApiForbiddenResponse({ description: 'The role lacks patients:write.' })
+  @ApiNotFoundResponse({ description: 'No patient has this id.' })
+  remove(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
+    return this.patientsService.remove(id);
+  }
+}

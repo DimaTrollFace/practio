@@ -1,0 +1,189 @@
+import {
+  BadRequestException,
+  Injectable,
+  NotFoundException,
+} from '@nestjs/common';
+import { TransactionHost } from '@nestjs-cls/transactional';
+import { TransactionalAdapterTypeOrm } from '@nestjs-cls/transactional-adapter-typeorm';
+import { dayjs } from '@practio/dates';
+import { isForeignKeyViolation } from '../../shared/database/postgres-errors';
+import { escapeLikePattern } from '../../shared/escape-like-pattern';
+import { normalizeEmail } from '../../shared/normalize-email';
+import { ClinicSettingsService } from '../clinic-settings/clinic-settings.service';
+import {
+  CreatePatientInput,
+  ListPatientsQuery,
+  Patient,
+  PatientSortField,
+  PatientsPage,
+  UpdatePatientInput,
+} from './patient';
+import { PatientOrmEntity } from './patient.orm-entity';
+
+// The characters a phone may hold (the request DTO's rule). A search made only
+// of these is also matched against the phones' digits.
+const PHONE_SEARCH = /^[+0-9 ()-]+$/;
+
+// Columns per sort field. Each list ends before the id tie-breaker.
+const SORT_COLUMNS: Record<PatientSortField, string[]> = {
+  name: ['patient.lastName', 'patient.firstName', 'patient.middleName'],
+  dateOfBirth: ['patient.dateOfBirth'],
+  createdAt: ['patient.createdAt'],
+};
+
+@Injectable()
+export class PatientsService {
+  constructor(
+    private readonly txHost: TransactionHost<TransactionalAdapterTypeOrm>,
+    private readonly clinicSettings: ClinicSettingsService,
+  ) {}
+
+  // Joins the caller's transaction when one is active.
+  private get patients() {
+    return this.txHost.tx.getRepository(PatientOrmEntity);
+  }
+
+  async create(input: CreatePatientInput): Promise<Patient> {
+    await this.assertBornByToday(input.dateOfBirth);
+
+    try {
+      const row = await this.patients.save(
+        this.patients.create(toColumns(input)),
+      );
+      return toPatient(row);
+    } catch (error) {
+      throw toUnknownGender(error);
+    }
+  }
+
+  async get(id: string): Promise<Patient> {
+    return toPatient(await this.findRowOrThrow(id));
+  }
+
+  async update(id: string, input: UpdatePatientInput): Promise<Patient> {
+    await this.assertBornByToday(input.dateOfBirth);
+    const row = await this.findRowOrThrow(id);
+    Object.assign(row, toColumns(input));
+
+    try {
+      return toPatient(await this.patients.save(row));
+    } catch (error) {
+      throw toUnknownGender(error);
+    }
+  }
+
+  // A hard delete.
+  // TODO: decide what happens to appointments and records once they exist.
+  async remove(id: string): Promise<void> {
+    const result = await this.patients.delete({ id });
+    if (!result.affected) throw new NotFoundException('Patient not found.');
+  }
+
+  async list(query: ListPatientsQuery): Promise<PatientsPage> {
+    const { search, genderId, limit, offset, orderBy, order } = query;
+    const direction = order === 'desc' ? 'DESC' : 'ASC';
+
+    const builder = this.patients.createQueryBuilder('patient');
+
+    if (search) {
+      // A name matches in any of the orders people type it in. concat_ws
+      // skips a missing middle name. The search arrives with its whitespace
+      // collapsed (ListPatientsQueryDto).
+      const conditions = [
+        `concat_ws(' ', patient.last_name, patient.first_name, patient.middle_name) ILIKE :pattern`,
+        `concat_ws(' ', patient.first_name, patient.middle_name, patient.last_name) ILIKE :pattern`,
+        `(patient.first_name || ' ' || patient.last_name) ILIKE :pattern`,
+        'patient.email ILIKE :pattern',
+      ];
+      const parameters: Record<string, string> = {
+        pattern: `%${escapeLikePattern(search)}%`,
+      };
+
+      // Phones are stored as typed, so compare digits only: "0671234567"
+      // finds "+380 67 123 4567".
+      const digits = search.replace(/\D/g, '');
+      if (PHONE_SEARCH.test(search) && digits) {
+        conditions.push(
+          `regexp_replace(patient.phone, '[^0-9]', '', 'g') LIKE :digits`,
+        );
+        parameters.digits = `%${digits}%`;
+      }
+
+      builder.andWhere(`(${conditions.join(' OR ')})`, parameters);
+    }
+
+    if (genderId)
+      builder.andWhere('patient.genderId = :genderId', { genderId });
+
+    // Unknown values sort last in both directions.
+    SORT_COLUMNS[orderBy].forEach((column, index) => {
+      if (index === 0) builder.orderBy(column, direction, 'NULLS LAST');
+      else builder.addOrderBy(column, direction, 'NULLS LAST');
+    });
+    // Rows with equal sort values keep a fixed order across pages.
+    builder.addOrderBy('patient.id', direction);
+
+    const [rows, total] = await builder
+      .skip(offset)
+      .take(limit)
+      .getManyAndCount();
+
+    return { items: rows.map(toPatient), total, limit, offset };
+  }
+
+  // "Today" is the clinic's calendar day, so the limit moves at its midnight.
+  private async assertBornByToday(dateOfBirth: string | null | undefined) {
+    if (!dateOfBirth) return;
+
+    const { timeZone } = await this.clinicSettings.get();
+    const today = dayjs().tz(timeZone).format('YYYY-MM-DD');
+    // Both are YYYY-MM-DD, so string order is date order.
+    if (dateOfBirth > today)
+      throw new BadRequestException('Date of birth cannot be in the future.');
+  }
+
+  private async findRowOrThrow(id: string): Promise<PatientOrmEntity> {
+    const row = await this.patients.findOneBy({ id });
+    if (!row) throw new NotFoundException('Patient not found.');
+
+    return row;
+  }
+}
+
+// The fields given, as they are stored. Undefined ones are left out, so an
+// update keeps them.
+function toColumns(input: UpdatePatientInput): Partial<PatientOrmEntity> {
+  const { email, ...rest } = input;
+  const columns: Partial<PatientOrmEntity> = {
+    ...rest,
+    ...(email !== undefined && { email: email && normalizeEmail(email) }),
+  };
+
+  return Object.fromEntries(
+    Object.entries(columns).filter(([, value]) => value !== undefined),
+  );
+}
+
+// The gender foreign key refused the row: no gender has that id.
+function toUnknownGender(error: unknown): unknown {
+  return isForeignKeyViolation(error)
+    ? new BadRequestException('Gender not found.')
+    : error;
+}
+
+function toPatient(row: PatientOrmEntity): Patient {
+  return {
+    id: row.id,
+    firstName: row.firstName,
+    lastName: row.lastName,
+    middleName: row.middleName,
+    dateOfBirth: row.dateOfBirth,
+    genderId: row.genderId,
+    phone: row.phone,
+    email: row.email,
+    address: row.address,
+    notes: row.notes,
+    createdAt: row.createdAt,
+    updatedAt: row.updatedAt,
+  };
+}

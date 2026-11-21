@@ -7,7 +7,8 @@ import {
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterTypeOrm } from '@nestjs-cls/transactional-adapter-typeorm';
 import { hash } from 'bcrypt';
-import { QueryFailedError } from 'typeorm';
+import { isUniqueViolation } from '../../shared/database/postgres-errors';
+import { escapeLikePattern } from '../../shared/escape-like-pattern';
 import { normalizeEmail } from '../../shared/normalize-email';
 import {
   CreateUserInput,
@@ -23,7 +24,6 @@ import { UserOrmEntity } from './user.orm-entity';
 
 // Same cost as the auth hasher, so the hash passes its bcrypt check.
 const BCRYPT_COST = 10;
-const UNIQUE_VIOLATION = '23505';
 
 // Columns per sort field. Each list ends before the id tie-breaker.
 const SORT_COLUMNS: Record<UserSortField, string[]> = {
@@ -161,18 +161,6 @@ function toConflict(error: unknown): unknown {
   return isUniqueViolation(error)
     ? new ConflictException('A user with this email already exists.')
     : error;
-}
-
-function isUniqueViolation(error: unknown): boolean {
-  return (
-    error instanceof QueryFailedError &&
-    (error.driverError as { code?: string } | undefined)?.code ===
-      UNIQUE_VIOLATION
-  );
-}
-
-function escapeLikePattern(value: string): string {
-  return value.replace(/[\\%_]/g, (char) => `\\${char}`);
 }
 
 function toUserSummary(row: UserOrmEntity): UserSummary {

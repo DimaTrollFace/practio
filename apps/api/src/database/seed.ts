@@ -9,6 +9,8 @@ import {
   CLINIC_SETTINGS_ID,
   ClinicSettingsOrmEntity,
 } from '../modules/clinic-settings/clinic-settings.orm-entity';
+import { GenderOrmEntity } from '../modules/genders/gender.orm-entity';
+import { PatientOrmEntity } from '../modules/patients/patient.orm-entity';
 import { UserOrmEntity } from '../modules/users/user.orm-entity';
 
 const DEMO_PASSWORD = 'practio';
@@ -52,6 +54,45 @@ const DEMO_USERS: DemoUser[] = [
     role: Role.Receptionist,
   },
 ];
+const DEMO_GENDERS = ['Male', 'Female', 'Other'];
+
+interface DemoPatient {
+  firstName: string;
+  lastName: string;
+  dateOfBirth: string;
+  gender: string;
+  phone: string;
+  email: string | null;
+}
+
+// Matched by first and last name, so seeding twice adds nobody.
+const DEMO_PATIENTS: DemoPatient[] = [
+  {
+    firstName: 'Olena',
+    lastName: 'Kovalenko',
+    dateOfBirth: '1988-03-14',
+    gender: 'Female',
+    phone: '+380 67 123 4567',
+    email: 'olena.kovalenko@example.com',
+  },
+  {
+    firstName: 'Taras',
+    lastName: 'Shevchuk',
+    dateOfBirth: '1975-11-02',
+    gender: 'Male',
+    phone: '+380 50 765 4321',
+    email: null,
+  },
+  {
+    firstName: 'Iryna',
+    lastName: 'Bondar',
+    dateOfBirth: '2012-07-21',
+    gender: 'Female',
+    phone: '+380 93 555 0101',
+    email: 'bondar.family@example.com',
+  },
+];
+
 // Same cost as BcryptPasswordHasher.
 const BCRYPT_COST = 10;
 
@@ -76,6 +117,8 @@ async function seed(): Promise<void> {
       RefreshSessionOrmEntity,
       PasswordResetTokenOrmEntity,
       ClinicSettingsOrmEntity,
+      GenderOrmEntity,
+      PatientOrmEntity,
     ],
     synchronize: true,
   });
@@ -98,6 +141,31 @@ async function seed(): Promise<void> {
       .getRepository(ClinicSettingsOrmEntity)
       .save({ id: CLINIC_SETTINGS_ID, ...DEMO_CLINIC });
     console.log(`Clinic ready: ${DEMO_CLINIC.title} (${DEMO_CLINIC.timeZone})`);
+
+    const genders = dataSource.getRepository(GenderOrmEntity);
+    const genderIds = new Map<string, string>();
+    for (const name of DEMO_GENDERS) {
+      const gender =
+        (await genders.findOneBy({ name })) ??
+        (await genders.save(genders.create({ name })));
+      genderIds.set(name, gender.id);
+    }
+    console.log(`Genders ready: ${DEMO_GENDERS.join(', ')}`);
+
+    const patients = dataSource.getRepository(PatientOrmEntity);
+    for (const { gender, ...demo } of DEMO_PATIENTS) {
+      const existing = await patients.findOneBy({
+        firstName: demo.firstName,
+        lastName: demo.lastName,
+      });
+      await patients.save(
+        patients.merge(existing ?? patients.create(), {
+          ...demo,
+          genderId: genderIds.get(gender) ?? null,
+        }),
+      );
+    }
+    console.log(`Demo patients ready: ${DEMO_PATIENTS.length}`);
   } finally {
     await dataSource.destroy();
   }

@@ -1,0 +1,56 @@
+import type { SortOrder } from '../../shared/sort-order';
+
+// Optional details are null when unknown.
+export interface Patient {
+  id: string;
+  firstName: string;
+  lastName: string;
+  middleName: string | null;
+  /** `YYYY-MM-DD`. */
+  dateOfBirth: string | null;
+  genderId: string | null;
+  phone: string | null;
+  email: string | null;
+  address: string | null;
+  notes: string | null;
+  createdAt: Date;
+  updatedAt: Date;
+}
+
+export interface CreatePatientInput {
+  firstName: string;
+  lastName: string;
+  middleName?: string | null;
+  dateOfBirth?: string | null;
+  genderId?: string | null;
+  phone?: string | null;
+  email?: string | null;
+  address?: string | null;
+  notes?: string | null;
+}
+
+// A field left out keeps its value; null clears an optional one.
+export type UpdatePatientInput = Partial<CreatePatientInput>;
+
+export const PATIENT_SORT_FIELDS = [
+  'name',
+  'dateOfBirth',
+  'createdAt',
+] as const;
+export type PatientSortField = (typeof PATIENT_SORT_FIELDS)[number];
+
+export interface ListPatientsQuery {
+  search?: string;
+  genderId?: string;
+  limit: number;
+  offset: number;
+  orderBy: PatientSortField;
+  order: SortOrder;
+}
+
+export interface PatientsPage {
+  items: Patient[];
+  total: number;
+  limit: number;
+  offset: number;
+}
