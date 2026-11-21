@@ -8,6 +8,12 @@ import type { Gender } from '../types/gender';
 
 const CONFLICT = 409;
 
+export interface UseGenderDeleteOptions {
+  gender: Gender;
+  /** Runs after a successful delete, e.g. to close the edit dialog. */
+  onDeleted?: () => void;
+}
+
 export interface UseGenderDeleteResult {
   /** Asks for confirmation; the delete runs on agree. */
   onDelete: () => void;
@@ -17,7 +23,10 @@ export interface UseGenderDeleteResult {
 
 // The delete flow without the button. The dialog stays open with a progress
 // bar until the request settles.
-export function useGenderDelete(gender: Gender): UseGenderDeleteResult {
+export function useGenderDelete({
+  gender,
+  onDeleted,
+}: UseGenderDeleteOptions): UseGenderDeleteResult {
   const { t } = useTranslate();
   const { isOpen, onOpen, onClose } = useOpen();
   const [deleteGender, { isLoading }] = useDeleteGenderMutation();
@@ -38,6 +47,7 @@ export function useGenderDelete(gender: Gender): UseGenderDeleteResult {
     }
 
     toast.success(t('gender-deleted', { title: gender.title }));
+    onDeleted?.();
   };
 
   const dialog = isOpen ? (

@@ -20,6 +20,7 @@ import {
 } from '../api/genders';
 import { type GenderInput, genderInputSchema } from '../model/gender-input';
 import type { Gender } from '../types/gender';
+import { GenderDeleteButton } from './gender-delete-button';
 
 const CONFLICT = 409;
 
@@ -112,6 +113,14 @@ export function GenderFormDialog({ gender, onClose }: GenderFormDialogProps) {
           />
         </DialogContent>
         <DialogActions>
+          {isEdit && (
+            <GenderDeleteButton
+              gender={gender}
+              // The gender is gone, so its edit dialog closes too.
+              onDeleted={onClose}
+              disabled={isSubmitting}
+            />
+          )}
           <Button
             onClick={onClose}
             disabled={isSubmitting}

@@ -15,7 +15,7 @@ export interface GenderActionsProps {
 export function GenderActions({ gender }: GenderActionsProps) {
   const { t } = useTranslate();
   const editDialog = useOpen();
-  const { onDelete, dialog: deleteDialog } = useGenderDelete(gender);
+  const { onDelete, dialog: deleteDialog } = useGenderDelete({ gender });
 
   return (
     <div className={styles.root}>

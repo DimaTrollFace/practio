@@ -282,6 +282,47 @@ describe('GendersPage', () => {
     await waitFor(() => expect(within(table()).queryByText('Male')).toBeNull());
   });
 
+  it('deletes a gender from its edit dialog and closes the dialog', async () => {
+    const user = setupUser();
+    respond();
+    renderPage();
+
+    await user.click(within(await rowOf('Male')).getByTestId('gender-edit'));
+    await user.click(within(dialog()).getByTestId('gender-form-delete'));
+    await user.click(screen.getByTestId('confirm-dialog-agree'));
+
+    expect(await screen.findByText('gender-deleted')).toBeTruthy();
+    expect(new URL(requests('DELETE')[0].url).pathname).toBe('/api/genders/g2');
+    await waitFor(() =>
+      expect(screen.queryByTestId('gender-form-dialog')).toBeNull(),
+    );
+    await waitFor(() => expect(within(table()).queryByText('Male')).toBeNull());
+  });
+
+  it('keeps the edit dialog open when the delete is refused', async () => {
+    const user = setupUser();
+    respond({ deleteStatus: 409 });
+    renderPage();
+
+    await user.click(within(await rowOf('Male')).getByTestId('gender-edit'));
+    await user.click(within(dialog()).getByTestId('gender-form-delete'));
+    await user.click(screen.getByTestId('confirm-dialog-agree'));
+
+    expect(await screen.findByText('gender-delete-in-use')).toBeTruthy();
+    expect(dialog()).toBeTruthy();
+  });
+
+  it('offers no delete when adding a gender', async () => {
+    const user = setupUser();
+    respond();
+    renderPage();
+    await rowOf('Female');
+
+    await user.click(screen.getByTestId('genders-add'));
+
+    expect(within(dialog()).queryByTestId('gender-form-delete')).toBeNull();
+  });
+
   it.each([
     ['a gender assigned to patients (409)', 409, 'gender-delete-in-use'],
     ['a server error', 500, 'gender-delete-failed'],
