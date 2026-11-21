@@ -1,4 +1,6 @@
 /** A recurring weekly slot; times are `HH:mm` or `HH:mm:ss`. */
+import type { Dayjs } from '@practio/dates';
+
 export interface WorkingSlotSchedule {
   id: string;
 
@@ -15,8 +17,8 @@ export interface WorkingSlotSchedule {
  */
 export type WorkingSlot<S extends WorkingSlotSchedule = WorkingSlotSchedule> =
   S & {
-    start: Date;
-    end: Date;
+    start: Dayjs;
+    end: Dayjs;
   };
 
 /** What `BaseWorkingSlots` passes to the create container of a day. */
@@ -24,7 +26,7 @@ export interface BaseWorkingSlotsCreateProps {
   onClose: () => void;
   dayOfWeek: number;
   /** The start of the column's day on the clinic's clocks. */
-  date: Date;
+  date: Dayjs;
 }
 
 /** What `BaseWorkingSlots` passes to the view container of a slot. */

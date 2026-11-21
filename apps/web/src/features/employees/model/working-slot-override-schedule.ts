@@ -1,4 +1,4 @@
-import { getISODay, parse } from 'date-fns';
+import { dayjs } from '@practio/dates';
 import type { WorkingSlotOverrideDto } from '../api/working-slot-overrides';
 
 /**
@@ -15,7 +15,7 @@ export function toWorkingSlotOverrideSchedule(
 ): WorkingSlotOverrideSchedule {
   // The weekday of a calendar day is the same in every zone, so reading it
   // as local midnight is safe.
-  const date = parse(override.date, 'yyyy-MM-dd', new Date());
+  const date = dayjs(override.date, 'YYYY-MM-DD', true);
 
-  return { ...override, dayOfWeek: getISODay(date) };
+  return { ...override, dayOfWeek: date.isoWeekday() };
 }

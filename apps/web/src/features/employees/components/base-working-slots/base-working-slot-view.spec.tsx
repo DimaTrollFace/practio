@@ -1,4 +1,4 @@
-import { TZDate } from '@date-fns/tz';
+import { dayjs } from '@practio/dates';
 import { screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '@/test/render';
@@ -12,8 +12,8 @@ const slot: WorkingSlot = {
   startTime: '09:00',
   endTime: '12:30',
   // On the clocks of the zone `renderWithProviders` gives the clinic.
-  start: new TZDate(2026, 10, 16, 9, 0, 'Europe/Warsaw'),
-  end: new TZDate(2026, 10, 16, 12, 30, 'Europe/Warsaw'),
+  start: dayjs.tz('2026-11-16 09:00', 'Europe/Warsaw'),
+  end: dayjs.tz('2026-11-16 12:30', 'Europe/Warsaw'),
 };
 
 function renderView({

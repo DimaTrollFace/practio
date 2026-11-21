@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { formatTime, parseTime, TIME_PATTERN, timeToDate } from './time.js';
+import { dayjs } from './dayjs.js';
+import { atTime, formatTime, parseTime, TIME_PATTERN } from './time.js';
 
 describe('TIME_PATTERN', () => {
   it('accepts HH:mm from 00:00 to 23:59', () => {
@@ -49,86 +50,68 @@ describe('formatTime', () => {
   });
 });
 
-describe('timeToDate', () => {
-  const date = new Date(2026, 10, 19, 17, 45, 12, 345);
+describe('atTime', () => {
+  const at = (day: string, time: string, timeZone?: string) =>
+    atTime({ day: dayjs(day, 'YYYY-MM-DD', true), time, timeZone });
 
-  it('sets the time of day on the given date', () => {
-    const result = timeToDate('09:30', { date });
-
-    expect(result).toEqual(new Date(2026, 10, 19, 9, 30, 0, 0));
-  });
-
-  it('accepts HH:mm:ss and drops seconds', () => {
-    expect(timeToDate('09:30:45', { date })).toEqual(
-      new Date(2026, 10, 19, 9, 30, 0, 0),
+  it('returns the moment the zone clocks show the time', () => {
+    expect(at('2026-11-19', '09:30', 'Europe/Kyiv').toISOString()).toBe(
+      '2026-11-19T07:30:00.000Z',
+    );
+    expect(at('2026-11-19', '09:30', 'America/New_York').toISOString()).toBe(
+      '2026-11-19T14:30:00.000Z',
+    );
+    expect(at('2026-11-19', '09:30', 'UTC').toISOString()).toBe(
+      '2026-11-19T09:30:00.000Z',
     );
   });
 
-  it('does not mutate the given date', () => {
-    timeToDate('09:30', { date });
+  it('reads the day on its own clocks', () => {
+    // 23:30 UTC on the 18th is already the 19th in Kyiv.
+    const day = dayjs('2026-11-18T23:30:00Z').tz('Europe/Kyiv');
 
-    expect(date).toEqual(new Date(2026, 10, 19, 17, 45, 12, 345));
+    expect(
+      atTime({ day, time: '09:30', timeZone: 'Europe/Kyiv' }).toISOString(),
+    ).toBe('2026-11-19T07:30:00.000Z');
+  });
+
+  it('uses the local zone without one', () => {
+    const result = at('2026-11-19', '09:30');
+
+    expect(result.format('YYYY-MM-DD HH:mm')).toBe('2026-11-19 09:30');
+  });
+
+  it('accepts HH:mm:ss and drops seconds', () => {
+    expect(at('2026-11-19', '09:30:45', 'UTC').toISOString()).toBe(
+      '2026-11-19T09:30:00.000Z',
+    );
+  });
+
+  it('uses summer time when it is in force', () => {
+    expect(at('2026-07-01', '09:30', 'Europe/Kyiv').toISOString()).toBe(
+      '2026-07-01T06:30:00.000Z',
+    );
+  });
+
+  it('moves a time skipped by spring-forward forward by the gap', () => {
+    // Kyiv, 2026-03-29: clocks jump from 03:00 to 04:00.
+    expect(at('2026-03-29', '03:30', 'Europe/Kyiv').toISOString()).toBe(
+      '2026-03-29T01:30:00.000Z', // 04:30 local
+    );
+  });
+
+  it('takes the later of a time repeated by fall-back', () => {
+    // Kyiv, 2026-10-25: clocks go back from 04:00 to 03:00.
+    expect(at('2026-10-25', '03:30', 'Europe/Kyiv').toISOString()).toBe(
+      '2026-10-25T01:30:00.000Z', // 03:30 standard time
+    );
   });
 
   it('throws on an invalid time', () => {
-    expect(() => timeToDate('24:00', { date })).toThrow(RangeError);
+    expect(() => at('2026-11-19', '24:00', 'UTC')).toThrow(RangeError);
   });
 
-  describe('with timeZone', () => {
-    it('returns the instant the zone clocks show the time', () => {
-      expect(
-        timeToDate('09:30', { date, timeZone: 'Europe/Kyiv' }).toISOString(),
-      ).toBe('2026-11-19T07:30:00.000Z');
-      expect(
-        timeToDate('09:30', {
-          date,
-          timeZone: 'America/New_York',
-        }).toISOString(),
-      ).toBe('2026-11-19T14:30:00.000Z');
-      expect(timeToDate('09:30', { date, timeZone: 'UTC' }).toISOString()).toBe(
-        '2026-11-19T09:30:00.000Z',
-      );
-    });
-
-    it('uses summer time when it is in force', () => {
-      const summer = new Date(2026, 6, 1);
-
-      expect(
-        timeToDate('09:30', {
-          date: summer,
-          timeZone: 'Europe/Kyiv',
-        }).toISOString(),
-      ).toBe('2026-07-01T06:30:00.000Z');
-    });
-
-    it('moves a time skipped by spring-forward back by the gap', () => {
-      // Kyiv, 2026-03-29: clocks jump from 03:00 to 04:00.
-      const springForward = new Date(2026, 2, 29);
-
-      expect(
-        timeToDate('03:30', {
-          date: springForward,
-          timeZone: 'Europe/Kyiv',
-        }).toISOString(),
-      ).toBe('2026-03-29T00:30:00.000Z'); // 02:30 local
-    });
-
-    it('takes the later of a time repeated by fall-back', () => {
-      // Kyiv, 2026-10-25: clocks go back from 04:00 to 03:00.
-      const fallBack = new Date(2026, 9, 25);
-
-      expect(
-        timeToDate('03:30', {
-          date: fallBack,
-          timeZone: 'Europe/Kyiv',
-        }).toISOString(),
-      ).toBe('2026-10-25T01:30:00.000Z'); // 03:30 standard time
-    });
-
-    it('throws on an unknown zone', () => {
-      expect(() =>
-        timeToDate('09:30', { date, timeZone: 'Mars/Olympus' }),
-      ).toThrow(RangeError);
-    });
+  it('throws on an unknown zone', () => {
+    expect(() => at('2026-11-19', '09:30', 'Mars/Olympus')).toThrow(RangeError);
   });
 });

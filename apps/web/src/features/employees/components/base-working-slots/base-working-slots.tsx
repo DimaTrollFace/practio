@@ -1,7 +1,6 @@
 import { type ComponentType, useMemo } from 'react';
-import { getISODay } from 'date-fns';
-import { timeToDate } from '@practio/dates';
-import { useDateOptions, useTimeZone } from '@/shared/i18n';
+import { atTime, type Dayjs } from '@practio/dates';
+import { useTimeZone } from '@/shared/i18n';
 import { BaseWorkingSlotHead } from './base-working-slot-head';
 import { BaseWorkingSlotExistContainer } from './base-working-slot-exist-container';
 import { BaseWorkingSlotNewContainer } from './base-working-slot-new-container';
@@ -25,7 +24,7 @@ export interface BaseWorkingSlotsProps<S extends WorkingSlotSchedule> {
   /** Hides the add buttons; the view container decides how to lock its slot. */
   readOnly?: boolean;
   /** The days to show, one column each (see `useWeek`). */
-  dates: Date[];
+  dates: Dayjs[];
   /** Shows each column's date under its weekday, for date-bound slots. */
   showDates?: boolean;
   schedules: S[];
@@ -44,12 +43,11 @@ export const BaseWorkingSlots = <S extends WorkingSlotSchedule>({
   ComponentViewContainer,
   ComponentEditContainer,
 }: BaseWorkingSlotsProps<S>) => {
-  const options = useDateOptions();
   const timeZone = useTimeZone();
 
   const items = useMemo(() => {
     return dates.map((date) => {
-      const dayOfWeek = getISODay(date, options);
+      const dayOfWeek = date.isoWeekday();
       const workingSlots = schedules
         .filter((schedule) => schedule.dayOfWeek === dayOfWeek)
         .map((schedule) => {
@@ -57,12 +55,12 @@ export const BaseWorkingSlots = <S extends WorkingSlotSchedule>({
           // `useFormatDate` reads them back on the same clocks.
           return {
             ...schedule,
-            start: timeToDate(schedule.startTime, { date, timeZone }),
-            end: timeToDate(schedule.endTime, { date, timeZone }),
+            start: atTime({ day: date, time: schedule.startTime, timeZone }),
+            end: atTime({ day: date, time: schedule.endTime, timeZone }),
           };
         })
         .sort((a, b) => {
-          return a.start.getTime() - b.start.getTime();
+          return a.start.valueOf() - b.start.valueOf();
         });
 
       return {
@@ -71,7 +69,7 @@ export const BaseWorkingSlots = <S extends WorkingSlotSchedule>({
         workingSlots,
       };
     });
-  }, [schedules, dates, options, timeZone]);
+  }, [schedules, dates, timeZone]);
 
   return (
     <div

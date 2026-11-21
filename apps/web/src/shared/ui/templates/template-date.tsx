@@ -9,14 +9,14 @@ export type TemplateDateProps = Omit<
 > & {
   /** A Date or an ISO date-time string. */
   value: Date | string;
-  /** A date-fns format pattern; `PP` reads like "Mar 5, 2024". */
+  /** A Day.js format pattern; `ll` reads like "Mar 5, 2024". */
   pattern?: string;
 };
 
 /** A date as supporting, muted text. */
 export function TemplateDate({
   value,
-  pattern = 'PP',
+  pattern = 'll',
   className,
   ...rest
 }: TemplateDateProps) {

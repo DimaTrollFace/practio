@@ -7,7 +7,7 @@ type DateLocaleProviderProps = {
 };
 
 /**
- * The date-fns locale for the app, following the i18next language, and the
+ * The Day.js locale for the app, following the i18next language, and the
  * clinic's time zone from the clinic settings.
  */
 export function DateLocaleProvider({ children }: DateLocaleProviderProps) {

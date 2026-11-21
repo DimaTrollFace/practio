@@ -1,5 +1,3 @@
-import { isValid, parse } from 'date-fns';
-
 // Calendar days as `YYYY-MM-DD` strings. A calendar day has no time and no
 // time zone: `2026-11-21` is that day on the clock of whatever zone it is
 // later combined with.
@@ -13,13 +11,22 @@ export const CALENDAR_DATE_PATTERN =
  * from year 1 on (Postgres has no year 0).
  */
 export function isCalendarDate(value: unknown): value is string {
-  // The pattern fixes the shape: date-fns `yyyy` also takes 1 to 4 digits.
+  // The pattern fixes the shape and the month; the day still needs checking.
   if (typeof value !== 'string' || !CALENDAR_DATE_PATTERN.test(value)) {
     return false;
   }
-  // Every field is given, so the reference date fills nothing in. Local time
-  // is fine: this only asks whether the day exists.
-  const date = parse(value, 'yyyy-MM-dd', new Date(0));
+  const [year, month, day] = value.split('-').map(Number);
 
-  return isValid(date) && date.getFullYear() >= 1;
+  return year >= 1 && day <= daysInMonth({ year, month });
+}
+
+// Counted by hand: date libraries read years below 100 as 19xx.
+function daysInMonth({ year, month }: { year: number; month: number }): number {
+  if (month === 2) {
+    const isLeap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+
+    return isLeap ? 29 : 28;
+  }
+
+  return [4, 6, 9, 11].includes(month) ? 30 : 31;
 }

@@ -25,7 +25,7 @@ export function WorkingSlotOverrideCreateContainer({
       createOverride({
         employeeId,
         // Formatted on the clinic's clocks: the column's clinic day.
-        body: { date: formatDate(date, 'yyyy-MM-dd'), ...values },
+        body: { date: formatDate(date, 'YYYY-MM-DD'), ...values },
       }),
     onSaved: onClose,
   });

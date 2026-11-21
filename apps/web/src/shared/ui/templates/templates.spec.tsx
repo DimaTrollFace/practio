@@ -40,7 +40,7 @@ describe('TemplateEmail', () => {
 describe('TemplateDate', () => {
   it('formats with the given pattern and keeps the machine-readable date', () => {
     const { container } = renderWithProviders(
-      <TemplateDate value="2024-03-05T10:00:00.000Z" pattern="yyyy-MM-dd" />,
+      <TemplateDate value="2024-03-05T10:00:00.000Z" pattern="YYYY-MM-DD" />,
     );
     const time = container.querySelector('time');
 
