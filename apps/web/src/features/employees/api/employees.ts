@@ -1,6 +1,12 @@
 import type { Role } from '@practio/permissions';
 import { getPageOffset } from '@practio/utils';
-import { fetchApi, networkError, rtkApi, type components } from '@/shared/api';
+import {
+  fetchApi,
+  networkError,
+  RTK_TAGS,
+  rtkApi,
+  type components,
+} from '@/shared/api';
 import type { SortOrder } from '@/shared/list-state';
 import { formatFullName } from '@/shared/session';
 import type { EmployeeSortField } from '../model/employees-list-params';
@@ -142,6 +148,8 @@ export const employeesApi = rtkApi
         },
         invalidatesTags: (_result, _error, { id }) => [
           { type: EMPLOYEE_TAG, id },
+          // Saving yourself refreshes /me.
+          { type: RTK_TAGS.CurrentUser, id },
           EMPLOYEE_LIST_TAG,
         ],
       }),

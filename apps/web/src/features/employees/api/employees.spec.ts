@@ -2,6 +2,7 @@ import { Role } from '@practio/permissions';
 import { waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearAccessToken } from '@/shared/api';
+import { sessionApi } from '@/shared/session';
 import { store } from '@/shared/store';
 import { employeesApi, type EmployeesQuery } from './employees';
 
@@ -304,6 +305,62 @@ describe('employeesApi', () => {
       });
       employee.unsubscribe();
       list.unsubscribe();
+    });
+
+    describe('current user', () => {
+      const getsOf = (pathname: string) =>
+        fetchMock.mock.calls.filter(
+          ([input]) =>
+            (input as Request).method === 'GET' &&
+            new URL((input as Request).url).pathname === pathname,
+        );
+
+      // Signed in as u1, with /me and the list subscribed as in the app.
+      async function updateAsU1(id: string) {
+        fetchMock.mockImplementation(async (input) => {
+          const request = input as Request;
+          if (request.method === 'PATCH') return jsonResponse({ ...user, id });
+          if (new URL(request.url).pathname === '/api/auth/me') {
+            return jsonResponse(user);
+          }
+          return jsonResponse({ items: [], total: 0, limit: 10, offset: 0 });
+        });
+        const me = store.dispatch(sessionApi.endpoints.currentUser.initiate());
+        const list = store.dispatch(
+          employeesApi.endpoints.employees.initiate(baseQuery),
+        );
+        await Promise.all([me, list]);
+
+        const update = store.dispatch(
+          employeesApi.endpoints.updateEmployee.initiate({
+            id,
+            body: { lastName: 'King' },
+          }),
+        );
+        await update;
+        update.reset();
+
+        // The list refetch is invalidated together with /me.
+        await waitFor(() => expect(getsOf('/api/users')).toHaveLength(2));
+        return () => {
+          me.unsubscribe();
+          list.unsubscribe();
+        };
+      }
+
+      it('refetches /me after the user saves themselves', async () => {
+        const unsubscribe = await updateAsU1('u1');
+
+        await waitFor(() => expect(getsOf('/api/auth/me')).toHaveLength(2));
+        unsubscribe();
+      });
+
+      it('does not refetch /me after saving another employee', async () => {
+        const unsubscribe = await updateAsU1('u2');
+
+        expect(getsOf('/api/auth/me')).toHaveLength(1);
+        unsubscribe();
+      });
     });
   });
 

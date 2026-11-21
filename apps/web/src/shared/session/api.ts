@@ -1,4 +1,4 @@
-import { fetchApi, networkError, rtkApi } from '@/shared/api';
+import { fetchApi, networkError, RTK_TAGS, rtkApi } from '@/shared/api';
 import type { CurrentUser } from './types';
 
 export const sessionApi = rtkApi.injectEndpoints({
@@ -17,6 +17,8 @@ export const sessionApi = rtkApi.injectEndpoints({
           return { error: networkError(cause) };
         }
       },
+      providesTags: (result) =>
+        result ? [{ type: RTK_TAGS.CurrentUser, id: result.id }] : [],
     }),
   }),
 });
