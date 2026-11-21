@@ -115,12 +115,12 @@ export const useFormatDate = () => {
 };
 
 /**
- * The start of today on the clinic's clocks: near midnight it can be a
+ * The moment today starts on the clinic's clocks: near midnight it can be a
  * different day than the browser's. Read once per locale and zone: it does
  * not tick over at midnight.
  */
-export const useToday = (): Dayjs => {
+export const useToday = (): Date => {
   const toDayjs = useDayjs();
 
-  return useMemo(() => toDayjs().startOf('day'), [toDayjs]);
+  return useMemo(() => toDayjs().startOf('day').toDate(), [toDayjs]);
 };

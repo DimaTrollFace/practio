@@ -31,7 +31,7 @@ function Edit({ slot, onView }: BaseWorkingSlotsEditProps) {
 // Monday 16 to Sunday 22 November 2026, in the zone `renderWithProviders`
 // gives the clinic.
 const week = Array.from({ length: 7 }, (_, index) =>
-  dayjs.tz('2026-11-16', 'Europe/Warsaw').add(index, 'day'),
+  dayjs.tz('2026-11-16', 'Europe/Warsaw').add(index, 'day').toDate(),
 );
 
 function Create({ dayOfWeek, onClose }: BaseWorkingSlotsCreateProps) {

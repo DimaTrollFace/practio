@@ -1,13 +1,12 @@
 import { Typography } from '@mui/material';
 import clsx from 'clsx';
-import type { Dayjs } from '@practio/dates';
 import type { ComponentProps } from 'react';
 import { useFormatDate } from '@/shared/i18n';
 import styles from './base-working-slot-head.module.scss';
 
 /** Any `div` props; they go to the root. */
 type BaseWorkingSlotHeadProps = ComponentProps<'div'> & {
-  date: Dayjs;
+  date: Date;
   /** Adds the day and month under the weekday. */
   showDate?: boolean;
 };

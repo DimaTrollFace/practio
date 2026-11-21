@@ -1,33 +1,34 @@
-import type { Dayjs } from '@practio/dates';
 import { useMemo } from 'react';
+import { useDayjs } from '@/shared/i18n';
 
 const DAYS_PER_WEEK = 7;
 
 export interface Week {
   /**
-   * The start of each day of the week on the clinic's clocks; the first day
-   * follows the locale's week start.
+   * The moment each day of the week starts on the clinic's clocks; the first
+   * day follows the locale's week start.
    */
-  dates: Dayjs[];
+  dates: Date[];
   /** First day, `YYYY-MM-DD`. */
   from: string;
   /** Last day, `YYYY-MM-DD`, included. */
   to: string;
 }
 
-// The week that holds `anchor`, in `anchor`'s locale and zone: pass a value
-// from `useDayjs` or `useToday` so it is the clinic's week.
-export function useWeek(anchor: Dayjs): Week {
+// The clinic's week that holds `anchor` (e.g. `useToday()`).
+export function useWeek(anchor: Date): Week {
+  const toDayjs = useDayjs();
+
   return useMemo(() => {
-    const start = anchor.startOf('week');
-    const dates = Array.from({ length: DAYS_PER_WEEK }, (_, index) =>
+    const start = toDayjs(anchor).startOf('week');
+    const days = Array.from({ length: DAYS_PER_WEEK }, (_, index) =>
       start.add(index, 'day'),
     );
 
     return {
-      dates,
+      dates: days.map((day) => day.toDate()),
       from: start.format('YYYY-MM-DD'),
-      to: dates[DAYS_PER_WEEK - 1].format('YYYY-MM-DD'),
+      to: days[DAYS_PER_WEEK - 1].format('YYYY-MM-DD'),
     };
-  }, [anchor]);
+  }, [anchor, toDayjs]);
 }

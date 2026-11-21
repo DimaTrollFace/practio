@@ -12,8 +12,8 @@ const slot: WorkingSlot = {
   startTime: '09:00',
   endTime: '12:30',
   // On the clocks of the zone `renderWithProviders` gives the clinic.
-  start: dayjs.tz('2026-11-16 09:00', 'Europe/Warsaw'),
-  end: dayjs.tz('2026-11-16 12:30', 'Europe/Warsaw'),
+  start: dayjs.tz('2026-11-16 09:00', 'Europe/Warsaw').toDate(),
+  end: dayjs.tz('2026-11-16 12:30', 'Europe/Warsaw').toDate(),
 };
 
 function renderView({
