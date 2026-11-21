@@ -51,6 +51,10 @@ export const routes = route({
             }),
           },
         }),
+        // The genders patients pick from; created and edited in a dialog.
+        genders: route({
+          path: 'genders',
+        }),
       },
     }),
     permissions: route({

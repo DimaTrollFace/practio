@@ -102,6 +102,11 @@ export function Navigation({ collapsed, onNavigate }: NavigationProps) {
             testId: 'nav-clinic-settings',
             to: routes.settings.clinic.$path(),
           },
+          {
+            title: t('nav-genders'),
+            testId: 'nav-genders',
+            to: routes.settings.genders.$path(),
+          },
         ],
       },
       {

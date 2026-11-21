@@ -212,6 +212,70 @@ export interface paths {
     patch: operations['ClinicSettingsController_update'];
     trace?: never;
   };
+  '/api/genders': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GendersController_list'];
+    put?: never;
+    post: operations['GendersController_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/genders/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['GendersController_get'];
+    put?: never;
+    post?: never;
+    delete: operations['GendersController_remove'];
+    options?: never;
+    head?: never;
+    patch: operations['GendersController_update'];
+    trace?: never;
+  };
+  '/api/patients': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['PatientsController_list'];
+    put?: never;
+    post: operations['PatientsController_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/patients/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['PatientsController_get'];
+    put?: never;
+    post?: never;
+    delete: operations['PatientsController_remove'];
+    options?: never;
+    head?: never;
+    patch: operations['PatientsController_update'];
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -430,6 +494,79 @@ export interface components {
        * @example Family clinic in Kyiv.
        */
       description?: string;
+    };
+    GenderResponseDto: {
+      id: string;
+      title: string;
+    };
+    CreateGenderRequestDto: {
+      title: string;
+    };
+    UpdateGenderRequestDto: {
+      title?: string;
+    };
+    /** @enum {string} */
+    PatientSortField: 'name' | 'dateOfBirth' | 'createdAt';
+    PatientResponseDto: {
+      id: string;
+      firstName: string;
+      lastName: string;
+      middleName: string | null;
+      /** Format: date */
+      dateOfBirth: string | null;
+      /** Format: uuid */
+      genderId: string | null;
+      phone: string | null;
+      email: string | null;
+      address: string | null;
+      notes: string | null;
+      /** Format: date-time */
+      createdAt: string;
+      /** Format: date-time */
+      updatedAt: string;
+    };
+    PatientsPageResponseDto: {
+      items: components['schemas']['PatientResponseDto'][];
+      /** @description All patients matching the search. */
+      total: number;
+      limit: number;
+      offset: number;
+    };
+    CreatePatientRequestDto: {
+      firstName: string;
+      lastName: string;
+      middleName?: string | null;
+      /**
+       * Format: date
+       * @example 1990-05-17
+       */
+      dateOfBirth?: string | null;
+      /** Format: uuid */
+      genderId?: string | null;
+      /** @description Digits, spaces, "+", "-", "(" and ")". */
+      phone?: string | null;
+      /** Format: email */
+      email?: string | null;
+      address?: string | null;
+      notes?: string | null;
+    };
+    UpdatePatientRequestDto: {
+      middleName?: string | null;
+      /**
+       * Format: date
+       * @example 1990-05-17
+       */
+      dateOfBirth?: string | null;
+      /** Format: uuid */
+      genderId?: string | null;
+      /** @description Digits, spaces, "+", "-", "(" and ")". */
+      phone?: string | null;
+      /** Format: email */
+      email?: string | null;
+      address?: string | null;
+      notes?: string | null;
+      firstName?: string;
+      lastName?: string;
     };
   };
   responses: never;
@@ -1404,6 +1541,504 @@ export interface operations {
       };
     };
   };
+  GendersController_list: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Every gender, sorted by title. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['GenderResponseDto'][];
+        };
+      };
+      /** @description Missing or invalid access token. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The role lacks patients:read. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  GendersController_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateGenderRequestDto'];
+      };
+    };
+    responses: {
+      /** @description The gender. */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['GenderResponseDto'];
+        };
+      };
+      /** @description Invalid body. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing or invalid access token. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The role lacks settings:manage. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The title is already taken. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  GendersController_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The gender. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['GenderResponseDto'];
+        };
+      };
+      /** @description The id is not a UUID. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing or invalid access token. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The role lacks patients:read. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No gender has this id. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  GendersController_remove: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The gender was deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The id is not a UUID. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing or invalid access token. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The role lacks settings:manage. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No gender has this id. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description A patient has this gender. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  GendersController_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateGenderRequestDto'];
+      };
+    };
+    responses: {
+      /** @description The gender after the change. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['GenderResponseDto'];
+        };
+      };
+      /** @description Invalid id or body. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing or invalid access token. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The role lacks settings:manage. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No gender has this id. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The title is already taken. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PatientsController_list: {
+    parameters: {
+      query?: {
+        /** @description Matches first, last, middle or full name, phone or email. */
+        search?: string;
+        genderId?: string;
+        limit?: number;
+        offset?: number;
+        orderBy?: components['schemas']['PatientSortField'];
+        order?: components['schemas']['SortOrder'];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description One page of patients matching the search. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PatientsPageResponseDto'];
+        };
+      };
+      /** @description Invalid query parameters. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing or invalid access token. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The role lacks patients:read. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PatientsController_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreatePatientRequestDto'];
+      };
+    };
+    responses: {
+      /** @description The patient. */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PatientResponseDto'];
+        };
+      };
+      /** @description Invalid body, unknown gender or future date of birth. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing or invalid access token. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The role lacks patients:write. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PatientsController_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The patient. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PatientResponseDto'];
+        };
+      };
+      /** @description The id is not a UUID. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing or invalid access token. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The role lacks patients:read. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No patient has this id. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PatientsController_remove: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The patient was deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The id is not a UUID. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing or invalid access token. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The role lacks patients:write. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No patient has this id. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PatientsController_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdatePatientRequestDto'];
+      };
+    };
+    responses: {
+      /** @description The patient after the change. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PatientResponseDto'];
+        };
+      };
+      /** @description Invalid id, body, gender or future date of birth. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing or invalid access token. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The role lacks patients:write. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No patient has this id. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
 }
 type FlattenedDeepRequired<T> = {
   [K in keyof T]-?: FlattenedDeepRequired<
@@ -1442,3 +2077,6 @@ export const createWorkingSlotRequestDtoDayOfWeekValues: ReadonlyArray<
 export const updateWorkingSlotRequestDtoDayOfWeekValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['UpdateWorkingSlotRequestDto']['dayOfWeek']
 > = [1, 2, 3, 4, 5, 6, 7];
+export const patientSortFieldValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['PatientSortField']
+> = ['name', 'dateOfBirth', 'createdAt'];

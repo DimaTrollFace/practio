@@ -1,0 +1,15 @@
+import { DataTable } from '@/shared/ui';
+import { useGendersTable } from '../hooks/use-genders-table';
+import type { Gender } from '../types/gender';
+
+export interface GendersTableProps {
+  /** Every gender, already sorted by the API. */
+  genders: Gender[];
+}
+
+// One title column and the actions fit any width, so phones get the table too.
+export function GendersTable({ genders }: GendersTableProps) {
+  const table = useGendersTable(genders);
+
+  return <DataTable table={table} />;
+}

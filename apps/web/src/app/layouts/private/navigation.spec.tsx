@@ -17,7 +17,10 @@ const links = [
 ] as const;
 
 // Nested under the Settings group, which opens and closes instead of linking.
-const settingsLinks = [['nav-clinic-settings', '/settings/clinic']] as const;
+const settingsLinks = [
+  ['nav-clinic-settings', '/settings/clinic'],
+  ['nav-genders', '/settings/genders'],
+] as const;
 
 const { fetchMock } = vi.hoisted(() => {
   const fetchMock = vi.fn<typeof fetch>();

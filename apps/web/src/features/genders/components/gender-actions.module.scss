@@ -1,0 +1,18 @@
+.root {
+  display: flex;
+  gap: 0.4rem;
+  justify-content: flex-end;
+}
+
+.edit,
+.delete {
+  color: var(--mui-palette-text-secondary);
+}
+
+.edit:hover {
+  color: var(--mui-palette-primary-main);
+}
+
+.delete:hover {
+  color: var(--mui-palette-error-main);
+}

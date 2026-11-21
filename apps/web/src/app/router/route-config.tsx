@@ -8,6 +8,7 @@ import {
   loadClinicSettingsGeneralTab,
   loadClinicSettingsLayout,
 } from '@/features/clinic-settings';
+import { loadGendersPage } from '@/features/genders';
 import {
   loadEmployeeCreatePage,
   loadEmployeeGeneralTab,
@@ -176,6 +177,12 @@ export function createRouteConfig(): RouteObject[] {
                           },
                         },
                       ],
+                    },
+                    {
+                      path: routes.settings.genders.$path(),
+                      lazy: {
+                        Component: loadGendersPage,
+                      },
                     },
                   ],
                 },
