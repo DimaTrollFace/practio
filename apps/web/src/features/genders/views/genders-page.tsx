@@ -48,11 +48,12 @@ export function GendersPage() {
           </Button>
         </HeaderActions>
       </HeaderSlotContent>
-      {isError && !isFetching ? (
-        <GendersLoadError onRetry={refetch} />
-      ) : (
-        <DataGridContainer>
-          <DataGridSegment fill>
+      <DataGridContainer>
+        {/* The fill segment stretches its child, so the error fills the card. */}
+        <DataGridSegment fill>
+          {isError && !isFetching ? (
+            <GendersLoadError onRetry={refetch} />
+          ) : (
             <ListResult
               isEmpty={!isFetching && genders.length === 0}
               isLoading={isFetching}
@@ -60,9 +61,9 @@ export function GendersPage() {
             >
               <GendersTable genders={genders} />
             </ListResult>
-          </DataGridSegment>
-        </DataGridContainer>
-      )}
+          )}
+        </DataGridSegment>
+      </DataGridContainer>
       {createDialog.isOpen && (
         <GenderFormDialog onClose={createDialog.onClose} />
       )}
