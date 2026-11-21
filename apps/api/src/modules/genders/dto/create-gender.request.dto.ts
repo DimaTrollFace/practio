@@ -8,5 +8,5 @@ export class CreateGenderRequestDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(50)
-  name!: string;
+  title!: string;
 }

@@ -84,7 +84,7 @@ beforeAll(async () => {
   const gender = await gendersRequest({
     method: 'POST',
     accessToken: tokens.admin,
-    body: { name: `Gender ${marker}` },
+    body: { title: `Gender ${marker}` },
   });
   expect(gender.status).toBe(201);
   genderId = (gender.body as { id: string }).id;

@@ -55,18 +55,18 @@ describe('GendersService', () => {
 
   describe('create', () => {
     it('stores the gender and returns it', async () => {
-      const created = await service.create({ name: 'Female' });
+      const created = await service.create({ title: 'Female' });
 
-      expect(created).toEqual({ id: expect.any(String), name: 'Female' });
+      expect(created).toEqual({ id: expect.any(String), title: 'Female' });
       await expect(
         repository.findOneByOrFail({ id: created.id }),
-      ).resolves.toMatchObject({ name: 'Female' });
+      ).resolves.toMatchObject({ title: 'Female' });
     });
 
-    it('rejects a name that is taken', async () => {
-      await service.create({ name: 'Female' });
+    it('rejects a title that is taken', async () => {
+      await service.create({ title: 'Female' });
 
-      await expect(service.create({ name: 'Female' })).rejects.toBeInstanceOf(
+      await expect(service.create({ title: 'Female' })).rejects.toBeInstanceOf(
         ConflictException,
       );
       await expect(repository.count()).resolves.toBe(1);
@@ -74,20 +74,20 @@ describe('GendersService', () => {
   });
 
   describe('list', () => {
-    it('returns every gender sorted by name', async () => {
-      for (const name of ['Other', 'Female', 'Male']) {
-        await service.create({ name });
+    it('returns every gender sorted by title', async () => {
+      for (const title of ['Other', 'Female', 'Male']) {
+        await service.create({ title });
       }
 
-      const names = (await service.list()).map((gender) => gender.name);
+      const titles = (await service.list()).map((gender) => gender.title);
 
-      expect(names).toEqual(['Female', 'Male', 'Other']);
+      expect(titles).toEqual(['Female', 'Male', 'Other']);
     });
   });
 
   describe('get', () => {
     it('returns the gender', async () => {
-      const created = await service.create({ name: 'Male' });
+      const created = await service.create({ title: 'Male' });
 
       await expect(service.get(created.id)).resolves.toEqual(created);
     });
@@ -101,38 +101,38 @@ describe('GendersService', () => {
 
   describe('update', () => {
     it('renames the gender', async () => {
-      const created = await service.create({ name: 'Male' });
+      const created = await service.create({ title: 'Male' });
 
       await expect(
-        service.update(created.id, { name: 'Man' }),
-      ).resolves.toEqual({ id: created.id, name: 'Man' });
+        service.update(created.id, { title: 'Man' }),
+      ).resolves.toEqual({ id: created.id, title: 'Man' });
     });
 
-    it('keeps the name when none is given', async () => {
-      const created = await service.create({ name: 'Male' });
+    it('keeps the title when none is given', async () => {
+      const created = await service.create({ title: 'Male' });
 
       await expect(service.update(created.id, {})).resolves.toEqual(created);
     });
 
-    it("rejects another gender's name", async () => {
-      await service.create({ name: 'Female' });
-      const male = await service.create({ name: 'Male' });
+    it("rejects another gender's title", async () => {
+      await service.create({ title: 'Female' });
+      const male = await service.create({ title: 'Male' });
 
       await expect(
-        service.update(male.id, { name: 'Female' }),
+        service.update(male.id, { title: 'Female' }),
       ).rejects.toBeInstanceOf(ConflictException);
     });
 
     it('throws not found for an unknown id', async () => {
       await expect(
-        service.update(MISSING_ID, { name: 'Nobody' }),
+        service.update(MISSING_ID, { title: 'Nobody' }),
       ).rejects.toBeInstanceOf(NotFoundException);
     });
   });
 
   describe('remove', () => {
     it('deletes the gender', async () => {
-      const created = await service.create({ name: 'Other' });
+      const created = await service.create({ title: 'Other' });
 
       await service.remove(created.id);
 
@@ -148,7 +148,7 @@ describe('GendersService', () => {
     });
 
     it('refuses to delete a gender a patient has, and keeps it', async () => {
-      const created = await service.create({ name: 'Female' });
+      const created = await service.create({ title: 'Female' });
       await dataSource.getRepository(PatientOrmEntity).save({
         firstName: 'Ada',
         lastName: 'Lovelace',

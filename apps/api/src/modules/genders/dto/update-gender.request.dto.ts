@@ -2,7 +2,7 @@ import { ApiPropertyOptional } from '@nestjs/swagger';
 import { Transform } from 'class-transformer';
 import { IsNotEmpty, IsString, MaxLength, ValidateIf } from 'class-validator';
 
-// Same rules as create, but the name may be left out. Null is refused:
+// Same rules as create, but the title may be left out. Null is refused:
 // `@IsOptional` (and so PartialType) would let it through.
 export class UpdateGenderRequestDto {
   @ApiPropertyOptional({ maxLength: 50 })
@@ -11,5 +11,5 @@ export class UpdateGenderRequestDto {
   @IsString()
   @IsNotEmpty()
   @MaxLength(50)
-  name?: string;
+  title?: string;
 }

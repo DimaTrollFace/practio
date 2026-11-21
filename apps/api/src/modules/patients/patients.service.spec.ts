@@ -92,8 +92,8 @@ describe('PatientsService', () => {
     // Far from UTC, so "today" in the clinic and on the server can differ.
     await clinicSettings.update({ timeZone: 'Pacific/Kiritimati' });
     const genders = dataSource.getRepository(GenderOrmEntity);
-    femaleId = (await genders.save({ name: 'Female' })).id;
-    maleId = (await genders.save({ name: 'Male' })).id;
+    femaleId = (await genders.save({ title: 'Female' })).id;
+    maleId = (await genders.save({ title: 'Male' })).id;
   });
 
   // The clinic's calendar day, in its time zone.

@@ -13,21 +13,21 @@ async function invalidFields(
 }
 
 describe('CreateGenderRequestDto', () => {
-  it('trims the name before checking it', async () => {
+  it('trims the title before checking it', async () => {
     const dto = plainToInstance(CreateGenderRequestDto, {
-      name: ` ${'a'.repeat(50)} `,
+      title: ` ${'a'.repeat(50)} `,
     });
 
-    expect(dto.name).toBe('a'.repeat(50));
+    expect(dto.title).toBe('a'.repeat(50));
     await expect(validate(dto)).resolves.toEqual([]);
   });
 
   it.each([undefined, null, '  ', 'a'.repeat(51), 7])(
-    'rejects name = %j',
-    async (name) => {
+    'rejects title = %j',
+    async (title) => {
       await expect(
-        invalidFields(CreateGenderRequestDto, { name }),
-      ).resolves.toEqual(['name']);
+        invalidFields(CreateGenderRequestDto, { title }),
+      ).resolves.toEqual(['title']);
     },
   );
 });
@@ -39,9 +39,9 @@ describe('UpdateGenderRequestDto', () => {
     );
   });
 
-  it.each([null, '  ', 'a'.repeat(51)])('rejects name = %j', async (name) => {
+  it.each([null, '  ', 'a'.repeat(51)])('rejects title = %j', async (title) => {
     await expect(
-      invalidFields(UpdateGenderRequestDto, { name }),
-    ).resolves.toEqual(['name']);
+      invalidFields(UpdateGenderRequestDto, { title }),
+    ).resolves.toEqual(['title']);
   });
 });

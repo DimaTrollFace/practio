@@ -144,11 +144,11 @@ async function seed(): Promise<void> {
 
     const genders = dataSource.getRepository(GenderOrmEntity);
     const genderIds = new Map<string, string>();
-    for (const name of DEMO_GENDERS) {
+    for (const title of DEMO_GENDERS) {
       const gender =
-        (await genders.findOneBy({ name })) ??
-        (await genders.save(genders.create({ name })));
-      genderIds.set(name, gender.id);
+        (await genders.findOneBy({ title })) ??
+        (await genders.save(genders.create({ title })));
+      genderIds.set(title, gender.id);
     }
     console.log(`Genders ready: ${DEMO_GENDERS.join(', ')}`);
 

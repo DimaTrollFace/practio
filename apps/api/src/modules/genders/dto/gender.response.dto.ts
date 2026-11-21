@@ -5,5 +5,5 @@ export class GenderResponseDto {
   id!: string;
 
   @ApiProperty()
-  name!: string;
+  title!: string;
 }

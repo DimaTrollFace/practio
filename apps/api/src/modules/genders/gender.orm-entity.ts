@@ -12,7 +12,7 @@ export class GenderOrmEntity {
   id!: string;
 
   @Column({ type: 'varchar', length: 50, unique: true })
-  name!: string;
+  title!: string;
 
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;

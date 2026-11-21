@@ -25,7 +25,9 @@ export class GendersService {
 
   // A short lookup list, so it is never paged.
   async list(): Promise<Gender[]> {
-    const rows = await this.genders.find({ order: { name: 'ASC', id: 'ASC' } });
+    const rows = await this.genders.find({
+      order: { title: 'ASC', id: 'ASC' },
+    });
     return rows.map(toGender);
   }
 
@@ -38,18 +40,18 @@ export class GendersService {
       const row = await this.genders.save(this.genders.create(input));
       return toGender(row);
     } catch (error) {
-      throw toNameConflict(error);
+      throw toTitleConflict(error);
     }
   }
 
   async update(id: string, input: UpdateGenderInput): Promise<Gender> {
     const row = await this.findRowOrThrow(id);
-    if (input.name !== undefined) row.name = input.name;
+    if (input.title !== undefined) row.title = input.title;
 
     try {
       return toGender(await this.genders.save(row));
     } catch (error) {
-      throw toNameConflict(error);
+      throw toTitleConflict(error);
     }
   }
 
@@ -74,13 +76,13 @@ export class GendersService {
   }
 }
 
-// A taken name becomes 409; anything else is rethrown as it is.
-function toNameConflict(error: unknown): unknown {
+// A taken title becomes 409; anything else is rethrown as it is.
+function toTitleConflict(error: unknown): unknown {
   return isUniqueViolation(error)
-    ? new ConflictException('A gender with this name already exists.')
+    ? new ConflictException('A gender with this title already exists.')
     : error;
 }
 
 function toGender(row: GenderOrmEntity): Gender {
-  return { id: row.id, name: row.name };
+  return { id: row.id, title: row.title };
 }

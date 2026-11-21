@@ -41,7 +41,7 @@ export class GendersController {
   @RequirePermissions(Permission.PatientsRead)
   @ApiOkResponse({
     type: [GenderResponseDto],
-    description: 'Every gender, sorted by name.',
+    description: 'Every gender, sorted by title.',
   })
   @ApiUnauthorizedResponse({ description: 'Missing or invalid access token.' })
   @ApiForbiddenResponse({ description: 'The role lacks patients:read.' })
@@ -55,9 +55,9 @@ export class GendersController {
   @ApiBadRequestResponse({ description: 'Invalid body.' })
   @ApiUnauthorizedResponse({ description: 'Missing or invalid access token.' })
   @ApiForbiddenResponse({ description: 'The role lacks settings:manage.' })
-  @ApiConflictResponse({ description: 'The name is already taken.' })
+  @ApiConflictResponse({ description: 'The title is already taken.' })
   create(@Body() body: CreateGenderRequestDto): Promise<GenderResponseDto> {
-    return this.gendersService.create({ name: body.name });
+    return this.gendersService.create({ title: body.title });
   }
 
   @Get(':id')
@@ -81,12 +81,12 @@ export class GendersController {
   @ApiUnauthorizedResponse({ description: 'Missing or invalid access token.' })
   @ApiForbiddenResponse({ description: 'The role lacks settings:manage.' })
   @ApiNotFoundResponse({ description: 'No gender has this id.' })
-  @ApiConflictResponse({ description: 'The name is already taken.' })
+  @ApiConflictResponse({ description: 'The title is already taken.' })
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: UpdateGenderRequestDto,
   ): Promise<GenderResponseDto> {
-    return this.gendersService.update(id, { name: body.name });
+    return this.gendersService.update(id, { title: body.title });
   }
 
   @Delete(':id')

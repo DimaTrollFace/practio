@@ -11,7 +11,7 @@ const database = databaseNames.e2e;
 
 interface GenderBody {
   id: string;
-  name: string;
+  title: string;
 }
 
 // Only admin holds settings:manage; every role holds patients:read.
@@ -21,8 +21,8 @@ const tokens = {} as Record<keyof typeof actors, string>;
 const createdGenderIds: string[] = [];
 const createdPatientIds: string[] = [];
 
-// Unique per call, so reruns and other suites never collide on the name.
-function newName() {
+// Unique per call, so reruns and other suites never collide on the title.
+function newTitle() {
   return `Gender ${randomUUID().slice(0, 8)}`;
 }
 
@@ -34,8 +34,8 @@ async function create(body: unknown, accessToken = tokens.admin) {
   return response;
 }
 
-async function createOk(name = newName()) {
-  const response = await create({ name });
+async function createOk(title = newTitle()) {
+  const response = await create({ title });
   expect(response.status).toBe(201);
   return response.body as GenderBody;
 }
@@ -93,32 +93,32 @@ describe('GET /api/genders', () => {
 });
 
 describe('POST /api/genders', () => {
-  it('creates the gender for an admin, trimming the name', async () => {
-    const name = newName();
+  it('creates the gender for an admin, trimming the title', async () => {
+    const title = newTitle();
 
-    const response = await create({ name: `  ${name} ` });
+    const response = await create({ title: `  ${title} ` });
 
     expect(response.status).toBe(201);
-    expect(response.body).toEqual({ id: expect.any(String), name });
+    expect(response.body).toEqual({ id: expect.any(String), title });
   });
 
   it('forbids a receptionist', async () => {
-    const response = await create({ name: newName() }, tokens.receptionist);
+    const response = await create({ title: newTitle() }, tokens.receptionist);
 
     expect(response.status).toBe(403);
   });
 
-  it('rejects a name that is taken', async () => {
+  it('rejects a title that is taken', async () => {
     const existing = await createOk();
 
-    const response = await create({ name: existing.name });
+    const response = await create({ title: existing.title });
 
     expect(response.status).toBe(409);
   });
 
   it.each([
-    ['an empty name', { name: '  ' }],
-    ['a field the API does not accept', { name: 'X', code: 'x' }],
+    ['an empty title', { title: '  ' }],
+    ['a field the API does not accept', { title: 'X', code: 'x' }],
   ])('rejects %s', async (_case, body) => {
     const response = await create(body);
 
@@ -139,15 +139,15 @@ describe('GET, PATCH and DELETE /api/genders/:id', () => {
     expect(read.status).toBe(200);
     expect(read.body).toEqual(created);
 
-    const name = newName();
+    const title = newTitle();
     const renamed = await gendersRequest({
       method: 'PATCH',
       path,
       accessToken: tokens.admin,
-      body: { name },
+      body: { title },
     });
     expect(renamed.status).toBe(200);
-    expect(renamed.body).toEqual({ id: created.id, name });
+    expect(renamed.body).toEqual({ id: created.id, title });
 
     const deleted = await gendersRequest({
       method: 'DELETE',
@@ -173,7 +173,7 @@ describe('GET, PATCH and DELETE /api/genders/:id', () => {
         method,
         path: `/${created.id}`,
         accessToken: tokens.receptionist,
-        body: method === 'PATCH' ? { name: newName() } : undefined,
+        body: method === 'PATCH' ? { title: newTitle() } : undefined,
       });
 
       expect(response.status).toBe(403);

@@ -1,10 +1,10 @@
 export interface Gender {
   id: string;
-  name: string;
+  title: string;
 }
 
 export interface CreateGenderInput {
-  name: string;
+  title: string;
 }
 
 // Only the fields given are changed.
