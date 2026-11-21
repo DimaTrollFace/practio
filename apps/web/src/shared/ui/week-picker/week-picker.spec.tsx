@@ -81,18 +81,40 @@ describe('WeekPicker', () => {
     ).toBe(true);
   });
 
-  it('picks the week of the day clicked in the calendar', async () => {
+  it("takes this week from the clinic's clocks, not the browser's", async () => {
+    // Still Sunday the 22nd in UTC, already Monday the 23rd in the clinic.
+    vi.setSystemTime(new Date('2026-11-22T23:30:00Z'));
     const user = setupUser();
     const { onChange } = renderPicker(day('2026-11-18 12:00'));
 
-    await user.click(screen.getByTestId('week-picker-field'));
-    const calendar = await screen.findByTestId('week-picker-calendar');
-    const day25 = within(calendar)
-      .getAllByRole('gridcell')
-      .find((cell) => cell.textContent === '25');
-    expect(day25).toBeTruthy();
-    await user.click(day25 as HTMLElement);
+    await user.click(screen.getByTestId('week-picker-this-week'));
 
     expect(onChange).toHaveBeenCalledWith(day('2026-11-23'));
+  });
+
+  it("turns the this-week button off on the clinic's current week", () => {
+    vi.setSystemTime(new Date('2026-11-22T23:30:00Z'));
+    renderPicker(day('2026-11-23 12:00'));
+
+    expect(
+      (screen.getByTestId('week-picker-this-week') as HTMLButtonElement)
+        .disabled,
+    ).toBe(true);
+  });
+
+  // A Sunday ends its week: with Sunday-first weeks it would start one.
+  it('picks the week of the day clicked in the calendar', async () => {
+    const user = setupUser();
+    const { onChange } = renderPicker(day('2026-11-04 12:00'));
+
+    await user.click(screen.getByTestId('week-picker-field'));
+    const calendar = await screen.findByTestId('week-picker-calendar');
+    const sunday22 = within(calendar)
+      .getAllByRole('gridcell')
+      .find((cell) => cell.textContent === '22');
+    expect(sunday22).toBeTruthy();
+    await user.click(sunday22 as HTMLElement);
+
+    expect(onChange).toHaveBeenCalledWith(day('2026-11-16'));
   });
 });
