@@ -164,6 +164,38 @@ export interface paths {
     patch: operations['WorkingSlotsController_update'];
     trace?: never;
   };
+  '/api/users/{userId}/working-slot-overrides': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['WorkingSlotOverridesController_list'];
+    put?: never;
+    post: operations['WorkingSlotOverridesController_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/users/{userId}/working-slot-overrides/{overrideId}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete: operations['WorkingSlotOverridesController_remove'];
+    options?: never;
+    head?: never;
+    patch: operations['WorkingSlotOverridesController_update'];
+    trace?: never;
+  };
   '/api/clinic-settings': {
     parameters: {
       query?: never;
@@ -314,6 +346,52 @@ export interface components {
       /**
        * @description Exclusive; must be after startTime on the same day.
        * @example 18:00
+       */
+      endTime?: string;
+    };
+    WorkingSlotOverrideResponseDto: {
+      id: string;
+      /**
+       * @description Clinic calendar date.
+       * @example 2026-11-21
+       */
+      date: string;
+      /**
+       * @description Clinic wall-clock time.
+       * @example 10:00
+       */
+      startTime: string;
+      /**
+       * @description Clinic wall-clock time.
+       * @example 14:00
+       */
+      endTime: string;
+    };
+    CreateWorkingSlotOverrideRequestDto: {
+      /**
+       * @description Clinic calendar date. Its overrides replace the weekly slots of that day.
+       * @example 2026-11-21
+       */
+      date: string;
+      /** @example 10:00 */
+      startTime: string;
+      /**
+       * @description Exclusive; must be after startTime on the same day.
+       * @example 14:00
+       */
+      endTime: string;
+    };
+    UpdateWorkingSlotOverrideRequestDto: {
+      /**
+       * @description Clinic calendar date. Its overrides replace the weekly slots of that day.
+       * @example 2026-11-21
+       */
+      date?: string;
+      /** @example 10:00 */
+      startTime?: string;
+      /**
+       * @description Exclusive; must be after startTime on the same day.
+       * @example 14:00
        */
       endTime?: string;
     };
@@ -1034,6 +1112,233 @@ export interface operations {
       };
     };
   };
+  WorkingSlotOverridesController_list: {
+    parameters: {
+      query: {
+        /** @description First clinic date, included. */
+        from: string;
+        /** @description Last clinic date, included; not before from. */
+        to: string;
+      };
+      header?: never;
+      path: {
+        userId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The overrides dated from–to, by date and start. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WorkingSlotOverrideResponseDto'][];
+        };
+      };
+      /** @description Invalid id or dates, or from is after to. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing or invalid access token. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The role lacks employees:read. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No user has this id. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  WorkingSlotOverridesController_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        userId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateWorkingSlotOverrideRequestDto'];
+      };
+    };
+    responses: {
+      /** @description The created override. */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WorkingSlotOverrideResponseDto'];
+        };
+      };
+      /** @description Invalid id or body, or start is not before end. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing or invalid access token. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The role lacks employees:write. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No user has this id. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Overlaps another override on the same date. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  WorkingSlotOverridesController_remove: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        userId: string;
+        overrideId: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The override was deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description An id is not a UUID. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing or invalid access token. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The role lacks employees:write. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The user has no override with this id. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  WorkingSlotOverridesController_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        userId: string;
+        overrideId: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateWorkingSlotOverrideRequestDto'];
+      };
+    };
+    responses: {
+      /** @description The override after the change. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['WorkingSlotOverrideResponseDto'];
+        };
+      };
+      /** @description Invalid ids or body, or start is not before end. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing or invalid access token. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The role lacks employees:write. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The user has no override with this id. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Overlaps another override on the same date. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   ClinicSettingsController_get: {
     parameters: {
       query?: never;
@@ -1051,13 +1356,6 @@ export interface operations {
         content: {
           'application/json': components['schemas']['ClinicSettingsResponseDto'];
         };
-      };
-      /** @description Missing or invalid access token. */
-      401: {
-        headers: {
-          [name: string]: unknown;
-        };
-        content?: never;
       };
     };
   };

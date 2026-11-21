@@ -116,6 +116,16 @@ void i18n.use(initReactI18next).init({
         'employee-schedule-slot-gone':
           'This slot no longer exists; the schedule has been reloaded.',
         'employee-schedule-slot-end-after-start': 'End must be after start.',
+        'employee-schedule-weekly-title': 'Weekly schedule',
+        'employee-schedule-weekly-hint':
+          'Working slots that repeat every week.',
+        'employee-schedule-overrides-title': 'Date overrides',
+        'employee-schedule-overrides-hint':
+          'Slots added here replace the weekly schedule on that date.',
+        'employee-schedule-override-gone':
+          'This override no longer exists; the overrides have been reloaded.',
+        'employee-schedule-override-delete-failed':
+          "Couldn't delete the override. Try again.",
         'start-time-label': 'Start',
         'start-time-placeholder': '09:00',
         'end-time-label': 'End',

@@ -1,3 +1,4 @@
+import { TZDate } from '@date-fns/tz';
 import { screen, waitFor } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '@/test/render';
@@ -10,8 +11,9 @@ const slot: WorkingSlot = {
   dayOfWeek: 1,
   startTime: '09:00',
   endTime: '12:30',
-  start: new Date(2026, 10, 16, 9, 0),
-  end: new Date(2026, 10, 16, 12, 30),
+  // On the clocks of the zone `renderWithProviders` gives the clinic.
+  start: new TZDate(2026, 10, 16, 9, 0, 'Europe/Warsaw'),
+  end: new TZDate(2026, 10, 16, 12, 30, 'Europe/Warsaw'),
 };
 
 function renderView({

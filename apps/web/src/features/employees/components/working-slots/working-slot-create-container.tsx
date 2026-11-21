@@ -1,3 +1,4 @@
+import { isDayOfWeek } from '@practio/dates';
 import { FormProvider } from 'react-hook-form';
 import { useTypedParams } from 'react-router-typesafe-routes';
 import { routes } from '@/shared/router';
@@ -18,10 +19,15 @@ export function WorkingSlotCreateContainer({
   const { id: employeeId } = useTypedParams(routes.employees.detail);
   const [createWorkingSlot] = useCreateWorkingSlotMutation();
   const { form, submit, isSaving } = useWorkingSlotForm({
-    employeeId,
     defaultValues: workingSlotFormDefaults,
-    save: (values) =>
-      createWorkingSlot({ employeeId, body: { dayOfWeek, ...values } }),
+    save: (values) => {
+      // The board's days come from getISODay, so this only narrows the type.
+      if (!isDayOfWeek(dayOfWeek)) {
+        throw new RangeError(`Invalid day of week ${dayOfWeek}`);
+      }
+
+      return createWorkingSlot({ employeeId, body: { dayOfWeek, ...values } });
+    },
     onSaved: onClose,
   });
 

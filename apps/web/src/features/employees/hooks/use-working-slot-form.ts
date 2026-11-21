@@ -1,38 +1,35 @@
 import { yupResolver } from '@hookform/resolvers/yup';
 import { useForm } from 'react-hook-form';
-import { toast } from 'react-toastify';
 import { type ApiError, isRtkApiError } from '@/shared/api';
 import { useTranslate } from '@/shared/i18n';
-import { useAppDispatch } from '@/shared/store';
-import {
-  invalidateWorkingSlots,
-  scheduleErrorCode,
-} from '../api/working-slots';
+import { scheduleErrorCode } from '../api/working-slots';
 import {
   type WorkingSlotInput,
   workingSlotInputSchema,
 } from '../model/working-slot-input';
 
 export interface UseWorkingSlotFormOptions {
-  /** Whose slots the form saves; refreshed when the slot turns out gone. */
-  employeeId: string;
   defaultValues: WorkingSlotInput;
   /** Sends the values; resolves to the RTK Query mutation result. */
   save: (values: WorkingSlotInput) => Promise<unknown>;
   /** Runs after a successful save, e.g. to close the form. */
   onSaved: () => void;
+  /**
+   * Runs when the slot or override was deleted elsewhere: tell the user and
+   * reload the board, which drops the slot and unmounts this form.
+   */
+  onGone?: () => void;
 }
 
 // The form behind a working-slot card: validation, saving, and the API's
 // errors put back on the form where the user can see them.
 export function useWorkingSlotForm({
-  employeeId,
   defaultValues,
   save,
   onSaved,
+  onGone,
 }: UseWorkingSlotFormOptions) {
   const { t } = useTranslate();
-  const dispatch = useAppDispatch();
   const form = useForm({
     defaultValues,
     resolver: yupResolver(workingSlotInputSchema),
@@ -62,10 +59,12 @@ export function useWorkingSlotForm({
         });
         return;
       case 'WORKING_SLOT_NOT_FOUND':
-        // Deleted elsewhere: reloading the week drops the slot and unmounts
-        // this form, so the message goes to a toast rather than the form.
-        toast.error(t('employee-schedule-slot-gone'));
-        dispatch(invalidateWorkingSlots(employeeId));
+      case 'WORKING_SLOT_OVERRIDE_NOT_FOUND':
+        if (onGone) {
+          onGone();
+          return;
+        }
+        setError('root.server', { type: 'server' });
         return;
       default:
         // No message: the form shows its generic "couldn't save" text.

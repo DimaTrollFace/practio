@@ -1,3 +1,4 @@
+import { TZDate } from '@date-fns/tz';
 import { screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { renderWithProviders } from '@/test/render';
@@ -27,6 +28,13 @@ function Edit({ slot, onView }: BaseWorkingSlotsEditProps) {
   );
 }
 
+// Monday 16 to Sunday 22 November 2026, in the zone `renderWithProviders`
+// gives the clinic.
+const week = Array.from(
+  { length: 7 },
+  (_, index) => new TZDate(2026, 10, 16 + index, 'Europe/Warsaw'),
+);
+
 function Create({ dayOfWeek, onClose }: BaseWorkingSlotsCreateProps) {
   return (
     <div data-testid={`create-${dayOfWeek}`}>
@@ -51,6 +59,7 @@ function renderSlots(
   renderWithProviders(
     <BaseWorkingSlots
       schedules={schedules}
+      dates={week}
       readOnly={readOnly}
       ComponentCreateContainer={Create}
       ComponentViewContainer={View}

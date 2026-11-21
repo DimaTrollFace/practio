@@ -1,0 +1,11 @@
+// The horizontal board is wider than most screens; it scrolls on its own.
+.root {
+  min-width: 0;
+  overflow-x: auto;
+}
+
+// The spinner overlays its nearest positioned parent.
+.loading {
+  position: relative;
+  min-height: 16rem;
+}

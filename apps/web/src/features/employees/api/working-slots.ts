@@ -20,6 +20,7 @@ export type ScheduleErrorCode =
   | 'INVALID_TIME_RANGE'
   | 'OVERLAPPING_WORKING_SLOT'
   | 'WORKING_SLOT_NOT_FOUND'
+  | 'WORKING_SLOT_OVERRIDE_NOT_FOUND'
   | 'EMPLOYEE_NOT_FOUND';
 
 /** The schedules error code of a failed request, if the body has one. */

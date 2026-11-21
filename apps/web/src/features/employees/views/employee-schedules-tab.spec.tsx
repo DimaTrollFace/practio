@@ -72,6 +72,9 @@ function respond({
     const slotId = pathname.split('/working-slots/')[1];
 
     if (pathname === '/api/auth/me') return jsonResponse(currentUser);
+    if (pathname === '/api/users/u1/working-slot-overrides') {
+      return jsonResponse([]);
+    }
 
     switch (request.method) {
       case 'GET':
@@ -135,8 +138,12 @@ function renderTab() {
   return router;
 }
 
+// The overrides board below has the same columns; these tests are about the
+// weekly one.
 const day = (dayOfWeek: number) =>
-  screen.getByTestId(`base-working-slots-day-${dayOfWeek}`);
+  within(screen.getByTestId('employee-schedule-weekly')).getByTestId(
+    `base-working-slots-day-${dayOfWeek}`,
+  );
 
 const slotTimes = (dayOfWeek: number) =>
   within(day(dayOfWeek))
@@ -281,7 +288,6 @@ describe('EmployeeSchedulesTab', () => {
       '/api/users/u1/working-slots/s1',
     );
     await expect(requests('PATCH')[0].json()).resolves.toEqual({
-      dayOfWeek: 1,
       startTime: '09:00',
       endTime: '14:00',
     });

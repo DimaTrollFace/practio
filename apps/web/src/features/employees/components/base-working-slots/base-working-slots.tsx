@@ -1,7 +1,7 @@
 import { type ComponentType, useMemo } from 'react';
-import { eachDayOfInterval, endOfWeek, getISODay, startOfWeek } from 'date-fns';
-import { type DayOfWeek, timeToDate } from '@practio/dates';
-import { useDateLocale } from '@/shared/i18n';
+import { getISODay } from 'date-fns';
+import { timeToDate } from '@practio/dates';
+import { useDateOptions, useTimeZone } from '@/shared/i18n';
 import { BaseWorkingSlotHead } from './base-working-slot-head';
 import { BaseWorkingSlotExistContainer } from './base-working-slot-exist-container';
 import { BaseWorkingSlotNewContainer } from './base-working-slot-new-container';
@@ -16,7 +16,7 @@ import type {
 
 /**
  * The building block for a weekly slots board: one column per day of the
- * current week, each with its slots and an add button. It owns layout and
+ * given week, each with its slots and an add button. It owns layout and
  * view/edit/create switching only; the caller supplies the containers that
  * load, render and save slots, so a schedule and its overrides can share it.
  */
@@ -24,6 +24,10 @@ export interface BaseWorkingSlotsProps<S extends WorkingSlotSchedule> {
   orientation?: 'vertical' | 'horizontal';
   /** Hides the add buttons; the view container decides how to lock its slot. */
   readOnly?: boolean;
+  /** The days to show, one column each (see `useWeek`). */
+  dates: Date[];
+  /** Shows each column's date under its weekday, for date-bound slots. */
+  showDates?: boolean;
   schedules: S[];
   ComponentCreateContainer: ComponentType<BaseWorkingSlotsCreateProps>;
   ComponentViewContainer: ComponentType<BaseWorkingSlotsViewProps<S>>;
@@ -32,37 +36,29 @@ export interface BaseWorkingSlotsProps<S extends WorkingSlotSchedule> {
 
 export const BaseWorkingSlots = <S extends WorkingSlotSchedule>({
   schedules,
+  dates,
+  showDates = false,
   orientation = 'horizontal',
   readOnly = false,
   ComponentCreateContainer,
   ComponentViewContainer,
   ComponentEditContainer,
 }: BaseWorkingSlotsProps<S>) => {
-  const locale = useDateLocale();
-
-  // The current week; its first day follows the date locale (`useDateLocale`).
-  const dates = useMemo(() => {
-    const today = new Date();
-    const start = startOfWeek(today, { locale });
-    const end = endOfWeek(today, { locale });
-
-    return eachDayOfInterval({
-      start,
-      end,
-    });
-  }, [locale]);
+  const options = useDateOptions();
+  const timeZone = useTimeZone();
 
   const items = useMemo(() => {
     return dates.map((date) => {
-      // ISO numbering (Monday 1 … Sunday 7), as `DayOfWeek` in @practio/dates.
-      const dayOfWeek = getISODay(date) as DayOfWeek;
+      const dayOfWeek = getISODay(date, options);
       const workingSlots = schedules
         .filter((schedule) => schedule.dayOfWeek === dayOfWeek)
         .map((schedule) => {
+          // The instants the clinic's clocks show these times on this day;
+          // `useFormatDate` reads them back on the same clocks.
           return {
             ...schedule,
-            start: timeToDate(schedule.startTime, { date }),
-            end: timeToDate(schedule.endTime, { date }),
+            start: timeToDate(schedule.startTime, { date, timeZone }),
+            end: timeToDate(schedule.endTime, { date, timeZone }),
           };
         })
         .sort((a, b) => {
@@ -75,7 +71,7 @@ export const BaseWorkingSlots = <S extends WorkingSlotSchedule>({
         workingSlots,
       };
     });
-  }, [schedules, dates]);
+  }, [schedules, dates, options, timeZone]);
 
   return (
     <div
@@ -90,7 +86,11 @@ export const BaseWorkingSlots = <S extends WorkingSlotSchedule>({
             className={styles.column}
             data-testid={`base-working-slots-day-${item.dayOfWeek}`}
           >
-            <BaseWorkingSlotHead date={item.date} className={styles.header} />
+            <BaseWorkingSlotHead
+              date={item.date}
+              showDate={showDates}
+              className={styles.header}
+            />
             <div className={styles.group}>
               {workingSlots.map((workingSlot) => {
                 return (
@@ -107,6 +107,7 @@ export const BaseWorkingSlots = <S extends WorkingSlotSchedule>({
                 <BaseWorkingSlotNewContainer
                   ComponentCreateContainer={ComponentCreateContainer}
                   dayOfWeek={item.dayOfWeek}
+                  date={item.date}
                 />
               )}
             </div>

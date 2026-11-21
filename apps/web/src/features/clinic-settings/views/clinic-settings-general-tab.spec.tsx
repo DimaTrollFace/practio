@@ -26,7 +26,7 @@ function jsonResponse(body: unknown, status = 200): Response {
 }
 
 const settings = {
-  timeZone: 'Europe/Kyiv',
+  timeZone: 'Europe/Warsaw',
   title: 'Practio Clinic',
   description: 'Family clinic in Kyiv.',
   updatedAt: '2026-01-02T03:04:05.000Z',
@@ -141,7 +141,14 @@ describe('ClinicSettingsGeneralTab', () => {
     expect(textbox('clinic-settings-description').value).toBe(
       'Family clinic in Kyiv.',
     );
-    expect(textbox('clinic-settings-time-zone').value).toBe('Europe/Kyiv');
+    // An Autocomplete: its input is a combobox, not a textbox.
+    expect(
+      (
+        within(screen.getByTestId('clinic-settings-time-zone')).getByRole(
+          'combobox',
+        ) as HTMLInputElement
+      ).value,
+    ).toBe('Europe/Warsaw');
   });
 
   it('saves the changes', async () => {
@@ -158,7 +165,7 @@ describe('ClinicSettingsGeneralTab', () => {
     await expect(patchRequests()[0].json()).resolves.toEqual({
       title: 'Kyiv Clinic',
       description: 'Family clinic in Kyiv.',
-      timeZone: 'Europe/Kyiv',
+      timeZone: 'Europe/Warsaw',
     });
     // Saved, so there is nothing left to cancel.
     await waitFor(() =>

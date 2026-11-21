@@ -5,7 +5,7 @@ import { TIME_ZONES, useSourceTimezones } from './use-source-timezones';
 describe('TIME_ZONES', () => {
   it('lists UTC and the IANA zones, sorted', () => {
     expect(TIME_ZONES).toContain('UTC');
-    expect(TIME_ZONES).toContain('Europe/Kyiv');
+    expect(TIME_ZONES).toContain('Europe/Warsaw');
     expect(TIME_ZONES).toEqual([...TIME_ZONES].sort());
   });
 });
@@ -16,8 +16,8 @@ describe('useSourceTimezones', () => {
 
     expect(result.current.data).toHaveLength(TIME_ZONES.length);
     expect(result.current.data).toContainEqual({
-      id: 'Europe/Kyiv',
-      title: 'Europe/Kyiv',
+      id: 'Europe/Warsaw',
+      title: 'Europe/Warsaw',
     });
   });
 

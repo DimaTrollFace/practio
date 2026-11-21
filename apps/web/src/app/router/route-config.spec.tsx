@@ -51,7 +51,7 @@ const ada: CurrentUser = {
 };
 
 const clinicSettings = {
-  timeZone: 'Europe/Kyiv',
+  timeZone: 'Europe/Warsaw',
   title: 'Practio Clinic',
   description: 'Family clinic in Kyiv.',
   updatedAt: '2026-01-02T03:04:05.000Z',

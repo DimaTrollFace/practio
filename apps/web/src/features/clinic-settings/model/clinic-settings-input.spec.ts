@@ -5,7 +5,7 @@ import { clinicSettingsInputSchema } from './clinic-settings-input';
 const valid = {
   title: 'Practio Clinic',
   description: 'Family clinic in Kyiv.',
-  timeZone: 'Europe/Kyiv',
+  timeZone: 'Europe/Warsaw',
 };
 
 async function invalidPaths(values: Record<string, unknown>) {

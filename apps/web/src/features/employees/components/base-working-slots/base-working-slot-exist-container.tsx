@@ -1,4 +1,3 @@
-import type { DayOfWeek } from '@practio/dates';
 import type { ComponentType } from 'react';
 import { useOpen } from '@/shared/ui';
 import type {
@@ -9,7 +8,7 @@ import type {
 } from './types';
 
 interface BaseWorkingSlotExistContainerProps<S extends WorkingSlotSchedule> {
-  dayOfWeek: DayOfWeek;
+  dayOfWeek: number;
   slot: WorkingSlot<S>;
   ComponentViewContainer: ComponentType<BaseWorkingSlotsViewProps<S>>;
   ComponentEditContainer: ComponentType<BaseWorkingSlotsEditProps<S>>;

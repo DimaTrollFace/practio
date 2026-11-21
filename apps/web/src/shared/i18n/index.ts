@@ -4,6 +4,9 @@ export {
   DateLocaleProvider,
   getDateLocale,
   useDateLocale,
+  useDateOptions,
   useFormatDate,
+  useTimeZone,
+  useToday,
 } from './date-locale';
-export type { DateLocaleProviderProps } from './date-locale';
+export type { DateLocaleProviderProps, DateOptions } from './date-locale';
