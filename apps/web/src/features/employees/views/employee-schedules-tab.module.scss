@@ -16,6 +16,16 @@
   min-width: 0;
 }
 
+// The section title on the left, the week picker on the right; the picker
+// wraps under the title when there's no room.
+.heading {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.6rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
 .section {
   display: flex;
   flex-direction: column;

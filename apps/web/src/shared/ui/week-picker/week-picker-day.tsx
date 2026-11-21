@@ -1,0 +1,38 @@
+import type { Dayjs } from '@practio/dates';
+import { PickerDay, type PickerDayProps } from '@mui/x-date-pickers/PickerDay';
+import clsx from 'clsx';
+import { useWeekPickerContext } from './week-picker-context';
+import styles from './week-picker-day.module.scss';
+
+const isSameWeek = (day: Dayjs, other: Dayjs | null) =>
+  other !== null && day.startOf('week').isSame(other.startOf('week'), 'day');
+
+/** A calendar day that highlights its whole week: the chosen one and the hovered one. */
+export function WeekPickerDay({ day, className, ...rest }: PickerDayProps) {
+  const { weekStart, hoveredDay, onHoverDay } = useWeekPickerContext();
+  const date: Dayjs = day;
+  const isChosen = isSameWeek(date, weekStart);
+  const isHovered = !isChosen && isSameWeek(date, hoveredDay);
+  const isInWeek = isChosen || isHovered;
+  const weekday = date.diff(date.startOf('week'), 'day');
+
+  return (
+    <PickerDay
+      {...rest}
+      day={day}
+      // The week's band shows the selection; a lone selected circle would
+      // stand out of it. `selected` still reaches assistive tech.
+      isVisuallySelected={false}
+      className={clsx(
+        styles.root,
+        isChosen && styles.chosen,
+        isHovered && styles.hovered,
+        isInWeek && weekday === 0 && styles.first,
+        isInWeek && weekday === 6 && styles.last,
+        className,
+      )}
+      onPointerEnter={() => onHoverDay(date)}
+      onPointerLeave={() => onHoverDay(null)}
+    />
+  );
+}

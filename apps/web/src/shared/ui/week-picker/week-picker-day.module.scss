@@ -1,0 +1,38 @@
+// Days of a highlighted week join into one band with rounded ends.
+.root {
+  // No gap between days, and as wide as a day plus its usual margins, so the
+  // calendar keeps its width.
+  --PickerDay-horizontalMargin: 0;
+
+  width: 4rem;
+  border-radius: 0;
+}
+
+.chosen {
+  background-color: var(--mui-palette-primary-main);
+  color: var(--mui-palette-primary-contrastText);
+
+  &:hover,
+  &:focus {
+    background-color: var(--mui-palette-primary-dark);
+  }
+}
+
+.hovered {
+  background-color: var(--mui-palette-action-hover);
+
+  &:hover,
+  &:focus {
+    background-color: var(--mui-palette-action-hover);
+  }
+}
+
+.first {
+  border-top-left-radius: 50%;
+  border-bottom-left-radius: 50%;
+}
+
+.last {
+  border-top-right-radius: 50%;
+  border-bottom-right-radius: 50%;
+}

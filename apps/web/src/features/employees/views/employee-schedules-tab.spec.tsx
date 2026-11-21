@@ -8,6 +8,7 @@ import { setScreen } from '@/test/media';
 import { renderWithProviders } from '@/test/render';
 import { loadCurrentUser } from '@/test/session';
 import { setupUser } from '@/test/user';
+import { workingSlotOverridesApi } from '../api/working-slot-overrides';
 import { workingSlotsApi, type WorkingSlotDto } from '../api/working-slots';
 import { EmployeeSchedulesTab } from './employee-schedules-tab';
 
@@ -120,6 +121,15 @@ const requests = (method: string) =>
     .map(([input]) => input as Request)
     .filter((request) => request.method === method);
 
+// `from..to` of every overrides request, in order.
+const overrideRanges = () =>
+  requests('GET')
+    .map((request) => new URL(request.url))
+    .filter((url) => url.pathname === '/api/users/u1/working-slot-overrides')
+    .map(
+      (url) => `${url.searchParams.get('from')}..${url.searchParams.get('to')}`,
+    );
+
 const openRouters: ReturnType<typeof createMemoryRouter>[] = [];
 
 function renderTab() {
@@ -170,6 +180,7 @@ describe('EmployeeSchedulesTab', () => {
     clearAccessToken();
     setScreen('desktop');
     store.dispatch(workingSlotsApi.util.resetApiState());
+    store.dispatch(workingSlotOverridesApi.util.resetApiState());
     store.dispatch(sessionApi.util.resetApiState());
   });
 
@@ -187,6 +198,28 @@ describe('EmployeeSchedulesTab', () => {
 
     expect(slotTimes(1)).toEqual(['09:00 - 13:00']);
     expect(slotTimes(2)).toEqual([]);
+  });
+
+  it('loads the overrides of the week the picker moves to', async () => {
+    // Only Date: user-event and MUI transitions keep their real timers.
+    vi.useFakeTimers({ toFake: ['Date'], shouldAdvanceTime: true });
+    vi.setSystemTime(new Date('2026-11-18T12:00:00Z'));
+    try {
+      const user = setupUser();
+      respond();
+      await loadCurrentUser();
+      renderTab();
+      await board();
+
+      await user.click(screen.getByTestId('week-picker-next'));
+
+      await waitFor(() =>
+        expect(overrideRanges()).toContain('2026-11-23..2026-11-29'),
+      );
+      expect(overrideRanges()).toContain('2026-11-16..2026-11-22');
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it('offers a retry when the slots fail to load', async () => {

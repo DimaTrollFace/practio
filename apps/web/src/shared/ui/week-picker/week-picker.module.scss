@@ -1,0 +1,15 @@
+.root {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+}
+
+// Wide enough for the longest label, "29 Dec 2025 – 4 Jan 2026".
+.field {
+  width: 24rem;
+
+  input {
+    cursor: pointer;
+  }
+}

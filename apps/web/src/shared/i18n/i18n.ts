@@ -181,6 +181,10 @@ void i18n.use(initReactI18next).init({
         'employee-load-failed':
           'Something went wrong. Check your connection and try again.',
         retry: 'Retry',
+        'week-picker-previous': 'Previous week',
+        'week-picker-next': 'Next week',
+        'week-picker-this-week': 'Go to this week',
+        'week-picker-choose': 'Choose a week',
         'action-cancel': 'Cancel',
         'action-confirm': 'Confirm',
         'action-create': 'Create',

@@ -1,10 +1,11 @@
 import { Divider, Typography, useMediaQuery, useTheme } from '@mui/material';
 import { Permission } from '@practio/permissions';
+import { useState } from 'react';
 import { useTypedParams } from 'react-router-typesafe-routes';
 import { useToday, useTranslate } from '@/shared/i18n';
 import { routes } from '@/shared/router';
 import { useHasPermission } from '@/shared/session';
-import { Loading } from '@/shared/ui';
+import { Loading, WeekPicker } from '@/shared/ui';
 import { useWorkingSlotsQuery } from '../api/working-slots';
 import { BaseWorkingSlots } from '../components/base-working-slots';
 import { EmployeeLoadError } from '../components/employee-load-error';
@@ -25,7 +26,9 @@ export function EmployeeSchedulesTab() {
   const { data: slots, error, isLoading, refetch } = useWorkingSlotsQuery(id);
   // The clinic's today, not the browser's: near midnight they can differ.
   const today = useToday();
-  const week = useWeek(today);
+  // Undefined until the user picks a week: then the clinic's current week.
+  const [weekAnchor, setWeekAnchor] = useState<Date>(today);
+  const week = useWeek(weekAnchor);
   const hasPermission = useHasPermission();
   const readOnly = !hasPermission(Permission.EmployeesWrite);
   const theme = useTheme();
@@ -76,13 +79,16 @@ export function EmployeeSchedulesTab() {
         className={styles.section}
         data-testid="employee-schedule-overrides"
       >
-        <div>
-          <Typography variant="h5" component="h2">
-            {t('employee-schedule-overrides-title')}
-          </Typography>
-          <Typography variant="body2" color="text.secondary">
-            {t('employee-schedule-overrides-hint')}
-          </Typography>
+        <div className={styles.heading}>
+          <div>
+            <Typography variant="h5" component="h2">
+              {t('employee-schedule-overrides-title')}
+            </Typography>
+            <Typography variant="body2" color="text.secondary">
+              {t('employee-schedule-overrides-hint')}
+            </Typography>
+          </div>
+          <WeekPicker value={weekAnchor} onChange={setWeekAnchor} />
         </div>
         <WorkingSlotOverridesBoard
           employeeId={id}
