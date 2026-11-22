@@ -2,7 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { ScheduleModule } from '@nestjs/schedule';
-import { ThrottlerModule } from '@nestjs/throttler';
+import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
 import {
   AccessTokenGuard,
   AuthModule,
@@ -14,6 +14,7 @@ import { PatientsModule } from '../modules/patients/patients.module';
 import { SchedulesModule } from '../modules/schedules/schedules.module';
 import { UsersModule } from '../modules/users/users.module';
 import { DatabaseModule } from '../shared/database/database.module';
+import { outsideGroup, userOrIpTracker } from '../shared/throttle';
 
 @Module({
   imports: [
@@ -25,15 +26,34 @@ import { DatabaseModule } from '../shared/database/database.module';
     ThrottlerModule.forRootAsync({
       inject: [ConfigService],
       useFactory: (config: ConfigService) => {
-        const ipLimit = readIpLimit(config);
+        const defaultLimit = readPositiveInt({
+          config,
+          key: 'THROTTLE_DEFAULT_LIMIT',
+          fallback: DEFAULT_LIMIT,
+        });
+        const ipLimit = readPositiveInt({
+          config,
+          key: 'THROTTLE_IP_LIMIT',
+          fallback: DEFAULT_IP_LIMIT,
+        });
+        const inLogin = outsideGroup('login');
+        const inReset = outsideGroup('reset');
 
         return {
           errorMessage: 'Too Many Requests',
           throttlers: [
-            { name: 'login-ip', ttl: 900_000, limit: ipLimit },
-            { name: 'login-email', ttl: 900_000, limit: 5 },
-            { name: 'reset-ip', ttl: 900_000, limit: ipLimit },
-            { name: 'reset-email', ttl: 900_000, limit: 5 },
+            // Every route, per user when signed in and per IP otherwise.
+            {
+              name: 'default',
+              ttl: 60_000,
+              limit: defaultLimit,
+              getTracker: userOrIpTracker,
+            },
+            // Only on routes tagged @ThrottleGroup('login' | 'reset').
+            { name: 'login-ip', ttl: 900_000, limit: ipLimit, skipIf: inLogin },
+            { name: 'login-email', ttl: 900_000, limit: 5, skipIf: inLogin },
+            { name: 'reset-ip', ttl: 900_000, limit: ipLimit, skipIf: inReset },
+            { name: 'reset-email', ttl: 900_000, limit: 5, skipIf: inReset },
           ],
         };
       },
@@ -52,19 +72,30 @@ import { DatabaseModule } from '../shared/database/database.module';
     { provide: APP_GUARD, useExisting: AccessTokenGuard },
     // Then the token's role must grant any @RequirePermissions() on the route.
     { provide: APP_GUARD, useExisting: PermissionsGuard },
+    // Last, so the signed-in user is known and is counted by ID.
+    { provide: APP_GUARD, useClass: ThrottlerGuard },
   ],
 })
 export class AppModule {}
 
+// Requests per caller per minute, on every route. The e2e server raises it:
+// every test runs as a few users from one IP.
+const DEFAULT_LIMIT = 120;
+// Requests per IP per 15 minutes, for login and for reset. The e2e server
+// raises it too. Per-email limits stay fixed.
 const DEFAULT_IP_LIMIT = 20;
 
-// Requests per IP per 15 minutes, for login and for reset. The e2e server
-// raises it: every test comes from one IP. Per-email limits stay fixed.
-function readIpLimit(config: ConfigService): number {
-  const limit = Number(config.get('THROTTLE_IP_LIMIT', DEFAULT_IP_LIMIT));
-  if (!Number.isSafeInteger(limit) || limit <= 0) {
-    throw new Error('THROTTLE_IP_LIMIT must be a positive integer');
+interface ReadPositiveIntInput {
+  config: ConfigService;
+  key: string;
+  fallback: number;
+}
+
+function readPositiveInt({ config, key, fallback }: ReadPositiveIntInput) {
+  const value = Number(config.get(key, fallback));
+  if (!Number.isSafeInteger(value) || value <= 0) {
+    throw new Error(`${key} must be a positive integer`);
   }
 
-  return limit;
+  return value;
 }

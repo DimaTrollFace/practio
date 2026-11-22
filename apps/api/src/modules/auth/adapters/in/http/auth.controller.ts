@@ -9,7 +9,6 @@ import {
   Req,
   Res,
   UseFilters,
-  UseGuards,
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
@@ -22,7 +21,7 @@ import {
   ApiTooManyRequestsResponse,
   ApiUnauthorizedResponse,
 } from '@nestjs/swagger';
-import { SkipThrottle, Throttle, ThrottlerGuard } from '@nestjs/throttler';
+import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import type { CookieOptions, Request, Response } from 'express';
 import type { AccessTokenClaims } from '../../../application/ports/out/access-token-reader';
 import { GetCurrentUserUseCase } from '../../../application/use-cases/get-current-user.use-case';
@@ -35,6 +34,7 @@ import { InvalidRefreshTokenError } from '../../../domain/errors/invalid-refresh
 import { AuthExceptionFilter } from './auth-exception.filter';
 import { CurrentUser } from '../../../../../shared/current-user';
 import { Public } from '../../../../../shared/public.decorator';
+import { ThrottleGroup } from '../../../../../shared/throttle';
 import { AuthErrorResponseDto } from './dto/auth-error.response.dto';
 import { CurrentUserResponseDto } from './dto/current-user.response.dto';
 import { ForgotPasswordRequestDto } from './dto/forgot-password.request.dto';
@@ -90,8 +90,7 @@ export class AuthController {
   @Post('login')
   @Public()
   @HttpCode(HttpStatus.OK)
-  @UseGuards(ThrottlerGuard)
-  @SkipThrottle({ 'reset-email': true, 'reset-ip': true })
+  @ThrottleGroup('login')
   @Throttle({ 'login-email': { getTracker: loginTracker } })
   @ApiOkResponse({
     type: LoginResponseDto,
@@ -121,8 +120,7 @@ export class AuthController {
   @Post('forgot-password')
   @Public()
   @HttpCode(HttpStatus.ACCEPTED)
-  @UseGuards(ThrottlerGuard)
-  @SkipThrottle({ 'login-email': true, 'login-ip': true })
+  @ThrottleGroup('reset')
   @Throttle({ 'reset-email': { getTracker: loginTracker } })
   @ApiAcceptedResponse({
     type: ForgotPasswordResponseDto,
@@ -151,12 +149,9 @@ export class AuthController {
   @Post('reset-password')
   @Public()
   @HttpCode(HttpStatus.NO_CONTENT)
-  @UseGuards(ThrottlerGuard)
-  @SkipThrottle({
-    'login-email': true,
-    'login-ip': true,
-    'reset-email': true,
-  })
+  @ThrottleGroup('reset')
+  // The body has no email, so only the per-IP reset limit applies.
+  @SkipThrottle({ 'reset-email': true })
   @ApiNoContentResponse({
     description: 'Password updated. No access token and no refresh cookie.',
   })

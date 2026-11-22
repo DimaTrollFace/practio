@@ -3,7 +3,6 @@ import 'reflect-metadata';
 import { Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { Test, type TestingModule } from '@nestjs/testing';
-import { ThrottlerGuard } from '@nestjs/throttler';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Request, Response } from 'express';
 import { AccessTokenClaims } from '../../../application/ports/out/access-token-reader';
@@ -142,8 +141,6 @@ async function createController(nodeEnv: string) {
       },
     ],
   })
-    .overrideGuard(ThrottlerGuard)
-    .useValue({ canActivate: () => true })
     .overrideGuard(AccessTokenGuard)
     .useValue({ canActivate: () => true })
     .compile();
