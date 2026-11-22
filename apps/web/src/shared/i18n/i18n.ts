@@ -258,6 +258,7 @@ void i18n.use(initReactI18next).init({
         'notes-label': 'Notes',
         'notes-placeholder': 'Allergies, preferences, anything worth knowing.',
         retry: 'Retry',
+        refresh: 'Refresh',
         'week-picker-previous': 'Previous week',
         'week-picker-next': 'Next week',
         'week-picker-this-week': 'Go to this week',

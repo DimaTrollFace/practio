@@ -51,6 +51,8 @@ export type { PaginationProps } from './pagination';
 export { PageState } from './page-state';
 export type { PageStateProps } from './page-state';
 export { PractioLogo } from './practio-logo';
+export { RefreshButton } from './refresh-button';
+export type { RefreshButtonProps } from './refresh-button';
 export { ScrollRow } from './scroll-row';
 export type { ScrollRowProps } from './scroll-row';
 export { Select } from './select';

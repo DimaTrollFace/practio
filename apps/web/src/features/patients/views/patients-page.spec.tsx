@@ -190,6 +190,21 @@ describe('PatientsPage', () => {
     await waitFor(() => expect(bodyRows()).toHaveLength(1));
   });
 
+  it('reloads the list with the same query from Refresh', async () => {
+    const user = setupUser();
+    respondWith(30);
+    renderPage('/patients?p=2');
+    await waitFor(() => expect(bodyRows()).toHaveLength(1));
+    const before = patientsQueries().length;
+
+    const refresh = screen.getByTestId<HTMLButtonElement>('patients-refresh');
+    await waitFor(() => expect(refresh.disabled).toBe(false));
+    await user.click(refresh);
+
+    await waitFor(() => expect(patientsQueries()).toHaveLength(before + 1));
+    expect(lastQuery()).toMatchObject({ offset: '10' });
+  });
+
   it('requests the page and page size from the URL', async () => {
     respondWith(100);
     renderPage('/patients?p=2&t=25');

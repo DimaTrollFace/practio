@@ -13,6 +13,7 @@ import {
   HeaderSlotContent,
   ListResult,
   Pagination,
+  RefreshButton,
 } from '@/shared/ui';
 import { useEmployeesQuery } from '../api/employees';
 import { EmployeesDataProvider } from '../components/employees-data-provider';
@@ -49,7 +50,7 @@ function EmployeesView() {
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const View = isMobile ? EmployeesMobileView : EmployeesDesktopView;
 
-  const actions = hasPermission(Permission.EmployeesWrite) ? (
+  const add = hasPermission(Permission.EmployeesWrite) ? (
     <Button
       component={RouterLink}
       to={routes.employees.new.$buildPath({})}
@@ -72,7 +73,14 @@ function EmployeesView() {
         >
           {t('employees-title')}
         </Typography>
-        {actions ? <HeaderActions>{actions}</HeaderActions> : null}
+        <HeaderActions>
+          <RefreshButton
+            onRefresh={refetch}
+            isLoading={isFetching}
+            data-testid="employees-refresh"
+          />
+          {add}
+        </HeaderActions>
       </HeaderSlotContent>
       <DataGridContainer>
         <DataGridSegment>

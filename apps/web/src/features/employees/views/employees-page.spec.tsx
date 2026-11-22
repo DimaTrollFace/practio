@@ -157,6 +157,31 @@ describe('EmployeesPage', () => {
     expect(screen.queryByTestId('employees-add')).toBeNull();
   });
 
+  it('reloads the list with the same query from Refresh', async () => {
+    const user = setupUser();
+    respondWith(30);
+    renderPage('/employees?p=2');
+    await waitFor(() => expect(bodyRows()).toHaveLength(1));
+    const before = usersQueries().length;
+
+    const refresh = screen.getByTestId<HTMLButtonElement>('employees-refresh');
+    await waitFor(() => expect(refresh.disabled).toBe(false));
+    await user.click(refresh);
+
+    await waitFor(() => expect(usersQueries()).toHaveLength(before + 1));
+    expect(lastQuery()).toMatchObject({ offset: '10' });
+  });
+
+  it('offers Refresh to a role that may only read employees', async () => {
+    currentUser = { ...admin, role: 'doctor' };
+    respondWith(1);
+    await loadCurrentUser();
+    renderPage();
+
+    await waitFor(() => expect(bodyRows()).toHaveLength(1));
+    expect(screen.getByTestId('employees-refresh')).toBeTruthy();
+  });
+
   it('lists the employees, each linking to its General tab', async () => {
     respondWith(1);
     renderPage();

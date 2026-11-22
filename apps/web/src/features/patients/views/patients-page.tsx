@@ -13,6 +13,7 @@ import {
   HeaderSlotContent,
   ListResult,
   Pagination,
+  RefreshButton,
 } from '@/shared/ui';
 import { usePatientsQuery } from '../api/patients';
 import { PatientsDataProvider } from '../components/patients-data-provider';
@@ -49,7 +50,7 @@ function PatientsView() {
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const View = isMobile ? PatientsMobileView : PatientsDesktopView;
 
-  const actions = hasPermission(Permission.PatientsWrite) ? (
+  const add = hasPermission(Permission.PatientsWrite) ? (
     <Button
       component={RouterLink}
       to={routes.patients.new.$buildPath({})}
@@ -72,7 +73,14 @@ function PatientsView() {
         >
           {t('patients-title')}
         </Typography>
-        {actions ? <HeaderActions>{actions}</HeaderActions> : null}
+        <HeaderActions>
+          <RefreshButton
+            onRefresh={refetch}
+            isLoading={isFetching}
+            data-testid="patients-refresh"
+          />
+          {add}
+        </HeaderActions>
       </HeaderSlotContent>
       <DataGridContainer>
         <DataGridSegment>

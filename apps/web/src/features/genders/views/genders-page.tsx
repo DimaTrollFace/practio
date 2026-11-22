@@ -7,6 +7,7 @@ import {
   HeaderActions,
   HeaderSlotContent,
   ListResult,
+  RefreshButton,
   useOpen,
 } from '@/shared/ui';
 import { useGendersQuery } from '../api/genders';
@@ -37,6 +38,11 @@ export function GendersPage() {
           {t('genders-title')}
         </Typography>
         <HeaderActions>
+          <RefreshButton
+            onRefresh={refetch}
+            isLoading={isFetching}
+            data-testid="genders-refresh"
+          />
           <Button
             variant="contained"
             startIcon={<AddOutlined />}

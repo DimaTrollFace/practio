@@ -166,6 +166,20 @@ describe('GendersPage', () => {
     expect(await rowOf('Female')).toBeTruthy();
   });
 
+  it('reloads the list from Refresh', async () => {
+    const user = setupUser();
+    respond();
+    renderPage();
+    await rowOf('Female');
+    const before = requests('GET').length;
+
+    const refresh = screen.getByTestId<HTMLButtonElement>('genders-refresh');
+    await waitFor(() => expect(refresh.disabled).toBe(false));
+    await user.click(refresh);
+
+    await waitFor(() => expect(requests('GET')).toHaveLength(before + 1));
+  });
+
   it('adds a gender from the dialog, trimming the title', async () => {
     const user = setupUser();
     respond();
