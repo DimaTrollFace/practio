@@ -47,15 +47,16 @@ function isCreateRequest(input: Parameters<typeof fetch>[0]): boolean {
   );
 }
 
-// Answers the genders, and the create request with the given status.
-function respondToCreate(status: number) {
+// Answers the genders, and the create request with the given status and,
+// when it fails, `errorBody`.
+function respondToCreate(status: number, errorBody: unknown = null) {
   fetchMock.mockImplementation(async (input) => {
     if (!isCreateRequest(input)) {
       return jsonResponse([{ id: FEMALE_ID, title: 'Female' }]);
     }
     return status === 201
       ? jsonResponse(created, 201)
-      : jsonResponse(null, status);
+      : jsonResponse(errorBody, status);
   });
 }
 
@@ -191,6 +192,30 @@ describe('PatientCreatePage', () => {
         screen.getByTestId('patient-submit').hasAttribute('disabled'),
       ).toBe(false),
     );
+    expect(router.state.location.pathname).toBe('/patients/new');
+  });
+
+  it('marks the gender when the server no longer knows it', async () => {
+    const user = setupUser();
+    respondToCreate(400, { statusCode: 400, code: 'patient-gender-not-found' });
+    const router = renderPage();
+
+    await fillNames(user);
+    const gender = within(screen.getByTestId('patient-gender')).getByRole(
+      'combobox',
+    );
+    await user.click(gender);
+    await user.click(await screen.findByRole('option', { name: 'Female' }));
+    await user.click(screen.getByTestId('patient-submit'));
+
+    expect(
+      await within(screen.getByTestId('patient-gender')).findByText(
+        'patient-gender-not-found',
+      ),
+    ).toBeTruthy();
+    expect(gender.getAttribute('aria-invalid')).toBe('true');
+    expect(screen.queryByText('patient-create-failed')).toBeNull();
+    expect(createRequests()).toHaveLength(1);
     expect(router.state.location.pathname).toBe('/patients/new');
   });
 

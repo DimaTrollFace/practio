@@ -159,9 +159,9 @@ describe('GendersPage', () => {
     respond({ loadStatus: 500 });
     renderPage();
 
-    await screen.findByTestId('genders-load-failed');
+    await screen.findByTestId('list-result-error');
     respond();
-    await user.click(screen.getByTestId('genders-retry'));
+    await user.click(screen.getByTestId('list-result-retry'));
 
     expect(await rowOf('Female')).toBeTruthy();
   });

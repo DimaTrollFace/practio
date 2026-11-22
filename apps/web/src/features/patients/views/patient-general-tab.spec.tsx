@@ -51,9 +51,15 @@ interface Answers {
   loadStatus?: number;
   /** Status of PATCH /api/patients/p1. */
   saveStatus?: number;
+  /** Body of a failed PATCH. */
+  saveErrorBody?: unknown;
 }
 
-function respond({ loadStatus = 200, saveStatus = 200 }: Answers = {}) {
+function respond({
+  loadStatus = 200,
+  saveStatus = 200,
+  saveErrorBody = null,
+}: Answers = {}) {
   // The stored patient, so a refetch after a save returns the saved values.
   let stored = ada;
   let deleted = false;
@@ -70,7 +76,7 @@ function respond({ loadStatus = 200, saveStatus = 200 }: Answers = {}) {
     }
     if (deleted) return jsonResponse(null, 404);
     if (request.method === 'PATCH') {
-      if (saveStatus !== 200) return jsonResponse(null, saveStatus);
+      if (saveStatus !== 200) return jsonResponse(saveErrorBody, saveStatus);
       stored = { ...stored, ...(await request.clone().json()) };
       return jsonResponse(stored);
     }
@@ -212,6 +218,28 @@ describe('PatientGeneralTab', () => {
     await user.click(submitButton());
 
     expect(await screen.findByText('patient-save-failed')).toBeTruthy();
+    expect((textbox('patient-first-name') as HTMLInputElement).value).toBe(
+      'Adax',
+    );
+  });
+
+  it('shows a future date of birth the server refused under its field', async () => {
+    const user = setupUser();
+    respond({
+      saveStatus: 400,
+      saveErrorBody: { statusCode: 400, code: 'patient-date-of-birth-future' },
+    });
+    renderPage();
+    await screen.findByTestId('patient-general-form');
+    await editableForm();
+
+    await user.type(textbox('patient-first-name'), 'x');
+    await user.click(submitButton());
+
+    expect(
+      await screen.findByText('patient-date-of-birth-future'),
+    ).toBeTruthy();
+    expect(screen.queryByText('patient-save-failed')).toBeNull();
     expect((textbox('patient-first-name') as HTMLInputElement).value).toBe(
       'Adax',
     );

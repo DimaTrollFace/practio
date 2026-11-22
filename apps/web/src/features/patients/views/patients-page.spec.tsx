@@ -60,8 +60,9 @@ function methodOf(input: Parameters<typeof fetch>[0]): string {
 }
 
 // Answers the current user, the genders, and every patients request with one
-// row and the given total. Once a delete succeeds, the list comes back empty.
-function respondWith(total: number) {
+// row and the given total, or with `listStatus` when it is an error. Once a
+// delete succeeds, the list comes back empty.
+function respondWith(total: number, { listStatus = 200 } = {}) {
   let deleted = false;
   fetchMock.mockImplementation(async (input) => {
     const { pathname } = urlOf(input);
@@ -72,6 +73,9 @@ function respondWith(total: number) {
     if (methodOf(input) === 'DELETE') {
       deleted = true;
       return new Response(null, { status: 204 });
+    }
+    if (listStatus !== 200) {
+      return jsonResponse({ statusCode: listStatus }, listStatus);
     }
     const left = deleted ? 0 : total;
     return jsonResponse({
@@ -171,6 +175,19 @@ describe('PatientsPage', () => {
     renderPage();
 
     expect(await screen.findByTestId('list-result-empty')).toBeTruthy();
+  });
+
+  it('offers a retry instead of the empty state when the list fails', async () => {
+    const user = setupUser();
+    respondWith(1, { listStatus: 500 });
+    renderPage();
+
+    await screen.findByTestId('list-result-error');
+    expect(screen.queryByTestId('list-result-empty')).toBeNull();
+    respondWith(1);
+    await user.click(screen.getByTestId('list-result-retry'));
+
+    await waitFor(() => expect(bodyRows()).toHaveLength(1));
   });
 
   it('requests the page and page size from the URL', async () => {

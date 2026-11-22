@@ -64,7 +64,8 @@ export class PatientsController {
   @RequirePermissions(Permission.PatientsWrite)
   @ApiCreatedResponse({ type: PatientResponseDto, description: 'The patient.' })
   @ApiBadRequestResponse({
-    description: 'Invalid body, unknown gender or future date of birth.',
+    description:
+      'Invalid body, unknown gender (code `patient-gender-not-found`) or future date of birth (code `patient-date-of-birth-future`).',
   })
   @ApiUnauthorizedResponse({ description: 'Missing or invalid access token.' })
   @ApiForbiddenResponse({ description: 'The role lacks patients:write.' })
@@ -100,7 +101,8 @@ export class PatientsController {
     description: 'The patient after the change.',
   })
   @ApiBadRequestResponse({
-    description: 'Invalid id, body, gender or future date of birth.',
+    description:
+      'Invalid id or body, unknown gender (code `patient-gender-not-found`) or future date of birth (code `patient-date-of-birth-future`).',
   })
   @ApiUnauthorizedResponse({ description: 'Missing or invalid access token.' })
   @ApiForbiddenResponse({ description: 'The role lacks patients:write.' })

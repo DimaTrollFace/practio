@@ -187,9 +187,6 @@ void i18n.use(initReactI18next).init({
         'genders-column-actions': 'Actions',
         'genders-action-edit': 'Edit {{title}}',
         'genders-action-delete': 'Delete {{title}}',
-        'genders-load-failed-title': "Couldn't load the genders",
-        'genders-load-failed':
-          'Something went wrong. Check your connection and try again.',
         'gender-create-title': 'Add gender',
         'gender-edit-title': 'Edit gender',
         'gender-title-placeholder': 'Female',
@@ -233,6 +230,8 @@ void i18n.use(initReactI18next).init({
         'patient-save-failed': 'Could not save the changes. Try again.',
         'patient-date-of-birth-future':
           'The date of birth cannot be in the future.',
+        'patient-gender-not-found':
+          'This gender no longer exists. Pick another one.',
         'patient-phone-invalid':
           'Use digits, spaces, "+", "-", "(" and ")" only.',
         'patient-delete-title': 'Delete patient?',
@@ -302,6 +301,9 @@ void i18n.use(initReactI18next).init({
         'filter-panel-close': 'Close filters',
         'list-empty-title': 'No results',
         'list-empty-subtitle': 'Try changing your search or filters.',
+        'list-error-title': "Couldn't load the list",
+        'list-error-subtitle':
+          'Something went wrong. Check your connection and try again.',
         'select-no-options': 'No options',
         'select-loading': 'Loading…',
       },

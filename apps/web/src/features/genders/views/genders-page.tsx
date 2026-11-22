@@ -11,7 +11,6 @@ import {
 } from '@/shared/ui';
 import { useGendersQuery } from '../api/genders';
 import { GenderFormDialog } from '../components/gender-form-dialog';
-import { GendersLoadError } from '../components/genders-load-error';
 import { GendersTable } from '../components/genders-table';
 import type { Gender } from '../types/gender';
 
@@ -49,19 +48,16 @@ export function GendersPage() {
         </HeaderActions>
       </HeaderSlotContent>
       <DataGridContainer>
-        {/* The fill segment stretches its child, so the error fills the card. */}
         <DataGridSegment fill>
-          {isError && !isFetching ? (
-            <GendersLoadError onRetry={refetch} />
-          ) : (
-            <ListResult
-              isEmpty={!isFetching && genders.length === 0}
-              isLoading={isFetching}
-              data-testid="genders-table"
-            >
-              <GendersTable genders={genders} />
-            </ListResult>
-          )}
+          <ListResult
+            isEmpty={!isFetching && genders.length === 0}
+            isLoading={isFetching}
+            isError={isError}
+            onRetry={refetch}
+            data-testid="genders-table"
+          >
+            <GendersTable genders={genders} />
+          </ListResult>
         </DataGridSegment>
       </DataGridContainer>
       {createDialog.isOpen && (

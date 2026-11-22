@@ -8,6 +8,7 @@ import { type PagedData, usePagedResult } from './use-paged-result';
 interface HookProps {
   data: PagedData<string> | undefined;
   isFetching: boolean;
+  isError?: boolean;
 }
 
 function renderPagedResult(page: number, initialProps: HookProps) {
@@ -21,7 +22,7 @@ function renderPagedResult(page: number, initialProps: HookProps) {
 
   return renderHook(
     (props: HookProps) => ({
-      result: usePagedResult(props),
+      result: usePagedResult({ isError: false, ...props }),
       page: useListStateContext().state.pagination.page,
     }),
     { wrapper: Wrapper, initialProps },
@@ -91,5 +92,26 @@ describe('usePagedResult', () => {
     });
 
     expect(result.current.page).toBe(2);
+  });
+
+  it('is not empty when the request failed', () => {
+    const { result } = renderPagedResult(1, {
+      data: undefined,
+      isFetching: false,
+      isError: true,
+    });
+
+    expect(result.current.result.isEmpty).toBe(false);
+  });
+
+  it('stays on the page when the request failed', () => {
+    // RTK Query keeps the last good page in `data` after a failure.
+    const { result } = renderPagedResult(3, {
+      data: { items: [], total: 15 },
+      isFetching: false,
+      isError: true,
+    });
+
+    expect(result.current.page).toBe(3);
   });
 });

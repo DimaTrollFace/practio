@@ -26,6 +26,7 @@ import {
   toPatientBody,
   toPatientFormValues,
 } from '../model/patient-input';
+import { toPatientFormErrors } from '../model/patient-server-errors';
 import type { Patient } from '../types/patient';
 import styles from './patient-general-tab.module.scss';
 
@@ -91,8 +92,10 @@ function PatientGeneralTabForm({ patient }: { patient: Patient }) {
       });
 
       if (isRtkApiError(result)) {
-        toast.error(t('patient-save-failed'));
-        return { ok: false };
+        // A field error shows under its field; anything else gets a toast.
+        const errors = toPatientFormErrors(result.error);
+        if (!errors) toast.error(t('patient-save-failed'));
+        return { ok: false, errors };
       }
 
       toast.success(t('patient-saved'));

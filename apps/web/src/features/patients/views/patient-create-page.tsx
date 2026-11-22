@@ -21,6 +21,7 @@ import {
   patientInputSchema,
   toPatientBody,
 } from '../model/patient-input';
+import { toPatientFormErrors } from '../model/patient-server-errors';
 
 export function PatientCreatePage() {
   const { t } = useTranslate();
@@ -39,8 +40,10 @@ export function PatientCreatePage() {
       const result = await createPatient(toPatientBody(values));
 
       if (isRtkApiError(result)) {
-        toast.error(t('patient-create-failed'));
-        return { ok: false };
+        // A field error shows under its field; anything else gets a toast.
+        const errors = toPatientFormErrors(result.error);
+        if (!errors) toast.error(t('patient-create-failed'));
+        return { ok: false, errors };
       }
 
       toast.success(t('patient-created'));

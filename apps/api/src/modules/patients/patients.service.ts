@@ -14,6 +14,8 @@ import {
   CreatePatientInput,
   ListPatientsQuery,
   Patient,
+  PATIENT_ERROR_CODES,
+  PatientErrorCode,
   PatientSortField,
   PatientsPage,
   UpdatePatientInput,
@@ -139,7 +141,10 @@ export class PatientsService {
     const today = dayjs().tz(timeZone).format('YYYY-MM-DD');
     // Both are YYYY-MM-DD, so string order is date order.
     if (dateOfBirth > today)
-      throw new BadRequestException('Date of birth cannot be in the future.');
+      throw patientBadRequest(
+        PATIENT_ERROR_CODES.dateOfBirthFuture,
+        'Date of birth cannot be in the future.',
+      );
   }
 
   private async findRowOrThrow(id: string): Promise<PatientOrmEntity> {
@@ -167,8 +172,21 @@ function toColumns(input: UpdatePatientInput): Partial<PatientOrmEntity> {
 // The gender foreign key refused the row: no gender has that id.
 function toUnknownGender(error: unknown): unknown {
   return isForeignKeyViolation(error)
-    ? new BadRequestException('Gender not found.')
+    ? patientBadRequest(PATIENT_ERROR_CODES.genderNotFound, 'Gender not found.')
     : error;
+}
+
+// Nest's usual 400 body plus `code`, which says which field is wrong.
+function patientBadRequest(
+  code: PatientErrorCode,
+  message: string,
+): BadRequestException {
+  return new BadRequestException({
+    statusCode: 400,
+    error: 'Bad Request',
+    message,
+    code,
+  });
 }
 
 function toPatient(row: PatientOrmEntity): Patient {

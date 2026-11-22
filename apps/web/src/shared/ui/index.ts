@@ -29,8 +29,12 @@ export { InnerPage, InnerPageFooter } from './inner-page';
 export type { InnerPageProps } from './inner-page';
 export { Input, InputLabel } from './input';
 export type { InputProps } from './input';
-export { ListResult, ListResultEmpty } from './list-result';
-export type { ListResultEmptyProps, ListResultProps } from './list-result';
+export { ListResult, ListResultEmpty, ListResultError } from './list-result';
+export type {
+  ListResultEmptyProps,
+  ListResultErrorProps,
+  ListResultProps,
+} from './list-result';
 export { Loading } from './loading';
 export type { LoadingProps } from './loading';
 export { MenuButton } from './menu-button';

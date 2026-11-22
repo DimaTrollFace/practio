@@ -8,7 +8,12 @@ import { createTransactionHost } from '../../shared/database/testing/create-tran
 import { ClinicSettingsOrmEntity } from '../clinic-settings/clinic-settings.orm-entity';
 import { ClinicSettingsService } from '../clinic-settings/clinic-settings.service';
 import { GenderOrmEntity } from '../genders/gender.orm-entity';
-import type { CreatePatientInput, ListPatientsQuery } from './patient';
+import {
+  type CreatePatientInput,
+  type ListPatientsQuery,
+  PATIENT_ERROR_CODES,
+  type PatientErrorCode,
+} from './patient';
 import { PatientOrmEntity } from './patient.orm-entity';
 import { PatientsService } from './patients.service';
 
@@ -23,6 +28,19 @@ const connection = {
 };
 
 const MISSING_ID = '00000000-0000-4000-8000-000000000000';
+
+// A 400 whose body names the wrong field by `code`.
+async function expectBadRequest(
+  work: Promise<unknown>,
+  code: PatientErrorCode,
+) {
+  const error = await work.then(
+    () => undefined,
+    (reason: unknown) => reason,
+  );
+  expect(error).toBeInstanceOf(BadRequestException);
+  expect((error as BadRequestException).getResponse()).toMatchObject({ code });
+}
 
 const listDefaults: ListPatientsQuery = {
   limit: 20,
@@ -159,16 +177,18 @@ describe('PatientsService', () => {
     });
 
     it('rejects a future date of birth and stores nothing', async () => {
-      await expect(
+      await expectBadRequest(
         service.create(input({ dateOfBirth: clinicDay(1) })),
-      ).rejects.toBeInstanceOf(BadRequestException);
+        PATIENT_ERROR_CODES.dateOfBirthFuture,
+      );
       await expect(repository.count()).resolves.toBe(0);
     });
 
     it('rejects an unknown gender and stores nothing', async () => {
-      await expect(
+      await expectBadRequest(
         service.create(input({ genderId: MISSING_ID })),
-      ).rejects.toBeInstanceOf(BadRequestException);
+        PATIENT_ERROR_CODES.genderNotFound,
+      );
       await expect(repository.count()).resolves.toBe(0);
     });
   });
@@ -242,9 +262,10 @@ describe('PatientsService', () => {
     it('rejects a future date of birth and keeps the old one', async () => {
       const created = await service.create(input());
 
-      await expect(
+      await expectBadRequest(
         service.update(created.id, { dateOfBirth: clinicDay(1) }),
-      ).rejects.toBeInstanceOf(BadRequestException);
+        PATIENT_ERROR_CODES.dateOfBirthFuture,
+      );
       await expect(
         repository.findOneByOrFail({ id: created.id }),
       ).resolves.toMatchObject({ dateOfBirth: '1815-12-10' });
@@ -253,9 +274,10 @@ describe('PatientsService', () => {
     it('rejects an unknown gender and keeps the old one', async () => {
       const created = await service.create(input());
 
-      await expect(
+      await expectBadRequest(
         service.update(created.id, { genderId: MISSING_ID }),
-      ).rejects.toBeInstanceOf(BadRequestException);
+        PATIENT_ERROR_CODES.genderNotFound,
+      );
       await expect(
         repository.findOneByOrFail({ id: created.id }),
       ).resolves.toMatchObject({ genderId: femaleId });

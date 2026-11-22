@@ -10,10 +10,8 @@ import {
 import { useTranslate } from '@/shared/i18n';
 import { DatePicker, Input, Select } from '@/shared/ui';
 import type { PatientFormValues, PatientInput } from '../model/patient-input';
+import type { PatientFormErrors } from '../model/patient-server-errors';
 import styles from './patient-general-form.module.scss';
-
-/** Translation keys of server-side errors, per field. */
-export type PatientFormErrors = Partial<Record<keyof PatientInput, string>>;
 
 /** `ok: false` keeps the form dirty; `errors` are shown under their fields. */
 export type PatientFormResult =

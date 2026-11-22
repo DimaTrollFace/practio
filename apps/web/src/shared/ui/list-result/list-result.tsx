@@ -4,6 +4,7 @@ import { Loading } from '../loading';
 import { mergeSx } from '../merge-sx';
 import { NativeScroll, NativeScrollProps } from '../native-scroll';
 import { ListResultEmpty } from './list-result-empty';
+import { ListResultError } from './list-result-error';
 import styles from './list-result.module.scss';
 
 export type ListResultProps = NativeScrollProps & {
@@ -11,6 +12,11 @@ export type ListResultProps = NativeScrollProps & {
   emptySlot?: ReactNode;
   isLoading?: boolean;
   loadingSlot?: ReactNode;
+  /** The last load failed: shows `errorSlot` instead of the rows. */
+  isError?: boolean;
+  /** Passed to the default error slot's Retry button. */
+  onRetry?: () => void;
+  errorSlot?: ReactNode;
 };
 
 export const ListResult = ({
@@ -21,16 +27,30 @@ export const ListResult = ({
   emptySlot = <ListResultEmpty />,
   isLoading = false,
   loadingSlot = <Loading />,
+  isError = false,
+  onRetry,
+  errorSlot = <ListResultError onRetry={onRetry} />,
   ...rest
-}: ListResultProps) => (
-  <NativeScroll
-    mode="all"
-    {...rest}
-    className={clsx(styles.root, className)}
-    sx={mergeSx({ height: 'auto' }, sx)}
-  >
-    {children}
-    {isEmpty && emptySlot}
-    {isLoading && loadingSlot}
-  </NativeScroll>
-);
+}: ListResultProps) => {
+  // A retry in flight shows the loader over the last rows, not the error.
+  const showError = isError && !isLoading;
+
+  return (
+    <NativeScroll
+      mode="all"
+      {...rest}
+      className={clsx(styles.root, className)}
+      sx={mergeSx({ height: 'auto' }, sx)}
+    >
+      {showError ? (
+        errorSlot
+      ) : (
+        <>
+          {children}
+          {isEmpty && emptySlot}
+          {isLoading && loadingSlot}
+        </>
+      )}
+    </NativeScroll>
+  );
+};

@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react';
-import { describe, expect, it } from 'vitest';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { describe, expect, it, vi } from 'vitest';
 import { ListResult } from './list-result';
 
 describe('ListResult', () => {
@@ -34,5 +34,47 @@ describe('ListResult', () => {
     expect(screen.getByTestId('empty')).toBeTruthy();
     expect(screen.getByTestId('loading')).toBeTruthy();
     expect(screen.queryByTestId('list-result-empty')).toBeNull();
+  });
+
+  it('shows the error with a retry instead of the rows', () => {
+    const onRetry = vi.fn();
+    render(
+      <ListResult isError isEmpty onRetry={onRetry}>
+        <div data-testid="row" />
+      </ListResult>,
+    );
+
+    expect(screen.getByTestId('list-result-error')).toBeTruthy();
+    expect(screen.queryByTestId('row')).toBeNull();
+    expect(screen.queryByTestId('list-result-empty')).toBeNull();
+
+    fireEvent.click(screen.getByTestId('list-result-retry'));
+    expect(onRetry).toHaveBeenCalledTimes(1);
+  });
+
+  it('shows the loader, not the error, while a retry loads', () => {
+    render(
+      <ListResult isError isLoading>
+        <div data-testid="row" />
+      </ListResult>,
+    );
+
+    expect(screen.queryByTestId('list-result-error')).toBeNull();
+    expect(screen.getByTestId('row')).toBeTruthy();
+    expect(screen.getByRole('progressbar')).toBeTruthy();
+  });
+
+  it('shows a custom error slot instead of the default', () => {
+    render(<ListResult isError errorSlot={<div data-testid="error" />} />);
+
+    expect(screen.getByTestId('error')).toBeTruthy();
+    expect(screen.queryByTestId('list-result-error')).toBeNull();
+  });
+
+  it('offers no retry without onRetry', () => {
+    render(<ListResult isError />);
+
+    expect(screen.getByTestId('list-result-error')).toBeTruthy();
+    expect(screen.queryByTestId('list-result-retry')).toBeNull();
   });
 });

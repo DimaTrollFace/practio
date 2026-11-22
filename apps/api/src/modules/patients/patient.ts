@@ -54,3 +54,11 @@ export interface PatientsPage {
   limit: number;
   offset: number;
 }
+
+// Sent as `code` in a 400 body, so a client can show the error under its field.
+export const PATIENT_ERROR_CODES = {
+  genderNotFound: 'patient-gender-not-found',
+  dateOfBirthFuture: 'patient-date-of-birth-future',
+} as const;
+export type PatientErrorCode =
+  (typeof PATIENT_ERROR_CODES)[keyof typeof PATIENT_ERROR_CODES];

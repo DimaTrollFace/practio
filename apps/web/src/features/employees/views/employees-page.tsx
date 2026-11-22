@@ -31,7 +31,7 @@ function EmployeesView() {
   const { page, take } = state.pagination;
 
   // `data` keeps the previous page while the next one loads.
-  const { data, isFetching } = useEmployeesQuery({
+  const { data, isFetching, isError, refetch } = useEmployeesQuery({
     search: state.filters.search,
     role: state.filters.role ?? undefined,
     page,
@@ -42,7 +42,7 @@ function EmployeesView() {
     items: employees,
     total,
     isEmpty,
-  } = usePagedResult({ data, isFetching });
+  } = usePagedResult({ data, isFetching, isError });
 
   // A table needs width; small screens get one card per employee.
   const theme = useTheme();
@@ -82,6 +82,8 @@ function EmployeesView() {
           <ListResult
             isEmpty={isEmpty}
             isLoading={isFetching}
+            isError={isError}
+            onRetry={refetch}
             data-testid="employees-table"
           >
             <View employees={employees} />

@@ -31,7 +31,7 @@ function PatientsView() {
   const { page, take } = state.pagination;
 
   // `data` keeps the previous page while the next one loads.
-  const { data, isFetching } = usePatientsQuery({
+  const { data, isFetching, isError, refetch } = usePatientsQuery({
     search: state.filters.search,
     genderId: state.filters.gender ?? undefined,
     page,
@@ -42,7 +42,7 @@ function PatientsView() {
     items: patients,
     total,
     isEmpty,
-  } = usePagedResult({ data, isFetching });
+  } = usePagedResult({ data, isFetching, isError });
 
   // A table needs width; small screens get one card per patient.
   const theme = useTheme();
@@ -82,6 +82,8 @@ function PatientsView() {
           <ListResult
             isEmpty={isEmpty}
             isLoading={isFetching}
+            isError={isError}
+            onRetry={refetch}
             data-testid="patients-table"
           >
             <View patients={patients} />
