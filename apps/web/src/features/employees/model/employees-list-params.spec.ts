@@ -2,7 +2,6 @@ import { describe, expect, it } from 'vitest';
 import type { Schema } from 'yup';
 import {
   employeesListParamsSchema,
-  isEmployeeSortField,
   toEmployeesSort,
 } from './employees-list-params';
 
@@ -24,16 +23,6 @@ describe('toEmployeesSort', () => {
       orderBy: 'createdAt',
       order: 'desc',
     });
-  });
-});
-
-describe('isEmployeeSortField', () => {
-  it.each(['name', 'email', 'createdAt'])('accepts %s', (field) => {
-    expect(isEmployeeSortField(field)).toBe(true);
-  });
-
-  it.each(['role', 'actions', ''])('rejects "%s"', (field) => {
-    expect(isEmployeeSortField(field)).toBe(false);
   });
 });
 

@@ -12,7 +12,7 @@ interface Props {
 }
 
 // Seeds the list state from the URL and writes it back on every change.
-export function EmployeeDataProvider({ children }: Props) {
+export function EmployeesDataProvider({ children }: Props) {
   const { queryParams, defaultValues, setParams } = useSchemaSearchParams(
     employeesListParamsSchema,
   );

@@ -1,0 +1,47 @@
+import { type ReactNode, useEffect } from 'react';
+import { ListStateProvider, useListState } from '@/shared/list-state';
+import { useSchemaSearchParams } from '@/shared/router';
+import {
+  type PatientSortField,
+  type PatientsListFilters,
+  patientsListParamsSchema,
+} from '../model/patients-list-params';
+
+interface Props {
+  children: ReactNode;
+}
+
+// Seeds the list state from the URL and writes it back on every change.
+export function PatientsDataProvider({ children }: Props) {
+  const { queryParams, defaultValues, setParams } = useSchemaSearchParams(
+    patientsListParamsSchema,
+  );
+
+  const methods = useListState<PatientsListFilters>({
+    filters: { search: queryParams.search, gender: queryParams.g ?? null },
+    defaultFilters: { search: defaultValues.search, gender: null },
+    pagination: { page: queryParams.p, take: queryParams.t },
+    orderBy: queryParams.oF
+      ? { field: queryParams.oF, order: queryParams.oD ?? null }
+      : null,
+  });
+  const { state } = methods;
+
+  useEffect(() => {
+    // Replace, so typing or paging doesn't flood the browser history.
+    setParams(
+      {
+        search: state.filters.search,
+        p: state.pagination.page,
+        t: state.pagination.take,
+        // ListOrder.field is a plain string; an unknown field reads back as no sort.
+        oF: state.orderBy?.field as PatientSortField | undefined,
+        oD: state.orderBy?.order,
+        g: state.filters.gender ?? undefined,
+      },
+      { replace: true },
+    );
+  }, [setParams, state]);
+
+  return <ListStateProvider value={methods}>{children}</ListStateProvider>;
+}

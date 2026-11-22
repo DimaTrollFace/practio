@@ -1,7 +1,11 @@
 import { Grid, Typography } from '@mui/material';
 import type { ComponentProps } from 'react';
 import { Controller, useFormContext } from 'react-hook-form';
-import { UnsavedChangesGuard, useFieldProps } from '@/shared/form';
+import {
+  setServerErrors,
+  UnsavedChangesGuard,
+  useFieldProps,
+} from '@/shared/form';
 import { useTranslate } from '@/shared/i18n';
 import { useSourceRoles } from '@/shared/sources';
 import { Input, Select } from '@/shared/ui';
@@ -50,9 +54,7 @@ export function EmployeeGeneralForm({
     const result = await onSubmit(values);
 
     if (!result.ok) {
-      Object.entries(result.errors ?? {}).forEach(([field, message]) =>
-        setError(field as keyof EmployeeInput, { type: 'server', message }),
-      );
+      setServerErrors(setError, result.errors);
       return;
     }
 

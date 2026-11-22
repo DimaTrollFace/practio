@@ -1,10 +1,9 @@
 import { AddOutlined } from '@mui/icons-material';
 import { Button, Typography, useMediaQuery, useTheme } from '@mui/material';
 import { Permission } from '@practio/permissions';
-import { useEffect } from 'react';
 import { Link as RouterLink } from 'react-router';
 import { useTranslate } from '@/shared/i18n';
-import { useListStateContext } from '@/shared/list-state';
+import { useListStateContext, usePagedResult } from '@/shared/list-state';
 import { routes } from '@/shared/router';
 import { useHasPermission } from '@/shared/session';
 import {
@@ -16,7 +15,7 @@ import {
   Pagination,
 } from '@/shared/ui';
 import { useEmployeesQuery } from '../api/employees';
-import { EmployeeDataProvider } from '../components/employee-data-provider';
+import { EmployeesDataProvider } from '../components/employees-data-provider';
 import { EmployeesFilters } from '../components/employees-filters';
 import { EmployeesDesktopView } from '../components/employees-desktop-view';
 import { EmployeesMobileView } from '../components/employees-mobile-view';
@@ -39,18 +38,11 @@ function EmployeesView() {
     take,
     ...toEmployeesSort(state.orderBy),
   });
-  const employees = data?.items ?? [];
-  const total = data?.total ?? 0;
-  const isEmpty = !isFetching && total === 0;
-  const lastPage = Math.max(1, Math.ceil(total / take));
-
-  // Deleting the only row on the last page leaves the page past the end:
-  // move to the new last page instead of showing an empty table.
-  useEffect(() => {
-    if (!isFetching && data && page > lastPage) {
-      setPagination({ page: lastPage });
-    }
-  }, [isFetching, data, page, lastPage, setPagination]);
+  const {
+    items: employees,
+    total,
+    isEmpty,
+  } = usePagedResult({ data, isFetching });
 
   // A table needs width; small screens get one card per employee.
   const theme = useTheme();
@@ -112,8 +104,8 @@ function EmployeesView() {
 
 export function EmployeesPage() {
   return (
-    <EmployeeDataProvider>
+    <EmployeesDataProvider>
       <EmployeesView />
-    </EmployeeDataProvider>
+    </EmployeesDataProvider>
   );
 }

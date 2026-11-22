@@ -93,6 +93,21 @@ function answerAsSignedIn(user: CurrentUser) {
       );
     }
 
+    // The patients page loads one empty page and the genders for its filter.
+    if (pathOf(input) === '/api/patients') {
+      return new Response(
+        JSON.stringify({ items: [], total: 0, limit: 10, offset: 0 }),
+        { status: 200, headers: { 'content-type': 'application/json' } },
+      );
+    }
+
+    if (pathOf(input) === '/api/genders') {
+      return new Response(JSON.stringify([]), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    }
+
     // The employee page loads employee 42.
     if (pathOf(input) === '/api/users/42') {
       return new Response(JSON.stringify(grace), {

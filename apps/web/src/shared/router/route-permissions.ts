@@ -6,6 +6,8 @@ import { routes } from './routes';
 // The route guard and the navigation both read it.
 // Not listed: any signed-in user may open the page.
 const ROUTE_PERMISSIONS: ReadonlyArray<readonly [string, Permission]> = [
+  // Before /patients: the first match wins, and creating needs more than reading.
+  [routes.patients.new.$path(), Permission.PatientsWrite],
   [routes.patients.$path(), Permission.PatientsRead],
   [routes.calendar.$path(), Permission.CalendarRead],
   // Before /employees: the first match wins, and creating needs more than reading.

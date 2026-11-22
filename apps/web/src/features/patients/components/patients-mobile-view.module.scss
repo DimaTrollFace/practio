@@ -1,0 +1,12 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+  margin: 0;
+  padding: 0 1.6rem 1.6rem;
+  list-style: none;
+}
+
+.item {
+  min-width: 0;
+}

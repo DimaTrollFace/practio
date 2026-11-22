@@ -67,7 +67,6 @@ export function EmployeesFilters({ isLoading = false }: Props) {
                 // The field name gives `search-placeholder`; this list has its own text.
                 placeholder={t('employees-search-placeholder')}
                 size="small"
-                required={isLoading}
                 data-testid="employees-search"
               />
             )}

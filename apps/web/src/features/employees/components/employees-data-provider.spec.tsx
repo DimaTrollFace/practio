@@ -5,12 +5,12 @@ import { MemoryRouter, useLocation, useNavigationType } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { useListStateContext } from '@/shared/list-state';
 import type { EmployeesListFilters } from '../model/employees-list-params';
-import { EmployeeDataProvider } from './employee-data-provider';
+import { EmployeesDataProvider } from './employees-data-provider';
 
 function renderAt(url: string) {
   const wrapper = ({ children }: { children: ReactNode }) => (
     <MemoryRouter initialEntries={[url]}>
-      <EmployeeDataProvider>{children}</EmployeeDataProvider>
+      <EmployeesDataProvider>{children}</EmployeesDataProvider>
     </MemoryRouter>
   );
 
@@ -24,7 +24,7 @@ function renderAt(url: string) {
   );
 }
 
-describe('EmployeeDataProvider', () => {
+describe('EmployeesDataProvider', () => {
   it('starts on the first page, unfiltered and unsorted, for a bare URL', () => {
     const { result } = renderAt('/employees');
 

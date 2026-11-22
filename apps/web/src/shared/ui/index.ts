@@ -6,6 +6,8 @@ export type {
   WithConfirmProps,
 } from './confirm-dialog';
 export { DataGridContainer, DataGridSegment } from './data-grid';
+export { DatePicker } from './date-picker';
+export type { DatePickerProps } from './date-picker';
 export type { DataGridContainerProps, DataGridSegmentProps } from './data-grid';
 export {
   onKey,

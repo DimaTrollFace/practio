@@ -81,6 +81,7 @@ describe('Input', () => {
       <Input required label="Name" value="" onChange={vi.fn()} />,
     );
 
-    expect(screen.getByText('Name').textContent).toBe('Name *');
+    // MUI puts a thin space before the asterisk.
+    expect(screen.getByText('Name').textContent).toBe('Name *');
   });
 });

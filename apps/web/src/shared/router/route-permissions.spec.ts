@@ -5,6 +5,8 @@ import { permissionForPath } from './route-permissions';
 describe('permissionForPath', () => {
   it.each([
     ['/patients', Permission.PatientsRead],
+    ['/patients/new', Permission.PatientsWrite],
+    ['/patients/42/general', Permission.PatientsRead],
     ['/calendar', Permission.CalendarRead],
     ['/employees', Permission.EmployeesRead],
     ['/employees/new', Permission.EmployeesWrite],

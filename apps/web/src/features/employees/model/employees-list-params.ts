@@ -1,7 +1,12 @@
 import { Role, ROLES } from '@practio/permissions';
 import { mixed, number, object, string, type InferType } from 'yup';
 import type { operations } from '@/shared/api';
-import type { ListOrder, SortOrder } from '@/shared/list-state';
+import {
+  type ListOrder,
+  type SortOrder,
+  SORT_ORDERS,
+  toApiSort,
+} from '@/shared/list-state';
 import { DEFAULT_PAGE_SIZE_OPTIONS } from '@/shared/ui';
 
 type ApiSortField = NonNullable<
@@ -19,22 +24,9 @@ export const EMPLOYEE_SORT_FIELDS = [
 
 export type EmployeeSortField = (typeof EMPLOYEE_SORT_FIELDS)[number];
 
-const SORT_ORDERS: readonly SortOrder[] = ['asc', 'desc'];
-
-export const isEmployeeSortField = (
-  field: string,
-): field is EmployeeSortField =>
-  (EMPLOYEE_SORT_FIELDS as readonly string[]).includes(field);
-
 // The list order as the API takes it; unknown fields or no direction mean unsorted.
-export function toEmployeesSort(orderBy: ListOrder | null): {
-  orderBy?: EmployeeSortField;
-  order?: SortOrder;
-} {
-  if (!orderBy?.order || !isEmployeeSortField(orderBy.field)) return {};
-
-  return { orderBy: orderBy.field, order: orderBy.order };
-}
+export const toEmployeesSort = (orderBy: ListOrder | null) =>
+  toApiSort({ orderBy, fields: EMPLOYEE_SORT_FIELDS });
 
 // Short keys keep the URL compact: p = page, t = take, oF/oD = order field/direction, r = role.
 export const employeesListParamsSchema = object({

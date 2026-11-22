@@ -16,6 +16,12 @@ import {
   loadEmployeeSchedulesTab,
   loadEmployeesPage,
 } from '@/features/employees';
+import {
+  loadPatientCreatePage,
+  loadPatientGeneralTab,
+  loadPatientLayout,
+  loadPatientsPage,
+} from '@/features/patients';
 import { loadPermissionsPage } from '@/features/permissions';
 import { App } from '@/app/app';
 import {
@@ -87,7 +93,41 @@ export function createRouteConfig(): RouteObject[] {
                 },
                 {
                   path: routes.patients.$path(),
-                  element: null,
+                  lazy: {
+                    Component: loadPatientsPage,
+                  },
+                },
+                {
+                  path: routes.patients.new.$path(),
+                  lazy: {
+                    Component: loadPatientCreatePage,
+                  },
+                },
+                {
+                  path: routes.patients.detail.$path(),
+                  lazy: {
+                    Component: loadPatientLayout,
+                  },
+                  children: [
+                    {
+                      // /patients/:id opens its first tab.
+                      index: true,
+                      element: (
+                        <Navigate
+                          to={routes.patients.detail.$.general.$path({
+                            relative: true,
+                          })}
+                          replace
+                        />
+                      ),
+                    },
+                    {
+                      path: routes.patients.detail.general.$path(),
+                      lazy: {
+                        Component: loadPatientGeneralTab,
+                      },
+                    },
+                  ],
                 },
                 {
                   path: routes.calendar.$path(),

@@ -59,10 +59,13 @@ const DEMO_GENDERS = ['Male', 'Female', 'Other'];
 interface DemoPatient {
   firstName: string;
   lastName: string;
-  dateOfBirth: string;
-  gender: string;
-  phone: string;
+  middleName?: string | null;
+  dateOfBirth: string | null;
+  gender: string | null;
+  phone: string | null;
   email: string | null;
+  address?: string | null;
+  notes?: string | null;
 }
 
 // Matched by first and last name, so seeding twice adds nobody.
@@ -92,6 +95,213 @@ const DEMO_PATIENTS: DemoPatient[] = [
     email: 'bondar.family@example.com',
   },
 ];
+
+// Pools for the generated patients. Surnames have one form for both genders,
+// so a name never contradicts its gender.
+const FEMALE_FIRST_NAMES = [
+  'Anna',
+  'Oksana',
+  'Kateryna',
+  'Natalia',
+  'Yulia',
+  'Svitlana',
+  'Mariia',
+  'Tetiana',
+  'Halyna',
+  'Viktoriia',
+  'Daryna',
+  'Sofiia',
+  'Khrystyna',
+  'Larysa',
+  'Nadiia',
+  'Alina',
+  'Zoriana',
+  'Ivanna',
+  'Liudmyla',
+  'Solomiia',
+];
+const MALE_FIRST_NAMES = [
+  'Andrii',
+  'Oleksandr',
+  'Dmytro',
+  'Serhii',
+  'Mykola',
+  'Ivan',
+  'Yurii',
+  'Vasyl',
+  'Petro',
+  'Bohdan',
+  'Maksym',
+  'Roman',
+  'Volodymyr',
+  'Ihor',
+  'Ostap',
+  'Yaroslav',
+  'Artem',
+  'Denys',
+  'Stepan',
+  'Hryhorii',
+];
+const FEMALE_MIDDLE_NAMES = [
+  'Andriivna',
+  'Oleksandrivna',
+  'Mykolaivna',
+  'Ivanivna',
+  'Petrivna',
+  'Vasylivna',
+  'Serhiivna',
+  'Yuriivna',
+];
+const MALE_MIDDLE_NAMES = [
+  'Andriiovych',
+  'Oleksandrovych',
+  'Mykolaiovych',
+  'Ivanovych',
+  'Petrovych',
+  'Vasylovych',
+  'Serhiiovych',
+  'Yuriiovych',
+];
+const LAST_NAMES = [
+  'Melnyk',
+  'Tkachenko',
+  'Savchuk',
+  'Kravchenko',
+  'Boiko',
+  'Moroz',
+  'Lysenko',
+  'Marchenko',
+  'Rudenko',
+  'Polishchuk',
+  'Kovalchuk',
+  'Tkachuk',
+  'Oliinyk',
+  'Shevchenko',
+  'Pavlenko',
+  'Klymenko',
+  'Ponomarenko',
+  'Hnatiuk',
+  'Romaniuk',
+  'Kuzmenko',
+  'Levchenko',
+  'Karpenko',
+  'Vlasenko',
+  'Hrytsenko',
+  'Danyliuk',
+  'Fedorchuk',
+  'Ishchenko',
+  'Zinchenko',
+  'Martyniuk',
+  'Prykhodko',
+];
+const CITIES = ['Kyiv', 'Lviv', 'Odesa', 'Kharkiv', 'Dnipro', 'Vinnytsia'];
+const STREETS = [
+  'Khreshchatyk St',
+  'Shevchenka Blvd',
+  'Franka St',
+  'Sadova St',
+  'Hrushevskoho St',
+  'Lesi Ukrainky Ave',
+  'Soborna St',
+  'Peremohy Ave',
+];
+const PHONE_CODES = [
+  '50',
+  '63',
+  '66',
+  '67',
+  '68',
+  '73',
+  '93',
+  '95',
+  '96',
+  '97',
+  '98',
+  '99',
+];
+const NOTES = [
+  'Allergic to penicillin.',
+  'Prefers morning appointments.',
+  'Type 2 diabetes, on metformin.',
+  'Asthma; carries an inhaler.',
+  'Needs reminders by phone, not email.',
+  'Hypertension, monitored quarterly.',
+];
+
+// mulberry32: a fixed seed gives the same patients on every run, so the
+// name-matching upsert below never duplicates them.
+function createRandom(seed: number): () => number {
+  let state = seed;
+  return () => {
+    state = (state + 0x6d2b79f5) | 0;
+    let t = Math.imul(state ^ (state >>> 15), 1 | state);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function generateDemoPatients(count: number): DemoPatient[] {
+  const random = createRandom(20261121);
+  const pick = <T>(items: readonly T[]): T =>
+    items[Math.floor(random() * items.length)];
+  const chance = (probability: number) => random() < probability;
+  const digits = (length: number) =>
+    Array.from({ length }, () => Math.floor(random() * 10)).join('');
+  const pad = (value: number) => String(value).padStart(2, '0');
+
+  const taken = new Set(
+    DEMO_PATIENTS.map((patient) => `${patient.firstName} ${patient.lastName}`),
+  );
+  const result: DemoPatient[] = [];
+
+  while (result.length < count) {
+    const roll = random();
+    // About 45% female, 45% male, 5% other, 5% not stated.
+    const gender =
+      roll < 0.45
+        ? 'Female'
+        : roll < 0.9
+          ? 'Male'
+          : roll < 0.95
+            ? 'Other'
+            : null;
+    const isFemale = gender === 'Female' || (gender !== 'Male' && chance(0.5));
+    const firstName = pick(isFemale ? FEMALE_FIRST_NAMES : MALE_FIRST_NAMES);
+    const lastName = pick(LAST_NAMES);
+    const key = `${firstName} ${lastName}`;
+    if (taken.has(key)) continue;
+    taken.add(key);
+
+    const year = 1940 + Math.floor(random() * 84);
+    const month = 1 + Math.floor(random() * 12);
+    // Up to the 28th, so every month has the day.
+    const day = 1 + Math.floor(random() * 28);
+
+    result.push({
+      firstName,
+      lastName,
+      middleName: chance(0.7)
+        ? pick(isFemale ? FEMALE_MIDDLE_NAMES : MALE_MIDDLE_NAMES)
+        : null,
+      dateOfBirth: chance(0.95) ? `${year}-${pad(month)}-${pad(day)}` : null,
+      gender,
+      phone: chance(0.9)
+        ? `+380 ${pick(PHONE_CODES)} ${digits(3)} ${digits(4)}`
+        : null,
+      email: chance(0.6)
+        ? `${firstName}.${lastName}@example.com`.toLowerCase()
+        : null,
+      address: chance(0.5)
+        ? `${1 + Math.floor(random() * 120)} ${pick(STREETS)}, ${pick(CITIES)}`
+        : null,
+      notes: chance(0.15) ? pick(NOTES) : null,
+    });
+  }
+
+  return result;
+}
+
+const GENERATED_PATIENTS_COUNT = 120;
 
 // Same cost as BcryptPasswordHasher.
 const BCRYPT_COST = 10;
@@ -153,7 +363,11 @@ async function seed(): Promise<void> {
     console.log(`Genders ready: ${DEMO_GENDERS.join(', ')}`);
 
     const patients = dataSource.getRepository(PatientOrmEntity);
-    for (const { gender, ...demo } of DEMO_PATIENTS) {
+    const demoPatients = [
+      ...DEMO_PATIENTS,
+      ...generateDemoPatients(GENERATED_PATIENTS_COUNT),
+    ];
+    for (const { gender, ...demo } of demoPatients) {
       const existing = await patients.findOneBy({
         firstName: demo.firstName,
         lastName: demo.lastName,
@@ -161,11 +375,11 @@ async function seed(): Promise<void> {
       await patients.save(
         patients.merge(existing ?? patients.create(), {
           ...demo,
-          genderId: genderIds.get(gender) ?? null,
+          genderId: gender ? (genderIds.get(gender) ?? null) : null,
         }),
       );
     }
-    console.log(`Demo patients ready: ${DEMO_PATIENTS.length}`);
+    console.log(`Demo patients ready: ${demoPatients.length}`);
   } finally {
     await dataSource.destroy();
   }

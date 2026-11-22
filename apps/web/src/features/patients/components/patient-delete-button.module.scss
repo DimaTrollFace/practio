@@ -1,0 +1,7 @@
+.root {
+  color: var(--mui-palette-text-secondary);
+
+  &:hover {
+    color: var(--mui-palette-error-main);
+  }
+}

@@ -4,6 +4,7 @@ import { Clear } from '@mui/icons-material';
 import {
   FormControl,
   FormLabel,
+  formLabelClasses,
   IconButton,
   IconButtonProps,
   InputAdornment,
@@ -24,17 +25,17 @@ export const InputLabel: React.FC<LabelProps> = ({ children, required }) => {
   return (
     <FormLabel
       component="div"
+      required={required}
       sx={{
         mb: 0.5,
         whiteSpace: 'nowrap',
         overflow: 'hidden',
         textOverflow: 'ellipsis',
+        // MUI colours the asterisk only on error; keep it red always.
+        [`& .${formLabelClasses.asterisk}`]: { color: 'error.main' },
       }}
     >
       {children}
-      {required && (
-        <span style={{ color: 'var(--mui-palette-error-main)' }}> *</span>
-      )}
     </FormLabel>
   );
 };

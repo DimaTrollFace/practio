@@ -15,6 +15,20 @@ export const routes = route({
     }),
     patients: route({
       path: 'patients',
+      children: {
+        new: route({
+          path: 'new',
+        }),
+        // One patient; each tab is a child route.
+        detail: route({
+          path: ':id',
+          children: {
+            general: route({
+              path: 'general',
+            }),
+          },
+        }),
+      },
     }),
     calendar: route({
       path: 'calendar',
