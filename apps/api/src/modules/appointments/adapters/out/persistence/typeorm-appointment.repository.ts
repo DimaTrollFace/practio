@@ -1,0 +1,101 @@
+import { Injectable } from '@nestjs/common';
+import { TransactionHost } from '@nestjs-cls/transactional';
+import { TransactionalAdapterTypeOrm } from '@nestjs-cls/transactional-adapter-typeorm';
+import { formatTime, isCalendarDate, parseTime } from '@practio/dates';
+import { Between } from 'typeorm';
+import {
+  AppointmentRepository,
+  NewAppointment,
+} from '../../../application/ports/out/appointment.repository';
+import {
+  Appointment,
+  AppointmentDetails,
+} from '../../../domain/entities/appointment';
+import { CalendarPeriod } from '../../../domain/value-objects/calendar-period';
+import { AppointmentOrmEntity } from './appointment.orm-entity';
+
+@Injectable()
+export class TypeOrmAppointmentRepository implements AppointmentRepository {
+  constructor(
+    private readonly txHost: TransactionHost<TransactionalAdapterTypeOrm>,
+  ) {}
+
+  // Joins the caller's transaction when one is active.
+  private get appointments() {
+    return this.txHost.tx.getRepository(AppointmentOrmEntity);
+  }
+
+  async listInPeriod({ from, to }: CalendarPeriod): Promise<Appointment[]> {
+    const rows = await this.appointments.find({
+      where: { date: Between(from, to) },
+      // The id keeps appointments that start together in a fixed order.
+      order: { date: 'ASC', startTime: 'ASC', id: 'ASC' },
+    });
+
+    return rows.map(toAppointment);
+  }
+
+  async findById(id: string): Promise<Appointment | null> {
+    const row = await this.appointments.findOneBy({ id });
+
+    return row ? toAppointment(row) : null;
+  }
+
+  async create(appointment: NewAppointment): Promise<Appointment> {
+    const row = await this.appointments.save(
+      this.appointments.create(toColumns(appointment)),
+    );
+
+    return toAppointment(row);
+  }
+
+  async update(appointment: Appointment): Promise<Appointment> {
+    await this.appointments.update(
+      { id: appointment.id },
+      toColumns(appointment),
+    );
+
+    return appointment;
+  }
+
+  async delete(id: string): Promise<boolean> {
+    const result = await this.appointments.delete({ id });
+
+    return (result.affected ?? 0) > 0;
+  }
+}
+
+function toColumns(
+  details: AppointmentDetails,
+): Omit<AppointmentOrmEntity, 'id' | 'createdAt' | 'updatedAt'> {
+  return {
+    patientId: details.patientId,
+    employeeId: details.employeeId,
+    date: details.date,
+    startTime: formatTime(details.start),
+    endTime: formatTime(details.end),
+    status: details.status,
+    reason: details.reason,
+    notes: details.notes,
+    cancellationReason: details.cancellationReason,
+  };
+}
+
+function toAppointment(row: AppointmentOrmEntity): Appointment {
+  if (!isCalendarDate(row.date)) {
+    throw new Error(`Appointment ${row.id} has date ${row.date}`);
+  }
+
+  return {
+    id: row.id,
+    patientId: row.patientId,
+    employeeId: row.employeeId,
+    date: row.date,
+    start: parseTime(row.startTime),
+    end: parseTime(row.endTime),
+    status: row.status,
+    reason: row.reason,
+    notes: row.notes,
+    cancellationReason: row.cancellationReason,
+  };
+}

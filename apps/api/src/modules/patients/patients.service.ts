@@ -1,11 +1,13 @@
 import {
   BadRequestException,
+  ConflictException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterTypeOrm } from '@nestjs-cls/transactional-adapter-typeorm';
 import { dayjs } from '@practio/dates';
+import { In } from 'typeorm';
 import { isForeignKeyViolation } from '../../shared/database/postgres-errors';
 import { escapeLikePattern } from '../../shared/escape-like-pattern';
 import { normalizeEmail } from '../../shared/normalize-email';
@@ -62,6 +64,22 @@ export class PatientsService {
     return toPatient(await this.findRowOrThrow(id));
   }
 
+  // For other modules: null instead of an HTTP error.
+  async findById(id: string): Promise<Patient | null> {
+    const row = await this.patients.findOneBy({ id });
+
+    return row ? toPatient(row) : null;
+  }
+
+  // The patients that exist among the ids, in no particular order.
+  async findByIds(ids: readonly string[]): Promise<Patient[]> {
+    if (ids.length === 0) return [];
+
+    const rows = await this.patients.findBy({ id: In([...ids]) });
+
+    return rows.map(toPatient);
+  }
+
   async update(id: string, input: UpdatePatientInput): Promise<Patient> {
     await this.assertBornByToday(input.dateOfBirth);
     const row = await this.findRowOrThrow(id);
@@ -74,11 +92,18 @@ export class PatientsService {
     }
   }
 
-  // A hard delete.
-  // TODO: decide what happens to appointments and records once they exist.
+  // A hard delete. The appointments foreign key refuses it while the patient
+  // has any.
+  // TODO: decide what happens to medical records once they exist.
   async remove(id: string): Promise<void> {
-    const result = await this.patients.delete({ id });
-    if (!result.affected) throw new NotFoundException('Patient not found.');
+    try {
+      const result = await this.patients.delete({ id });
+      if (!result.affected) throw new NotFoundException('Patient not found.');
+    } catch (error) {
+      if (!isForeignKeyViolation(error)) throw error;
+
+      throw new ConflictException('This patient has appointments.');
+    }
   }
 
   async list(query: ListPatientsQuery): Promise<PatientsPage> {

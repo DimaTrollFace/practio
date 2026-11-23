@@ -9,5 +9,7 @@ import { PatientsService } from './patients.service';
   imports: [TypeOrmModule.forFeature([PatientOrmEntity]), ClinicSettingsModule],
   controllers: [PatientsController],
   providers: [PatientsService],
+  // For other modules' adapters; the ORM entity stays inside.
+  exports: [PatientsService],
 })
 export class PatientsModule {}

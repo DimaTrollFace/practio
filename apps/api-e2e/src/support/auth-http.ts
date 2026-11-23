@@ -131,6 +131,14 @@ export async function gendersRequest(
   return resourceRequest({ ...input, resource: '/api/genders' });
 }
 
+// /api/appointments and /api/appointments/:id. Without an access token the
+// request goes out unauthenticated.
+export async function appointmentsRequest(
+  input: ResourceRequestInput,
+): Promise<AuthHttpResponse> {
+  return resourceRequest({ ...input, resource: '/api/appointments' });
+}
+
 export interface ResourceRequestInput {
   method: 'GET' | 'POST' | 'PATCH' | 'DELETE';
   /** After the resource, e.g. `/${id}`; empty for the collection. */

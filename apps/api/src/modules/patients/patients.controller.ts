@@ -14,6 +14,7 @@ import {
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
+  ApiConflictResponse,
   ApiCreatedResponse,
   ApiForbiddenResponse,
   ApiNoContentResponse,
@@ -132,6 +133,7 @@ export class PatientsController {
   @ApiUnauthorizedResponse({ description: 'Missing or invalid access token.' })
   @ApiForbiddenResponse({ description: 'The role lacks patients:write.' })
   @ApiNotFoundResponse({ description: 'No patient has this id.' })
+  @ApiConflictResponse({ description: 'The patient has appointments.' })
   remove(@Param('id', ParseUUIDPipe) id: string): Promise<void> {
     return this.patientsService.remove(id);
   }

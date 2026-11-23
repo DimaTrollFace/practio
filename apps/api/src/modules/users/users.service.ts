@@ -7,7 +7,10 @@ import {
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterTypeOrm } from '@nestjs-cls/transactional-adapter-typeorm';
 import { hash } from 'bcrypt';
-import { isUniqueViolation } from '../../shared/database/postgres-errors';
+import {
+  isForeignKeyViolation,
+  isUniqueViolation,
+} from '../../shared/database/postgres-errors';
 import { escapeLikePattern } from '../../shared/escape-like-pattern';
 import { normalizeEmail } from '../../shared/normalize-email';
 import {
@@ -94,15 +97,22 @@ export class UsersService {
 
   // A hard delete. Sessions and reset tokens left behind are rejected by auth
   // once the account is gone.
-  // TODO: cascade the user's meetings here once the meetings module exists.
+  // Working slots go with the user; the appointments foreign key refuses the
+  // delete while the user has any.
   async remove(input: RemoveUserInput): Promise<void> {
     const { id, actorId } = input;
     if (id === actorId) {
       throw new ConflictException('You cannot delete your own account.');
     }
 
-    const result = await this.users.delete({ id });
-    if (!result.affected) throw new NotFoundException('User not found.');
+    try {
+      const result = await this.users.delete({ id });
+      if (!result.affected) throw new NotFoundException('User not found.');
+    } catch (error) {
+      if (!isForeignKeyViolation(error)) throw error;
+
+      throw new ConflictException('This user has appointments.');
+    }
   }
 
   async list(query: ListUsersQuery): Promise<UsersPage> {

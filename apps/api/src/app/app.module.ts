@@ -8,6 +8,7 @@ import {
   AuthModule,
   PermissionsGuard,
 } from '../modules/auth/auth.module';
+import { AppointmentsModule } from '../modules/appointments/appointments.module';
 import { ClinicSettingsModule } from '../modules/clinic-settings/clinic-settings.module';
 import { GendersModule } from '../modules/genders/genders.module';
 import { PatientsModule } from '../modules/patients/patients.module';
@@ -65,6 +66,7 @@ import { outsideGroup, userOrIpTracker } from '../shared/throttle';
     ClinicSettingsModule,
     GendersModule,
     PatientsModule,
+    AppointmentsModule,
   ],
   controllers: [],
   providers: [

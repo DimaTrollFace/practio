@@ -40,6 +40,9 @@
       "path": "../../libs/dates/tsconfig.lib.json"
     },
     {
+      "path": "../../libs/appointments/tsconfig.lib.json"
+    },
+    {
       "path": "../../libs/testing-db/tsconfig.lib.json"
     }
   ]

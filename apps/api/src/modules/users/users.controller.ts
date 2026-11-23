@@ -125,7 +125,10 @@ export class UsersController {
   @ApiUnauthorizedResponse({ description: 'Missing or invalid access token.' })
   @ApiForbiddenResponse({ description: 'The role lacks employees:write.' })
   @ApiNotFoundResponse({ description: 'No user has this id.' })
-  @ApiConflictResponse({ description: 'The caller cannot delete themselves.' })
+  @ApiConflictResponse({
+    description:
+      'The caller cannot delete themselves, or the user has appointments.',
+  })
   remove(
     @Param('id', ParseUUIDPipe) id: string,
     @CurrentUser() actor: RequestUser,
