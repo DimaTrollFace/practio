@@ -1,7 +1,6 @@
 import type { CalendarInterval, CalendarRect } from '../calendar-types';
 import { ResizeDirection } from '../calendar-types';
 import { distanceToMinutes, type GridScale } from '../geometry';
-import { addMinutes } from '../intervals';
 
 export interface ResizeRectOptions {
   direction: ResizeDirection;
@@ -69,7 +68,7 @@ export interface RectToIntervalOptions extends GridScale {
   initialInterval: CalendarInterval;
 }
 
-/** The event's times for a resized box: each edge moves by the rows its pixels moved. */
+/** The event's times for a resized box: each edge moves by the rows its pixels moved; the day stays. */
 export const rectToInterval = ({
   rect,
   initialRect,
@@ -83,7 +82,8 @@ export const rectToInterval = ({
   );
 
   return {
-    start: addMinutes(initialInterval.start, topMinutes),
-    end: addMinutes(initialInterval.end, bottomMinutes),
+    date: initialInterval.date,
+    start: initialInterval.start + topMinutes,
+    end: initialInterval.end + bottomMinutes,
   };
 };

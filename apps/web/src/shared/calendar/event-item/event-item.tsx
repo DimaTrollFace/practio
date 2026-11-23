@@ -48,7 +48,7 @@ export function EventItem<
   const { cellWidth } = useCellSize();
   const { startResize, isResizing } = useResize<E, R, W>();
   const { canDrag, canResize } = validators;
-  const { start, step, intervalHeight, timeZone } = config;
+  const { start, step, intervalHeight } = config;
 
   const rect = useMemo(
     () =>
@@ -59,16 +59,15 @@ export function EventItem<
         columnWidth: cellWidth,
         step,
         intervalHeight,
-        timeZone,
       }),
-    [event, start, columnIndex, cellWidth, step, intervalHeight, timeZone],
+    [event, start, columnIndex, cellWidth, step, intervalHeight],
   );
 
   const inPlace = useMemo(
     (): CalendarValidatorProps<E, R, W> => ({
       event,
       resource,
-      toInterval: { start: event.start, end: event.end },
+      toInterval: { date: event.date, start: event.start, end: event.end },
       toResource: resource,
     }),
     [event, resource],

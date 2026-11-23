@@ -1,39 +1,21 @@
+import { parseTime } from '@practio/dates';
 import { describe, expect, it } from 'vitest';
 import {
   calculateColumnWidth,
   calculateEventRect,
   distanceToMinutes,
   makeIntervals,
-  minutesOfDay,
 } from './geometry';
 
-describe('minutesOfDay', () => {
-  it('reads the time of day on the clocks of the given zone', () => {
-    const moment = new Date('2026-11-19T07:30:00Z');
-
-    expect(minutesOfDay(moment, 'Europe/Kyiv')).toBe(9 * 60 + 30);
-    expect(minutesOfDay(moment, 'America/New_York')).toBe(2 * 60 + 30);
-  });
-});
-
 describe('makeIntervals', () => {
-  const start = new Date('2026-11-19T09:00:00Z');
-  const end = new Date('2026-11-19T10:30:00Z');
+  const start = parseTime('09:00');
+  const end = parseTime('10:30');
 
   it('splits the range into back-to-back steps', () => {
     expect(makeIntervals({ start, end, step: 30 })).toEqual([
-      {
-        start: new Date('2026-11-19T09:00:00Z'),
-        end: new Date('2026-11-19T09:30:00Z'),
-      },
-      {
-        start: new Date('2026-11-19T09:30:00Z'),
-        end: new Date('2026-11-19T10:00:00Z'),
-      },
-      {
-        start: new Date('2026-11-19T10:00:00Z'),
-        end: new Date('2026-11-19T10:30:00Z'),
-      },
+      { start: parseTime('09:00'), end: parseTime('09:30') },
+      { start: parseTime('09:30'), end: parseTime('10:00') },
+      { start: parseTime('10:00'), end: parseTime('10:30') },
     ]);
   });
 
@@ -45,6 +27,19 @@ describe('makeIntervals', () => {
 
   it('keeps a last step that runs past the end', () => {
     expect(makeIntervals({ start, end, step: 60 })).toHaveLength(2);
+  });
+
+  it('stops at the end of the day', () => {
+    const rows = makeIntervals({
+      start: parseTime('23:00'),
+      end: 24 * 60 + 60,
+      step: 45,
+    });
+
+    expect(rows).toEqual([
+      { start: parseTime('23:00'), end: parseTime('23:45') },
+      { start: parseTime('23:45'), end: 24 * 60 },
+    ]);
   });
 
   it('rejects a step that is not positive', () => {
@@ -64,38 +59,54 @@ describe('distanceToMinutes', () => {
 
 describe('calculateEventRect', () => {
   const options = {
-    // 09:00 in Kyiv.
-    gridStart: new Date('2026-11-19T07:00:00Z'),
+    gridStart: parseTime('09:00'),
     columnIndex: 2,
     columnWidth: 120,
     step: 30,
     intervalHeight: 50,
-    timeZone: 'Europe/Kyiv',
   };
 
   it('places an event at the grid start in the first row', () => {
     const rect = calculateEventRect({
       ...options,
       event: {
-        start: new Date('2026-11-19T07:00:00Z'),
-        end: new Date('2026-11-19T07:30:00Z'),
+        date: '2026-11-19',
+        start: parseTime('09:00'),
+        end: parseTime('09:30'),
       },
     });
 
     expect(rect).toEqual({ top: 0, height: 50, left: 240, width: 120 });
   });
 
-  it('places an event on another day by its time of day', () => {
-    // 10:00–11:30 in Kyiv, a day later than the grid's start.
+  it('places an event on any day by its time of day', () => {
     const rect = calculateEventRect({
       ...options,
       event: {
-        start: new Date('2026-11-20T08:00:00Z'),
-        end: new Date('2026-11-20T09:30:00Z'),
+        date: '2026-11-20',
+        start: parseTime('10:00'),
+        end: parseTime('11:30'),
       },
     });
 
     expect(rect).toEqual({ top: 100, height: 150, left: 240, width: 120 });
+  });
+
+  it('keeps clock rows on a daylight-saving day', () => {
+    // Europe clocks jump 02:00 → 03:00 on 2026-03-29; 03:00 is still 6 rows
+    // below midnight, where its label is.
+    const rect = calculateEventRect({
+      ...options,
+      gridStart: 0,
+      event: {
+        date: '2026-03-29',
+        start: parseTime('03:00'),
+        end: parseTime('04:00'),
+      },
+    });
+
+    expect(rect.top).toBe(6 * 50);
+    expect(rect.height).toBe(2 * 50);
   });
 });
 

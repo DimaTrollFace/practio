@@ -51,7 +51,7 @@ export function ResourceCell<
     [resource, interval],
   );
   const { setNodeRef, isOver, active } = useDroppable({
-    id: `${resource.id}__${interval.start.toISOString()}`,
+    id: `${resource.id}__${interval.date}__${interval.start}`,
     data,
   });
 

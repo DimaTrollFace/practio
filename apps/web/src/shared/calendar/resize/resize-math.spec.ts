@@ -1,3 +1,4 @@
+import { parseTime } from '@practio/dates';
 import { describe, expect, it } from 'vitest';
 import { ResizeDirection } from '../calendar-types';
 import { rectToInterval, resizeRect } from './resize-math';
@@ -108,17 +109,23 @@ describe('resizeRect', () => {
 });
 
 describe('rectToInterval', () => {
-  it('moves each edge by the rows its pixels moved', () => {
-    const at = (time: string) => new Date(`2026-11-19T${time}:00Z`);
-
+  it('moves each edge by the rows its pixels moved, keeping the day', () => {
     expect(
       rectToInterval({
         rect: { ...initialRect, top: 50, height: 200 },
         initialRect,
-        initialInterval: { start: at('10:00'), end: at('11:00') },
+        initialInterval: {
+          date: '2026-11-19',
+          start: parseTime('10:00'),
+          end: parseTime('11:00'),
+        },
         step: 30,
         intervalHeight: 50,
       }),
-    ).toEqual({ start: at('09:30'), end: at('11:30') });
+    ).toEqual({
+      date: '2026-11-19',
+      start: parseTime('09:30'),
+      end: parseTime('11:30'),
+    });
   });
 });

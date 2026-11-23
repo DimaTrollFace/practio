@@ -1,3 +1,4 @@
+import type { TimeRange } from '@practio/dates';
 import type { ReactNode, SyntheticEvent } from 'react';
 
 /** The edge of an event that is being dragged to resize it. */
@@ -6,9 +7,14 @@ export enum ResizeDirection {
   Bottom = 'bottom',
 }
 
-export interface CalendarInterval {
-  start: Date;
-  end: Date;
+/**
+ * A stretch of one clinic day on the clinic's wall clock, as the API stores
+ * it: `start` is included and `end` is not. There is no time zone, so rows
+ * and events line up on daylight-saving days too.
+ */
+export interface CalendarInterval extends TimeRange {
+  /** The clinic calendar day, `YYYY-MM-DD`. */
+  date: string;
 }
 
 export interface CalendarEvent<E = unknown> extends CalendarInterval {
@@ -82,7 +88,8 @@ export interface CalendarRenderGroupHeaderProps<
 }
 
 export interface CalendarRenderIntervalProps {
-  interval: CalendarInterval;
+  /** The row's times of day; rows have no date, each column has its own. */
+  interval: TimeRange;
   isFirst: boolean;
   isLast: boolean;
 }
@@ -139,6 +146,7 @@ export interface CalendarAdjustIntervalProps<
   R = unknown,
   W extends CalendarInterval = CalendarInterval,
 > {
+  /** A grid row on the calendar's `date`. */
   interval: CalendarInterval;
   resource: CalendarResource<R, W>;
 }
@@ -216,15 +224,17 @@ export interface CalendarValidators<
 export interface CalendarConfig {
   /** Minutes per row. */
   step: number;
-  start: Date;
-  end: Date;
+  /** The clinic day, `YYYY-MM-DD`, the rows are on before `adjustInterval`. */
+  date: string;
+  /** When the grid starts, in minutes since midnight. */
+  start: number;
+  /** When the grid ends, in minutes since midnight. */
+  end: number;
   /** The rows of the grid, from `start` to `end`. */
-  intervals: CalendarInterval[];
+  intervals: TimeRange[];
   /** Width of the time column in pixels. */
   intervalWidth: number;
   /** Height of one row in pixels. */
   intervalHeight: number;
   rtl: boolean;
-  /** The clinic's zone; times of day are read on its clocks. */
-  timeZone: string | undefined;
 }

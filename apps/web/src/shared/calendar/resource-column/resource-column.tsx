@@ -38,11 +38,14 @@ export function ResourceColumn<
   adjustInterval,
 }: ResourceColumnProps<E, R, W>) {
   const { config } = useCalendar<E, R, W>();
-  const { intervals } = config;
+  const { date, intervals } = config;
 
   const cells = useMemo(
-    () => intervals.map((interval) => adjustInterval({ interval, resource })),
-    [intervals, resource, adjustInterval],
+    () =>
+      intervals.map(({ start, end }) =>
+        adjustInterval({ interval: { date, start, end }, resource }),
+      ),
+    [intervals, date, resource, adjustInterval],
   );
 
   return (

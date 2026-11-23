@@ -17,7 +17,7 @@ export function TimeColumn({ className, renderInterval }: TimeColumnProps) {
     <div className={clsx(styles.root, className)}>
       {intervals.map((interval, index) => (
         <div
-          key={interval.start.getTime()}
+          key={interval.start}
           style={{ width: intervalWidth, height: intervalHeight }}
         >
           {renderInterval({

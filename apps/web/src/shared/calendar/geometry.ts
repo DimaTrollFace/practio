@@ -1,38 +1,40 @@
-import { dayjs } from '@practio/dates';
+import type { TimeRange } from '@practio/dates';
 import type { CalendarInterval, CalendarRect } from './calendar-types';
-import { addMinutes, durationInMinutes } from './intervals';
+import { durationInMinutes } from './intervals';
 
-/** Minutes since midnight on the clocks of `timeZone` (the runtime's zone if undefined). */
-export const minutesOfDay = (date: Date, timeZone: string | undefined) => {
-  const value = timeZone === undefined ? dayjs(date) : dayjs(date).tz(timeZone);
-
-  return value.hour() * 60 + value.minute();
-};
+const MINUTES_PER_DAY = 24 * 60;
 
 export interface MakeIntervalsOptions {
-  start: Date;
-  end: Date;
+  /** Minutes since midnight. */
+  start: number;
+  /** Minutes since midnight. */
+  end: number;
   /** Minutes per interval. */
   step: number;
 }
 
-/** Splits `start`–`end` into back-to-back intervals of `step` minutes; the order of `start` and `end` does not matter. */
+/**
+ * Splits `start`–`end` into back-to-back rows of `step` minutes; the order of
+ * `start` and `end` does not matter. Rows stay within one day: a last row that
+ * would run past midnight ends at 24:00.
+ */
 export const makeIntervals = ({
   start,
   end,
   step,
-}: MakeIntervalsOptions): CalendarInterval[] => {
+}: MakeIntervalsOptions): TimeRange[] => {
   if (step <= 0) {
     throw new RangeError(`Invalid step ${step}, expected a positive number`);
   }
-  const from = Math.min(start.getTime(), end.getTime());
-  const to = Math.max(start.getTime(), end.getTime());
-  const result: CalendarInterval[] = [];
+  const from = Math.max(0, Math.min(start, end));
+  const to = Math.min(MINUTES_PER_DAY, Math.max(start, end));
+  const result: TimeRange[] = [];
 
-  for (let current = new Date(from); current.getTime() < to; ) {
-    const next = addMinutes(current, step);
-    result.push({ start: current, end: next });
-    current = next;
+  for (let current = from; current < to; current += step) {
+    result.push({
+      start: current,
+      end: Math.min(current + step, MINUTES_PER_DAY),
+    });
   }
 
   return result;
@@ -53,13 +55,12 @@ export const distanceToMinutes = (
 
 export interface EventRectOptions extends GridScale {
   event: CalendarInterval;
-  /** When the grid starts; only its time of day is used. */
-  gridStart: Date;
+  /** When the grid starts, in minutes since midnight. */
+  gridStart: number;
   /** The event's column, counted from the inline start. */
   columnIndex: number;
   /** Width of one column in pixels. */
   columnWidth: number;
-  timeZone: string | undefined;
 }
 
 /**
@@ -73,10 +74,8 @@ export const calculateEventRect = ({
   columnWidth,
   step,
   intervalHeight,
-  timeZone,
 }: EventRectOptions): CalendarRect => {
-  const offset =
-    minutesOfDay(event.start, timeZone) - minutesOfDay(gridStart, timeZone);
+  const offset = event.start - gridStart;
 
   return {
     top: (offset / step) * intervalHeight,

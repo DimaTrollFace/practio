@@ -1,3 +1,4 @@
+import { parseTime } from '@practio/dates';
 import { describe, expect, it } from 'vitest';
 import type { CalendarResource } from './calendar-types';
 import {
@@ -6,10 +7,10 @@ import {
   defaultValidResize,
 } from './validators';
 
-const at = (time: string) => new Date(`2026-11-19T${time}:00Z`);
 const interval = (start: string, end: string) => ({
-  start: at(start),
-  end: at(end),
+  date: '2026-11-19',
+  start: parseTime(start),
+  end: parseTime(end),
 });
 
 const resource: CalendarResource = {

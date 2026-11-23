@@ -1,14 +1,16 @@
+import { parseTime } from '@practio/dates';
 import { describe, expect, it } from 'vitest';
 import {
   durationInMinutes,
+  formatClockTime,
   intervalsIntersect,
   isIntervalInside,
 } from './intervals';
 
-const at = (time: string) => new Date(`2026-11-19T${time}:00Z`);
-const interval = (start: string, end: string) => ({
-  start: at(start),
-  end: at(end),
+const interval = (start: string, end: string, date = '2026-11-19') => ({
+  date,
+  start: parseTime(start),
+  end: parseTime(end),
 });
 
 describe('isIntervalInside', () => {
@@ -23,6 +25,12 @@ describe('isIntervalInside', () => {
     expect(isIntervalInside(interval('11:00', '14:00'), slots)).toBe(false);
     expect(isIntervalInside(interval('08:00', '09:30'), slots)).toBe(false);
     expect(isIntervalInside(interval('10:00', '11:00'), [])).toBe(false);
+  });
+
+  it('is false on another day', () => {
+    expect(
+      isIntervalInside(interval('10:00', '11:00', '2026-11-20'), slots),
+    ).toBe(false);
   });
 });
 
@@ -41,11 +49,25 @@ describe('intervalsIntersect', () => {
     expect(intervalsIntersect(base, interval('08:00', '10:00'))).toBe(false);
     expect(intervalsIntersect(base, interval('14:00', '15:00'))).toBe(false);
   });
+
+  it('is false for the same times on another day', () => {
+    expect(
+      intervalsIntersect(base, interval('10:00', '12:00', '2026-11-20')),
+    ).toBe(false);
+  });
 });
 
 describe('durationInMinutes', () => {
   it('counts whole minutes', () => {
     expect(durationInMinutes(interval('10:00', '11:30'))).toBe(90);
     expect(durationInMinutes(interval('10:00', '10:00'))).toBe(0);
+  });
+});
+
+describe('formatClockTime', () => {
+  it('formats minutes as HH:mm, with the end of the day as 24:00', () => {
+    expect(formatClockTime(570)).toBe('09:30');
+    expect(formatClockTime(0)).toBe('00:00');
+    expect(formatClockTime(24 * 60)).toBe('24:00');
   });
 });

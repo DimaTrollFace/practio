@@ -17,7 +17,6 @@ import {
   useCallback,
   useMemo,
 } from 'react';
-import { useTimeZone } from '@/shared/i18n';
 import {
   type CalendarColumn,
   type CalendarContextValue,
@@ -66,10 +65,12 @@ export type CalendarProps<
 > = Omit<ComponentProps<'div'>, 'children' | 'onDragEnd'> &
   Partial<CalendarRenderers<E, R, W>> & {
     classes?: Partial<CalendarClasses>;
-    /** When the grid starts; only its time of day matters to event placement. */
-    start: Date;
-    /** When the grid ends. */
-    end: Date;
+    /** When the grid starts, in minutes since midnight (`parseTime('08:00')`). */
+    start: number;
+    /** When the grid ends, in minutes since midnight. */
+    end: number;
+    /** The clinic day, `YYYY-MM-DD`, of every column unless `adjustInterval` moves it. */
+    date: string;
     events: CalendarEvent<E>[];
     /** The columns (rooms, employees, days…), in display order within each group. */
     resources: CalendarResource<R, W>[];
@@ -86,7 +87,10 @@ export type CalendarProps<
     renderGroupHeader?: (
       props: CalendarRenderGroupHeaderProps<R, W>,
     ) => ReactNode;
-    /** Maps a grid row to a column's own times, e.g. to the column's day. */
+    /**
+     * Maps a grid row to a column's own interval, e.g. to the column's day in a
+     * week view. Keep the times: events are drawn by their time of day.
+     */
     adjustInterval?: (
       props: CalendarAdjustIntervalProps<R, W>,
     ) => CalendarInterval;
@@ -100,7 +104,7 @@ export type CalendarProps<
  * A day grid of resources (columns) and time rows with events placed over it.
  * Events can be dragged between cells and resized from their edges; the
  * validators decide what is allowed and the callbacks report the result.
- * Times of day are read on the clinic's clocks.
+ * All times are the clinic's wall clock: a day and minutes since midnight.
  */
 export function Calendar<
   E = unknown,
@@ -112,6 +116,7 @@ export function Calendar<
   style,
   start,
   end,
+  date,
   events,
   resources,
   step = CALENDAR_CONSTANTS.DEFAULT_STEP,
@@ -132,7 +137,6 @@ export function Calendar<
   renderResizeHandler = DEFAULT_RENDERERS.renderResizeHandler,
   ...rest
 }: CalendarProps<E, R, W>) {
-  const timeZone = useTimeZone();
   const intervalWidth =
     intervalDimensions?.width || CALENDAR_CONSTANTS.DEFAULT_INTERVAL_WIDTH;
   const intervalHeight =
@@ -146,15 +150,15 @@ export function Calendar<
   const config = useMemo(
     (): CalendarConfig => ({
       step,
+      date,
       start,
       end,
       intervals,
       intervalWidth,
       intervalHeight,
       rtl,
-      timeZone,
     }),
-    [step, start, end, intervals, intervalWidth, intervalHeight, rtl, timeZone],
+    [step, date, start, end, intervals, intervalWidth, intervalHeight, rtl],
   );
 
   const canDrag = customValidators?.canDrag ?? DEFAULT_VALIDATORS.canDrag;

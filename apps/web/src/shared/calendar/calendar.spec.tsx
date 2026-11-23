@@ -1,9 +1,11 @@
+import { parseTime } from '@practio/dates';
 import { screen } from '@testing-library/react';
 import { beforeAll, describe, expect, it, vi } from 'vitest';
 import { renderWithProviders } from '@/test/render';
 import { Calendar } from './calendar';
 import type {
   CalendarEvent,
+  CalendarRenderCellProps,
   CalendarRenderEventProps,
   CalendarRenderResourceProps,
   CalendarResource,
@@ -21,16 +23,16 @@ beforeAll(() => {
   );
 });
 
-// 09:00–11:00 on the test clinic's clocks (Europe/Warsaw, UTC+1 in November).
-const at = (time: string) => new Date(`2026-11-19T${time}:00Z`);
-const start = at('08:00');
-const end = at('10:00');
+// 09:00–11:00 on the clinic's wall clock.
+const date = '2026-11-19';
+const start = parseTime('09:00');
+const end = parseTime('11:00');
 
 const resource = (id: string): CalendarResource => ({
   id,
   title: id,
   data: null,
-  workingSlots: [{ start, end }],
+  workingSlots: [{ date, start, end }],
 });
 const resources = [resource('room-1'), resource('room-2')];
 
@@ -38,14 +40,21 @@ const event = (id: string, resourceId: string): CalendarEvent => ({
   id,
   resourceId,
   data: null,
-  start: at('08:30'),
-  end: at('09:00'),
+  date,
+  start: parseTime('09:30'),
+  end: parseTime('10:00'),
 });
 
 describe('Calendar', () => {
   it('renders a header and a cell per row for each resource', () => {
     renderWithProviders(
-      <Calendar start={start} end={end} resources={resources} events={[]} />,
+      <Calendar
+        start={start}
+        end={end}
+        date={date}
+        resources={resources}
+        events={[]}
+      />,
     );
 
     expect(screen.getAllByTestId('calendar-resource')).toHaveLength(2);
@@ -58,6 +67,7 @@ describe('Calendar', () => {
       <Calendar
         start={start}
         end={end}
+        date={date}
         resources={resources}
         events={[
           event('e1', 'room-1'),
@@ -75,6 +85,7 @@ describe('Calendar', () => {
       <Calendar
         start={start}
         end={end}
+        date={date}
         resources={resources}
         events={[event('e1', 'room-1')]}
         renderResource={({ resource }: CalendarRenderResourceProps) => (
@@ -91,6 +102,53 @@ describe('Calendar', () => {
     expect(screen.getByTestId('event-e1')).toBeTruthy();
   });
 
+  it('places an event on its clock row and labels the rows with clock times', () => {
+    renderWithProviders(
+      <Calendar
+        start={start}
+        end={end}
+        date={date}
+        resources={resources}
+        events={[event('e1', 'room-1')]}
+        intervalDimensions={{ height: 40 }}
+      />,
+    );
+
+    // 09:30 is one 30-minute row below 09:00.
+    const item = screen.getByTestId('calendar-event');
+    expect(item.style.top).toBe('40px');
+    expect(item.style.height).toBe('40px');
+    expect(screen.getByText('09:00')).toBeTruthy();
+    expect(screen.getByText('10:30')).toBeTruthy();
+  });
+
+  it('gives each column the day from adjustInterval', () => {
+    const days: Record<string, string> = {
+      'room-1': '2026-11-19',
+      'room-2': '2026-11-20',
+    };
+
+    renderWithProviders(
+      <Calendar
+        start={start}
+        end={end}
+        date={date}
+        resources={resources}
+        events={[]}
+        adjustInterval={({ interval, resource }) => ({
+          ...interval,
+          date: days[resource.id],
+        })}
+        renderCell={({ resource, interval }: CalendarRenderCellProps) => (
+          <span data-testid={`cell-${resource.id}-${interval.date}`} />
+        )}
+      />,
+    );
+
+    expect(screen.getAllByTestId('cell-room-1-2026-11-19')).toHaveLength(4);
+    expect(screen.getAllByTestId('cell-room-2-2026-11-20')).toHaveLength(4);
+  });
+
   it('passes div props to the root', () => {
     renderWithProviders(
       <Calendar
@@ -98,6 +156,7 @@ describe('Calendar', () => {
         aria-label="schedule"
         start={start}
         end={end}
+        date={date}
         resources={resources}
         events={[]}
       />,
