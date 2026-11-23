@@ -1,0 +1,19 @@
+@use '../layers';
+
+.root {
+  position: absolute;
+  z-index: layers.$resize-indicator;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  box-sizing: border-box;
+  pointer-events: none;
+  border: 2px dashed var(--mui-palette-primary-main);
+  background-color: rgba(var(--mui-palette-primary-mainChannel) / 0.1);
+
+  &.invalid {
+    border-color: var(--mui-palette-error-main);
+    background-color: rgba(var(--mui-palette-error-mainChannel) / 0.1);
+  }
+}

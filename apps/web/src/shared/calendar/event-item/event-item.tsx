@@ -1,0 +1,158 @@
+import { useDraggable } from '@dnd-kit/core';
+import clsx from 'clsx';
+import { type SyntheticEvent, useCallback, useMemo, useRef } from 'react';
+import { useMergeRef } from '@/shared/ui';
+import { useCalendar } from '../calendar-context';
+import {
+  type CalendarDragSource,
+  type CalendarEvent,
+  type CalendarInterval,
+  type CalendarRenderers,
+  type CalendarResource,
+  type CalendarValidatorProps,
+  ResizeDirection,
+} from '../calendar-types';
+import { useCellSize } from '../cell-size-context';
+import { calculateEventRect } from '../geometry';
+import { durationInMinutes } from '../intervals';
+import { useResize } from '../resize';
+import styles from './event-item.module.scss';
+
+export interface EventItemProps<
+  E = unknown,
+  R = unknown,
+  W extends CalendarInterval = CalendarInterval,
+> {
+  event: CalendarEvent<E>;
+  /** The event's resource; the calendar renders only events whose resource is shown. */
+  resource: CalendarResource<R, W>;
+  columnIndex: number;
+  renderEvent: CalendarRenderers<E, R, W>['renderEvent'];
+  renderResizeHandler: CalendarRenderers<E, R, W>['renderResizeHandler'];
+}
+
+/** An event placed over the grid: draggable, with resize handles when allowed. */
+export function EventItem<
+  E = unknown,
+  R = unknown,
+  W extends CalendarInterval = CalendarInterval,
+>({
+  event,
+  resource,
+  columnIndex,
+  renderEvent,
+  renderResizeHandler,
+}: EventItemProps<E, R, W>) {
+  const elementRef = useRef<HTMLDivElement>(null);
+  const { config, validators } = useCalendar<E, R, W>();
+  const { cellWidth } = useCellSize();
+  const { startResize, isResizing } = useResize<E, R, W>();
+  const { canDrag, canResize } = validators;
+  const { start, step, intervalHeight, timeZone } = config;
+
+  const rect = useMemo(
+    () =>
+      calculateEventRect({
+        event,
+        gridStart: start,
+        columnIndex,
+        columnWidth: cellWidth,
+        step,
+        intervalHeight,
+        timeZone,
+      }),
+    [event, start, columnIndex, cellWidth, step, intervalHeight, timeZone],
+  );
+
+  const inPlace = useMemo(
+    (): CalendarValidatorProps<E, R, W> => ({
+      event,
+      resource,
+      toInterval: { start: event.start, end: event.end },
+      toResource: resource,
+    }),
+    [event, resource],
+  );
+  const isCanDrag = useMemo(() => canDrag(inPlace), [canDrag, inPlace]);
+  const isCanResize = useMemo(() => canResize(inPlace), [canResize, inPlace]);
+
+  const handleResizeStart = useCallback(
+    (direction: ResizeDirection, e: SyntheticEvent) => {
+      e.preventDefault();
+      e.stopPropagation();
+      const element = elementRef.current;
+      if (!element) return;
+
+      startResize({ event, resource, direction, rect, element });
+    },
+    [event, resource, rect, startResize],
+  );
+  const top = useMemo(
+    () => ({
+      direction: ResizeDirection.Top,
+      onStart: (e: SyntheticEvent) => handleResizeStart(ResizeDirection.Top, e),
+    }),
+    [handleResizeStart],
+  );
+  const bottom = useMemo(
+    () => ({
+      direction: ResizeDirection.Bottom,
+      onStart: (e: SyntheticEvent) =>
+        handleResizeStart(ResizeDirection.Bottom, e),
+    }),
+    [handleResizeStart],
+  );
+
+  const dragSource = useMemo(
+    (): CalendarDragSource<E, R, W> => ({
+      event,
+      resource,
+      duration: durationInMinutes(event),
+      rect,
+    }),
+    [event, resource, rect],
+  );
+  const {
+    attributes,
+    listeners,
+    setNodeRef,
+    setActivatorNodeRef,
+    transform,
+    isDragging,
+  } = useDraggable({
+    id: event.id,
+    data: dragSource,
+    disabled: isResizing || !isCanDrag,
+  });
+  const ref = useMergeRef(elementRef, setNodeRef);
+
+  return (
+    <div
+      ref={ref}
+      className={clsx(styles.root, isDragging && styles.dragging)}
+      style={{
+        top: rect.top,
+        insetInlineStart: rect.left,
+        width: rect.width,
+        height: rect.height,
+        transform: transform
+          ? `translate3d(${transform.x}px, ${transform.y}px, 0)`
+          : undefined,
+      }}
+      data-testid="calendar-event"
+    >
+      {isCanResize && renderResizeHandler(top)}
+      {/* The focusable drag handle: key events start at the focused element and
+          bubble up, so the keyboard sensor's listeners must sit on it too. */}
+      <div
+        {...attributes}
+        {...listeners}
+        ref={setActivatorNodeRef}
+        className={styles.content}
+      >
+        {renderEvent({ event, rect, isCanResize, isCanDrag, isDragging })}
+      </div>
+      {isCanResize && renderResizeHandler(bottom)}
+    </div>
+  );
+}

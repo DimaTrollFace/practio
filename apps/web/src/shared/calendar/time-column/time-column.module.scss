@@ -1,0 +1,9 @@
+@use '../layers';
+
+.root {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: layers.$sticky;
+  flex-shrink: 0;
+  background-color: var(--mui-palette-background-default);
+}

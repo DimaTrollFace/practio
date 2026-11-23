@@ -1,4 +1,5 @@
 export { composeAsyncFunctions, composeFunctions } from './lib/compose.js';
+export { interpolate, type InterpolateParams } from './lib/interpolate.js';
 export {
   getPageCount,
   getPageOffset,

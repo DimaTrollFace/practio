@@ -1,0 +1,29 @@
+@use '../layers';
+
+.root {
+  position: absolute;
+  inset-inline: 0;
+  z-index: layers.$resize-handle;
+  // Set on the calendar's root from CALENDAR_CONSTANTS.RESIZE_HANDLE_HEIGHT(_COARSE).
+  height: var(--calendar-resize-handle-height);
+  cursor: ns-resize;
+  // Otherwise a finger on the handle scrolls the page and the browser cancels the resize.
+  touch-action: none;
+
+  // A pointer-type query, not a width breakpoint: fingers need a larger target.
+  @media (pointer: coarse) {
+    height: var(--calendar-resize-handle-height-coarse);
+  }
+
+  &:hover {
+    background-color: var(--mui-palette-action-hover);
+  }
+}
+
+.top {
+  top: 0;
+}
+
+.bottom {
+  bottom: 0;
+}

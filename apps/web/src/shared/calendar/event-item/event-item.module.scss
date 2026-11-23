@@ -1,0 +1,22 @@
+@use '../layers';
+
+.root {
+  position: absolute;
+  z-index: layers.$event;
+
+  &:hover {
+    z-index: layers.$event-hover;
+  }
+
+  &.dragging {
+    z-index: layers.$dragging-event;
+  }
+}
+
+.content {
+  display: flex;
+  height: 100%;
+  // A long press starts a touch drag; don't select text or open the iOS callout instead.
+  user-select: none;
+  -webkit-touch-callout: none;
+}

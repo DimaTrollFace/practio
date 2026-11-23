@@ -1,0 +1,230 @@
+import type { ReactNode, SyntheticEvent } from 'react';
+
+/** The edge of an event that is being dragged to resize it. */
+export enum ResizeDirection {
+  Top = 'top',
+  Bottom = 'bottom',
+}
+
+export interface CalendarInterval {
+  start: Date;
+  end: Date;
+}
+
+export interface CalendarEvent<E = unknown> extends CalendarInterval {
+  id: string;
+  /** The resource (column) the event belongs to. */
+  resourceId: string;
+  data: E;
+}
+
+export interface CalendarResource<
+  R = unknown,
+  W extends CalendarInterval = CalendarInterval,
+> {
+  id: string;
+  title: string;
+  data: R;
+  /** When the resource is available; the default validators drop only inside them. */
+  workingSlots: W[];
+}
+
+export interface CalendarDimensions {
+  width: number;
+  height: number;
+}
+
+/** A box in pixels inside the calendar grid; `left` is counted from the inline start. */
+export interface CalendarRect extends CalendarDimensions {
+  top: number;
+  left: number;
+}
+
+export interface CalendarClasses {
+  body: string;
+  /** The time column. */
+  intervals: string;
+  /** The container of the resource columns and the events. */
+  columns: string;
+  group: string;
+  resource: string;
+}
+
+// Render props
+
+export interface CalendarRenderCellProps<
+  E = unknown,
+  R = unknown,
+  W extends CalendarInterval = CalendarInterval,
+> {
+  resource: CalendarResource<R, W>;
+  workingSlot: W | null;
+  interval: CalendarInterval;
+  events: CalendarEvent<E>[];
+  isAvailable: boolean;
+  isFirst: boolean;
+  isLast: boolean;
+}
+
+export interface CalendarRenderResourceProps<
+  R = unknown,
+  W extends CalendarInterval = CalendarInterval,
+> {
+  resource: CalendarResource<R, W>;
+}
+
+export interface CalendarRenderGroupHeaderProps<
+  R = unknown,
+  W extends CalendarInterval = CalendarInterval,
+> {
+  group: string;
+  resources: CalendarResource<R, W>[];
+}
+
+export interface CalendarRenderIntervalProps {
+  interval: CalendarInterval;
+  isFirst: boolean;
+  isLast: boolean;
+}
+
+export interface CalendarRenderEventProps<E = unknown> {
+  event: CalendarEvent<E>;
+  rect: CalendarRect;
+  isCanResize: boolean;
+  isCanDrag: boolean;
+  isDragging: boolean;
+}
+
+export interface CalendarRenderDropIndicatorProps<E = unknown> {
+  rect: CalendarRect;
+  event: CalendarEvent<E>;
+}
+
+export interface CalendarRenderResizeHandlerProps {
+  direction: ResizeDirection;
+  /**
+   * Call from `onPointerDown`. Give the element `touch-action: none`, or on a
+   * touch screen the browser scrolls instead and cancels the resize.
+   */
+  onStart: (event: SyntheticEvent) => void;
+}
+
+export interface CalendarRenderResizeIndicatorProps {
+  isValid: boolean;
+  rect: CalendarRect;
+  interval: CalendarInterval;
+}
+
+export interface CalendarRenderers<
+  E = unknown,
+  R = unknown,
+  W extends CalendarInterval = CalendarInterval,
+> {
+  renderResource: (props: CalendarRenderResourceProps<R, W>) => ReactNode;
+  renderInterval: (props: CalendarRenderIntervalProps) => ReactNode;
+  renderCell: (props: CalendarRenderCellProps<E, R, W>) => ReactNode;
+  renderEvent: (props: CalendarRenderEventProps<E>) => ReactNode;
+  renderDropIndicator: (
+    props: CalendarRenderDropIndicatorProps<E>,
+  ) => ReactNode;
+  renderResizeIndicator: (
+    props: CalendarRenderResizeIndicatorProps,
+  ) => ReactNode;
+  renderResizeHandler: (props: CalendarRenderResizeHandlerProps) => ReactNode;
+}
+
+// Callbacks
+
+export interface CalendarAdjustIntervalProps<
+  R = unknown,
+  W extends CalendarInterval = CalendarInterval,
+> {
+  interval: CalendarInterval;
+  resource: CalendarResource<R, W>;
+}
+
+export interface CalendarDragEndProps<
+  E = unknown,
+  R = unknown,
+  W extends CalendarInterval = CalendarInterval,
+> {
+  event: CalendarEvent<E>;
+  interval: CalendarInterval;
+  resource: CalendarResource<R, W>;
+}
+
+export interface CalendarResizeEndProps<
+  E = unknown,
+  R = unknown,
+  W extends CalendarInterval = CalendarInterval,
+> {
+  event: CalendarEvent<E>;
+  direction: ResizeDirection;
+  interval: CalendarInterval;
+  resource: CalendarResource<R, W>;
+}
+
+/** What is being dragged; read it with `useCalendarDragSource`. */
+export interface CalendarDragSource<
+  E = unknown,
+  R = unknown,
+  W extends CalendarInterval = CalendarInterval,
+> {
+  event: CalendarEvent<E>;
+  resource: CalendarResource<R, W>;
+  /** The event's length in minutes. */
+  duration: number;
+  rect: CalendarRect;
+}
+
+// Validators
+
+export interface CalendarValidatorProps<
+  E = unknown,
+  R = unknown,
+  W extends CalendarInterval = CalendarInterval,
+> {
+  event: CalendarEvent<E>;
+  resource: CalendarResource<R, W>;
+  toInterval: CalendarInterval;
+  toResource: CalendarResource<R, W>;
+}
+
+export interface CalendarValidatorCellProps<
+  E = unknown,
+  R = unknown,
+  W extends CalendarInterval = CalendarInterval,
+> {
+  interval: CalendarInterval;
+  resource: CalendarResource<R, W>;
+  events: CalendarEvent<E>[];
+}
+
+export interface CalendarValidators<
+  E = unknown,
+  R = unknown,
+  W extends CalendarInterval = CalendarInterval,
+> {
+  canDrag: (props: CalendarValidatorProps<E, R, W>) => boolean;
+  canResize: (props: CalendarValidatorProps<E, R, W>) => boolean;
+  canDrop: (props: CalendarValidatorProps<E, R, W>) => boolean;
+  validResize: (props: CalendarValidatorProps<E, R, W>) => boolean;
+  cellAvailable: (props: CalendarValidatorCellProps<E, R, W>) => boolean;
+}
+
+/** The grid settings every part of the calendar reads. */
+export interface CalendarConfig {
+  /** Minutes per row. */
+  step: number;
+  start: Date;
+  end: Date;
+  /** The rows of the grid, from `start` to `end`. */
+  intervals: CalendarInterval[];
+  /** Width of the time column in pixels. */
+  intervalWidth: number;
+  /** Height of one row in pixels. */
+  intervalHeight: number;
+  rtl: boolean;
+  /** The clinic's zone; times of day are read on its clocks. */
+  timeZone: string | undefined;
+}

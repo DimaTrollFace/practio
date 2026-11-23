@@ -1,0 +1,29 @@
+@use '../layers';
+
+.root {
+  position: sticky;
+  top: 0;
+  z-index: layers.$sticky;
+  display: flex;
+  width: 100%;
+  background-color: var(--mui-palette-background-default);
+}
+
+.corner {
+  border-inline-end: 1px solid var(--mui-palette-divider);
+}
+
+.group {
+  display: flex;
+  flex-direction: column;
+}
+
+.resources {
+  display: flex;
+  align-items: center;
+}
+
+.resource {
+  box-sizing: border-box;
+  border-inline-end: 1px solid var(--mui-palette-divider);
+}

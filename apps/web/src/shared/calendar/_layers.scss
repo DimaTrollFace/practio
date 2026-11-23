@@ -1,0 +1,12 @@
+// Stacking order inside the calendar, lowest first. One place, so the parts
+// can't overtake each other by accident.
+$event: 10;
+$event-hover: 11;
+$drop-indicator: 20;
+$dragging-event: 30;
+$resize-indicator: 40;
+// The sticky resource header and time column stay above everything that scrolls under them.
+$sticky: 100;
+
+// Inside an event, which is its own stacking context.
+$resize-handle: 1;
