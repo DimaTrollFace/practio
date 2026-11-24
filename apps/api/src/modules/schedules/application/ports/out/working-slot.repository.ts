@@ -17,6 +17,8 @@ export interface WorkingSlotKey {
 export interface WorkingSlotRepository {
   /** Ordered by day of week, then start. */
   listByEmployee(employeeId: string): Promise<WorkingSlot[]>;
+  /** Every employee's slots, by employee, day of week, then start. */
+  listAll(): Promise<WorkingSlot[]>;
   /** Only finds the slot when it belongs to the employee. */
   findById(key: WorkingSlotKey): Promise<WorkingSlot | null>;
   create(slot: NewWorkingSlot): Promise<WorkingSlot>;

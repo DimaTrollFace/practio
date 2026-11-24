@@ -10,6 +10,7 @@ import {
   WorkingSlotOverrideRepository,
 } from '../../../application/ports/out/working-slot-override.repository';
 import { WorkingSlotOverride } from '../../../domain/entities/working-slot-override';
+import { CalendarPeriod } from '../../../domain/value-objects/calendar-period';
 import { WorkingSlotOverrideOrmEntity } from './working-slot-override.orm-entity';
 
 @Injectable()
@@ -33,6 +34,18 @@ export class TypeOrmWorkingSlotOverrideRepository
     const rows = await this.overrides.find({
       where: { employeeId, date: Between(from, to) },
       order: { date: 'ASC', startTime: 'ASC' },
+    });
+
+    return rows.map(toWorkingSlotOverride);
+  }
+
+  async listInPeriod({
+    from,
+    to,
+  }: CalendarPeriod): Promise<WorkingSlotOverride[]> {
+    const rows = await this.overrides.find({
+      where: { date: Between(from, to) },
+      order: { employeeId: 'ASC', date: 'ASC', startTime: 'ASC' },
     });
 
     return rows.map(toWorkingSlotOverride);

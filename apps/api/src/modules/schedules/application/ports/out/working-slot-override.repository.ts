@@ -3,6 +3,7 @@ import {
   WorkingSlotOverrideTimes,
 } from '../../../domain/entities/working-slot-override';
 import { CalendarDate } from '../../../domain/value-objects/calendar-date';
+import { CalendarPeriod } from '../../../domain/value-objects/calendar-period';
 
 export const WORKING_SLOT_OVERRIDE_REPOSITORY = Symbol(
   'WORKING_SLOT_OVERRIDE_REPOSITORY',
@@ -30,6 +31,8 @@ export interface WorkingSlotOverrideRepository {
   listByEmployee(
     period: WorkingSlotOverridePeriod,
   ): Promise<WorkingSlotOverride[]>;
+  /** All employees' overrides in the period, by employee, date, start. */
+  listInPeriod(period: CalendarPeriod): Promise<WorkingSlotOverride[]>;
   /** Only finds the override when it belongs to the employee. */
   findById(key: WorkingSlotOverrideKey): Promise<WorkingSlotOverride | null>;
   create(override: NewWorkingSlotOverride): Promise<WorkingSlotOverride>;

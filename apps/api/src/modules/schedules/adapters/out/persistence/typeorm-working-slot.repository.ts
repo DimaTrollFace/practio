@@ -30,6 +30,14 @@ export class TypeOrmWorkingSlotRepository implements WorkingSlotRepository {
     return rows.map(toWorkingSlot);
   }
 
+  async listAll(): Promise<WorkingSlot[]> {
+    const rows = await this.slots.find({
+      order: { employeeId: 'ASC', dayOfWeek: 'ASC', startTime: 'ASC' },
+    });
+
+    return rows.map(toWorkingSlot);
+  }
+
   async findById({
     employeeId,
     slotId,

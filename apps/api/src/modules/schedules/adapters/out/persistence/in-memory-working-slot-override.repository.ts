@@ -5,6 +5,7 @@ import {
   WorkingSlotOverrideRepository,
 } from '../../../application/ports/out/working-slot-override.repository';
 import { WorkingSlotOverride } from '../../../domain/entities/working-slot-override';
+import { CalendarPeriod } from '../../../domain/value-objects/calendar-period';
 
 // For use-case tests: the same contract as the TypeORM repository, in memory.
 export class InMemoryWorkingSlotOverrideRepository
@@ -32,6 +33,21 @@ export class InMemoryWorkingSlotOverrideRepository
           row.employeeId === employeeId && row.date >= from && row.date <= to,
       )
       .sort((a, b) => a.date.localeCompare(b.date) || a.start - b.start)
+      .map((row) => ({ ...row }));
+  }
+
+  async listInPeriod({
+    from,
+    to,
+  }: CalendarPeriod): Promise<WorkingSlotOverride[]> {
+    return this.rows
+      .filter((row) => row.date >= from && row.date <= to)
+      .sort(
+        (a, b) =>
+          a.employeeId.localeCompare(b.employeeId) ||
+          a.date.localeCompare(b.date) ||
+          a.start - b.start,
+      )
       .map((row) => ({ ...row }));
   }
 

@@ -139,6 +139,18 @@ export async function appointmentsRequest(
   return resourceRequest({ ...input, resource: '/api/appointments' });
 }
 
+// GET /api/employee-schedules. Without an access token the request goes out
+// unauthenticated.
+export async function employeeSchedulesRequest(
+  input: Omit<ResourceRequestInput, 'method' | 'path' | 'body'>,
+): Promise<AuthHttpResponse> {
+  return resourceRequest({
+    ...input,
+    method: 'GET',
+    resource: '/api/employee-schedules',
+  });
+}
+
 export interface ResourceRequestInput {
   method: 'GET' | 'POST' | 'PATCH' | 'DELETE';
   /** After the resource, e.g. `/${id}`; empty for the collection. */

@@ -1,3 +1,6 @@
+import type { DayOfWeek } from './day-of-week.js';
+import { dayjs } from './dayjs.js';
+
 // Calendar days as `YYYY-MM-DD` strings. A calendar day has no time and no
 // time zone: `2026-11-21` is that day on the clock of whatever zone it is
 // later combined with.
@@ -29,4 +32,33 @@ function daysInMonth({ year, month }: { year: number; month: number }): number {
   }
 
   return [4, 6, 9, 11].includes(month) ? 30 : 31;
+}
+
+// Calendar days from `from` to `to`, both included.
+export interface CalendarDateRange {
+  from: string;
+  to: string;
+}
+
+// The math below reads each day at midnight UTC: a calendar day has no zone,
+// and in UTC every day is 24 hours long, whatever DST does to the clinic.
+
+/** Whole days from `from` to `to`: 0 for the same day, negative when `to` is earlier. */
+export function daysBetween({ from, to }: CalendarDateRange): number {
+  return dayjs.utc(to).diff(dayjs.utc(from), 'day');
+}
+
+/** Every `YYYY-MM-DD` from `from` to `to`, both included; empty when `to` is earlier. */
+export function calendarDatesBetween(range: CalendarDateRange): string[] {
+  const first = dayjs.utc(range.from);
+  const count = daysBetween(range) + 1;
+
+  return Array.from({ length: Math.max(count, 0) }, (_, index) =>
+    first.add(index, 'day').format('YYYY-MM-DD'),
+  );
+}
+
+/** ISO day of the week of a `YYYY-MM-DD` date: Monday is 1, Sunday is 7. */
+export function isoDayOfWeek(date: string): DayOfWeek {
+  return dayjs.utc(date).isoWeekday() as DayOfWeek;
 }

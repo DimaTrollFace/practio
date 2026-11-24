@@ -25,6 +25,17 @@ export class InMemoryWorkingSlotRepository implements WorkingSlotRepository {
       .map((row) => ({ ...row }));
   }
 
+  async listAll(): Promise<WorkingSlot[]> {
+    return [...this.rows]
+      .sort(
+        (a, b) =>
+          a.employeeId.localeCompare(b.employeeId) ||
+          a.dayOfWeek - b.dayOfWeek ||
+          a.start - b.start,
+      )
+      .map((row) => ({ ...row }));
+  }
+
   async findById({
     employeeId,
     slotId,

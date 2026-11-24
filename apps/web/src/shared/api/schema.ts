@@ -196,6 +196,22 @@ export interface paths {
     patch: operations['WorkingSlotOverridesController_update'];
     trace?: never;
   };
+  '/api/employee-schedules': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['EmployeeSchedulesController_list'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/clinic-settings': {
     parameters: {
       query?: never;
@@ -522,6 +538,47 @@ export interface components {
        * @example 14:00
        */
       endTime?: string;
+    };
+    ScheduleEmployeeResponseDto: {
+      id: string;
+      /** @description Empty when not set. */
+      firstName: string;
+      /** @description Empty when not set. */
+      lastName: string;
+      role: components['schemas']['Role'];
+    };
+    /**
+     * @description override when the date has overrides, which replace the weekly slots.
+     * @enum {string}
+     */
+    WorkingDaySource: 'weekly' | 'override';
+    WorkingIntervalResponseDto: {
+      /**
+       * @description Clinic wall-clock time.
+       * @example 09:00
+       */
+      startTime: string;
+      /**
+       * @description Clinic wall-clock time.
+       * @example 13:00
+       */
+      endTime: string;
+    };
+    WorkingDayResponseDto: {
+      /**
+       * @description Clinic calendar date.
+       * @example 2026-11-23
+       */
+      date: string;
+      /** @description override when the date has overrides, which replace the weekly slots. */
+      source: components['schemas']['WorkingDaySource'];
+      /** @description By start; empty on a day off. */
+      intervals: components['schemas']['WorkingIntervalResponseDto'][];
+    };
+    EmployeeScheduleResponseDto: {
+      employee: components['schemas']['ScheduleEmployeeResponseDto'];
+      /** @description One per date from–to, in date order. */
+      days: components['schemas']['WorkingDayResponseDto'][];
     };
     ClinicSettingsResponseDto: {
       /**
@@ -1647,6 +1704,52 @@ export interface operations {
       };
     };
   };
+  EmployeeSchedulesController_list: {
+    parameters: {
+      query: {
+        /** @description First clinic date, included. */
+        from: string;
+        /** @description Last clinic date, included; not before from, at most 42 days in all. */
+        to: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Every employee's working hours on each date from–to, overrides applied. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['EmployeeScheduleResponseDto'][];
+        };
+      };
+      /** @description Invalid dates, from after to, or too long a period. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing or invalid access token. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The role lacks calendar:read. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   ClinicSettingsController_get: {
     parameters: {
       query?: never;
@@ -2586,6 +2689,9 @@ export const createWorkingSlotRequestDtoDayOfWeekValues: ReadonlyArray<
 export const updateWorkingSlotRequestDtoDayOfWeekValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['UpdateWorkingSlotRequestDto']['dayOfWeek']
 > = [1, 2, 3, 4, 5, 6, 7];
+export const workingDaySourceValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['WorkingDaySource']
+> = ['weekly', 'override'];
 export const patientSortFieldValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['PatientSortField']
 > = ['name', 'dateOfBirth', 'createdAt'];

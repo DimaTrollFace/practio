@@ -158,6 +158,23 @@ export class UsersService {
     return { items: rows.map(toUserSummary), total, limit, offset };
   }
 
+  // Every user, unpaged, for views that show the whole staff at once.
+  async listAll(): Promise<UserSummary[]> {
+    const rows = await this.users.find({
+      select: {
+        id: true,
+        email: true,
+        firstName: true,
+        lastName: true,
+        role: true,
+        createdAt: true,
+      },
+      order: { lastName: 'ASC', firstName: 'ASC', id: 'ASC' },
+    });
+
+    return rows.map(toUserSummary);
+  }
+
   private async findRowOrThrow(id: string): Promise<UserOrmEntity> {
     const row = await this.users.findOneBy({ id });
     if (!row) throw new NotFoundException('User not found.');

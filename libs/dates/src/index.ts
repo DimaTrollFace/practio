@@ -1,4 +1,11 @@
-export { CALENDAR_DATE_PATTERN, isCalendarDate } from './lib/calendar-date.js';
+export {
+  CALENDAR_DATE_PATTERN,
+  type CalendarDateRange,
+  calendarDatesBetween,
+  daysBetween,
+  isCalendarDate,
+  isoDayOfWeek,
+} from './lib/calendar-date.js';
 export { DAYS_OF_WEEK, DayOfWeek, isDayOfWeek } from './lib/day-of-week.js';
 export { type ConfigType, type Dayjs, dayjs } from './lib/dayjs.js';
 export {

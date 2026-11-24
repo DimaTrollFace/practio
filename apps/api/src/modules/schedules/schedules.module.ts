@@ -5,6 +5,7 @@ import {
   TransactionRunner,
 } from '../../shared/transaction-runner';
 import { UsersModule } from '../users/users.module';
+import { EmployeeSchedulesController } from './adapters/in/http/employee-schedules.controller';
 import { WorkingSlotOverridesController } from './adapters/in/http/working-slot-overrides.controller';
 import { WorkingSlotsController } from './adapters/in/http/working-slots.controller';
 import { PostgresEmployeeScheduleLock } from './adapters/out/persistence/postgres-employee-schedule-lock';
@@ -33,6 +34,7 @@ import { CreateWorkingSlotOverrideUseCase } from './application/use-cases/create
 import { CreateWorkingSlotUseCase } from './application/use-cases/create-working-slot.use-case';
 import { DeleteWorkingSlotOverrideUseCase } from './application/use-cases/delete-working-slot-override.use-case';
 import { DeleteWorkingSlotUseCase } from './application/use-cases/delete-working-slot.use-case';
+import { ListEmployeeSchedulesUseCase } from './application/use-cases/list-employee-schedules.use-case';
 import { ListWorkingSlotOverridesUseCase } from './application/use-cases/list-working-slot-overrides.use-case';
 import { ListWorkingSlotsUseCase } from './application/use-cases/list-working-slots.use-case';
 import { UpdateWorkingSlotOverrideUseCase } from './application/use-cases/update-working-slot-override.use-case';
@@ -46,7 +48,11 @@ import { UpdateWorkingSlotUseCase } from './application/use-cases/update-working
       WorkingSlotOverrideOrmEntity,
     ]),
   ],
-  controllers: [WorkingSlotsController, WorkingSlotOverridesController],
+  controllers: [
+    WorkingSlotsController,
+    WorkingSlotOverridesController,
+    EmployeeSchedulesController,
+  ],
   providers: [
     { provide: EMPLOYEE_LOOKUP, useClass: UsersModuleEmployeeLookup },
     {
@@ -159,6 +165,19 @@ import { UpdateWorkingSlotUseCase } from './application/use-cases/update-working
       useFactory: (overrides: WorkingSlotOverrideRepository) =>
         new DeleteWorkingSlotOverrideUseCase(overrides),
       inject: [WORKING_SLOT_OVERRIDE_REPOSITORY],
+    },
+    {
+      provide: ListEmployeeSchedulesUseCase,
+      useFactory: (
+        employees: EmployeeLookup,
+        slots: WorkingSlotRepository,
+        overrides: WorkingSlotOverrideRepository,
+      ) => new ListEmployeeSchedulesUseCase(employees, slots, overrides),
+      inject: [
+        EMPLOYEE_LOOKUP,
+        WORKING_SLOT_REPOSITORY,
+        WORKING_SLOT_OVERRIDE_REPOSITORY,
+      ],
     },
   ],
 })

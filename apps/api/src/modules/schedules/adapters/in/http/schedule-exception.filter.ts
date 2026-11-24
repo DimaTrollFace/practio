@@ -6,6 +6,7 @@ import {
 } from '@nestjs/common';
 import { Response } from 'express';
 import { EmployeeNotFoundError } from '../../../domain/errors/employee-not-found.error';
+import { InvalidDateRangeError } from '../../../domain/errors/invalid-date-range.error';
 import { InvalidTimeRangeError } from '../../../domain/errors/invalid-time-range.error';
 import { OverlappingWorkingSlotError } from '../../../domain/errors/overlapping-working-slot.error';
 import { ScheduleErrorCode } from '../../../domain/errors/schedule-error-code';
@@ -14,6 +15,7 @@ import { WorkingSlotOverrideNotFoundError } from '../../../domain/errors/working
 
 type ScheduleError =
   | InvalidTimeRangeError
+  | InvalidDateRangeError
   | OverlappingWorkingSlotError
   | WorkingSlotNotFoundError
   | WorkingSlotOverrideNotFoundError
@@ -22,6 +24,7 @@ type ScheduleError =
 // Keyed by code, so a new code without a status fails to compile.
 const STATUS_BY_CODE: Record<ScheduleErrorCode, HttpStatus> = {
   INVALID_TIME_RANGE: HttpStatus.BAD_REQUEST,
+  INVALID_DATE_RANGE: HttpStatus.BAD_REQUEST,
   OVERLAPPING_WORKING_SLOT: HttpStatus.CONFLICT,
   WORKING_SLOT_NOT_FOUND: HttpStatus.NOT_FOUND,
   WORKING_SLOT_OVERRIDE_NOT_FOUND: HttpStatus.NOT_FOUND,
@@ -30,6 +33,7 @@ const STATUS_BY_CODE: Record<ScheduleErrorCode, HttpStatus> = {
 
 @Catch(
   InvalidTimeRangeError,
+  InvalidDateRangeError,
   OverlappingWorkingSlotError,
   WorkingSlotNotFoundError,
   WorkingSlotOverrideNotFoundError,

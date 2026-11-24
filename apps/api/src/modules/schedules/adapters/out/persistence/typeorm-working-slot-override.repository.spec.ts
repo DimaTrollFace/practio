@@ -112,6 +112,31 @@ describe('TypeOrmWorkingSlotOverrideRepository', () => {
     ]);
   });
 
+  it("lists every employee's overrides in the period by employee, date, then start", async () => {
+    const create = (employeeId: string, date: string, start: number) =>
+      repository.create({ employeeId, date, start, end: start + 60 });
+    await create(OTHER_EMPLOYEE_ID, '2026-11-01', at(9));
+    await create(EMPLOYEE_ID, '2026-11-30', at(9));
+    await create(EMPLOYEE_ID, '2026-11-01', at(14));
+    await create(EMPLOYEE_ID, '2026-11-01', at(9));
+    await create(EMPLOYEE_ID, '2026-10-31', at(9));
+    await create(OTHER_EMPLOYEE_ID, '2026-12-01', at(9));
+
+    const overrides = await repository.listInPeriod({
+      from: '2026-11-01',
+      to: '2026-11-30',
+    });
+
+    expect(
+      overrides.map(({ employeeId, date, start }) => [employeeId, date, start]),
+    ).toEqual([
+      [EMPLOYEE_ID, '2026-11-01', at(9)],
+      [EMPLOYEE_ID, '2026-11-01', at(14)],
+      [EMPLOYEE_ID, '2026-11-30', at(9)],
+      [OTHER_EMPLOYEE_ID, '2026-11-01', at(9)],
+    ]);
+  });
+
   it('finds, updates and deletes only within the employee', async () => {
     const override = await repository.create({
       employeeId: EMPLOYEE_ID,

@@ -123,6 +123,30 @@ describe('TypeOrmWorkingSlotRepository', () => {
     ]);
   });
 
+  it("lists every employee's slots by employee, day, then start", async () => {
+    const create = (employeeId: string, dayOfWeek: 1 | 2, start: number) =>
+      repository.create({ employeeId, dayOfWeek, start, end: start + 60 });
+    await create(OTHER_EMPLOYEE_ID, 1, at(9));
+    await create(EMPLOYEE_ID, 2, at(9));
+    await create(EMPLOYEE_ID, 1, at(14));
+    await create(EMPLOYEE_ID, 1, at(9));
+
+    const slots = await repository.listAll();
+
+    expect(
+      slots.map(({ employeeId, dayOfWeek, start }) => [
+        employeeId,
+        dayOfWeek,
+        start,
+      ]),
+    ).toEqual([
+      [EMPLOYEE_ID, 1, at(9)],
+      [EMPLOYEE_ID, 1, at(14)],
+      [EMPLOYEE_ID, 2, at(9)],
+      [OTHER_EMPLOYEE_ID, 1, at(9)],
+    ]);
+  });
+
   it('finds, updates and deletes only within the employee', async () => {
     const slot = await repository.create({
       employeeId: EMPLOYEE_ID,
