@@ -8,7 +8,7 @@ export interface DayHeaderProps {
   date: string;
 }
 
-/** The title over one day's employee columns: the weekday over the date; today is marked. */
+/** The title over one day's employee columns: the weekday over the date; today is tinted and its date filled. */
 export function DayHeader({ date }: DayHeaderProps) {
   const locale = useDateLocale();
   const toDayjs = useDayjs();

@@ -7,9 +7,9 @@
   align-items: center;
   justify-content: space-between;
   pointer-events: none;
-  outline: 2px dashed var(--mui-palette-text-primary);
+  outline: 2px dashed var(--mui-palette-primary-main);
   border-radius: var(--mui-shape-borderRadius);
-  background-color: rgba(var(--mui-palette-common-onBackgroundChannel) / 0.1);
+  background-color: rgba(var(--mui-palette-primary-mainChannel) / 0.08);
 }
 
 // Where the appointment can't go.

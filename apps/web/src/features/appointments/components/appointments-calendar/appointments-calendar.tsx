@@ -47,6 +47,7 @@ import { renderResizeHandler } from './components/render-resize-handler';
 import { renderResizeIndicator } from './components/render-resize-indicator';
 import { renderResource } from './components/render-resource';
 import { AppointmentsCalendarProvider } from './context/appointments-calendar-context';
+import styles from './appointments-calendar.module.scss';
 
 const GRID_START = parseTime('08:00');
 const GRID_END = parseTime('20:00');
@@ -54,12 +55,26 @@ const INTERVAL_DIMENSIONS = { width: 64, height: 48 };
 // Narrower columns can't fit a name; the calendar scrolls sideways instead.
 const MIN_COLUMN_WIDTH = 200;
 
+const CALENDAR_CLASSES = { resource: styles.resource };
+
 const NO_SCHEDULES: EmployeeSchedule[] = [];
 const NO_APPOINTMENTS: Appointment[] = [];
 
 type Validator = CalendarValidatorProps<Appointment, CalendarColumnData>;
 
 const byDate = (resource: AppointmentResource) => resource.data.date;
+
+// The columns come sorted by day: a column closes its day when the next one
+// sits on another day, or there is none.
+const toDayEndIds = (resources: AppointmentResource[]) =>
+  new Set(
+    resources
+      .filter(
+        (resource, index) =>
+          resources[index + 1]?.data.date !== resource.data.date,
+      )
+      .map((resource) => resource.id),
+  );
 
 // Every column sits on its own day; the grid's rows only carry the times.
 const toColumnDay = ({
@@ -119,6 +134,7 @@ export function AppointmentsCalendar(props: AppointmentsCalendarProps) {
     () => toCalendarResources(filterByRoles({ schedules, roles })),
     [schedules, roles],
   );
+  const dayEndIds = useMemo(() => toDayEndIds(resources), [resources]);
   const events = useMemo(
     () =>
       toCalendarEvents({
@@ -199,7 +215,11 @@ export function AppointmentsCalendar(props: AppointmentsCalendarProps) {
     (appointmentsQuery.isFetching && !appointmentsQuery.currentData);
 
   return (
-    <AppointmentsCalendarProvider canWrite={canWrite}>
+    <AppointmentsCalendarProvider
+      canWrite={canWrite}
+      today={now.date}
+      dayEndIds={dayEndIds}
+    >
       <ListResult
         data-testid="appointments-calendar"
         {...props}
@@ -220,6 +240,7 @@ export function AppointmentsCalendar(props: AppointmentsCalendarProps) {
             events={events}
             resources={resources}
             intervalDimensions={INTERVAL_DIMENSIONS}
+            classes={CALENDAR_CLASSES}
             validators={validators}
             groupResources={byDate}
             adjustInterval={toColumnDay}

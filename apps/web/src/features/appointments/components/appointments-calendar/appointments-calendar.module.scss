@@ -1,0 +1,6 @@
+@use 'tokens';
+
+// The employee header over the column that closes a day.
+.resource:last-child {
+  border-inline-end-color: tokens.$day-line;
+}

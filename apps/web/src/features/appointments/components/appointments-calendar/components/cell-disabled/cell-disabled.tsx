@@ -8,7 +8,11 @@ export type CellDisabledProps = CalendarRenderCellProps<
   CalendarColumnData
 >;
 
-/** A cell outside working hours, or one that has passed: shaded, nothing to do. */
-export function CellDisabled({ isLast }: CellDisabledProps) {
-  return <BaseCell isLast={isLast} />;
+/** A cell outside working hours, or one that has passed: striped, nothing to do. */
+export function CellDisabled({
+  resource,
+  interval,
+  isLast,
+}: CellDisabledProps) {
+  return <BaseCell resource={resource} interval={interval} isLast={isLast} />;
 }

@@ -1,4 +1,10 @@
+@use '../../tokens';
+
 .root {
   padding: 8px 12px;
   background-color: var(--mui-palette-background-paper);
+}
+
+.today {
+  background-image: linear-gradient(tokens.$today-tint, tokens.$today-tint);
 }

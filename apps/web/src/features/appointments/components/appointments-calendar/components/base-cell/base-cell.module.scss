@@ -1,13 +1,41 @@
-// Grey unless a variant marks the time as working or taken.
+@use '../../tokens';
+
+$stripe: rgba(var(--mui-palette-secondary-mainChannel) / 0.08);
+
+// Off hours and passed time: faint diagonal stripes, unless a variant marks
+// the time as working or taken. The 8px tile divides the row height, so the
+// stripes run on from cell to cell.
 .root {
   width: 100%;
   height: 100%;
   box-sizing: border-box;
-  border-top: 1px solid var(--mui-palette-grey-300);
-  border-inline-end: 1px solid var(--mui-palette-grey-300);
-  background-color: rgba(var(--mui-palette-common-onBackgroundChannel) / 0.08);
+  border-top: 1px solid tokens.$line;
+  border-inline-end: 1px solid tokens.$line;
+  background-color: var(--mui-palette-background-default);
+  background-image: linear-gradient(
+    135deg,
+    $stripe 12.5%,
+    transparent 12.5% 50%,
+    $stripe 50% 62.5%,
+    transparent 62.5%
+  );
+  background-size: 8px 8px;
+}
+
+// A row that starts between full hours: a lighter, dashed line.
+.minor {
+  border-top-style: dashed;
+}
+
+.dayEnd {
+  border-inline-end-color: tokens.$day-line;
+}
+
+// Over whatever fill the variant gives; content still sits on top.
+.today {
+  box-shadow: inset 0 0 0 100vmax tokens.$today-tint;
 }
 
 .last {
-  border-bottom: 1px solid var(--mui-palette-grey-300);
+  border-bottom: 1px solid tokens.$line;
 }

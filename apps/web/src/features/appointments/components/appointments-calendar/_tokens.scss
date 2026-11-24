@@ -1,0 +1,9 @@
+// The calendar's lines and tints, shared by the header, the cells and the time
+// column so they meet without seams.
+
+// Between rows and between the employees of a day.
+$line: var(--mui-palette-divider);
+// Closes a day's group of columns.
+$day-line: rgba(var(--mui-palette-secondary-mainChannel) / 0.35);
+// Laid over today's columns.
+$today-tint: rgba(var(--mui-palette-primary-mainChannel) / 0.04);

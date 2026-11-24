@@ -13,6 +13,10 @@ import { AppointmentFormDialog } from '../../appointment-form-dialog';
 export interface AppointmentsCalendarContextValue {
   /** The user may create, move, resize and delete appointments. */
   canWrite: boolean;
+  /** The clinic's today, `YYYY-MM-DD`: its columns are tinted. */
+  today: string;
+  /** The ids of the columns that close a day: a stronger line follows them. */
+  dayEndIds: ReadonlySet<string>;
   /** Opens the dialog of an existing appointment. */
   openAppointment: (appointmentId: string) => void;
   /** Opens the dialog of a new appointment, filled from `prefill`. */
@@ -25,8 +29,11 @@ type DialogState = { appointmentId?: string; prefill?: AppointmentPrefill };
 const AppointmentsCalendarContext =
   createContext<AppointmentsCalendarContextValue | null>(null);
 
-export interface AppointmentsCalendarProviderProps {
-  canWrite: boolean;
+export interface AppointmentsCalendarProviderProps
+  extends Pick<
+    AppointmentsCalendarContextValue,
+    'canWrite' | 'today' | 'dayEndIds'
+  > {
   children: ReactNode;
 }
 
@@ -36,6 +43,8 @@ export interface AppointmentsCalendarProviderProps {
  */
 export function AppointmentsCalendarProvider({
   canWrite,
+  today,
+  dayEndIds,
   children,
 }: AppointmentsCalendarProviderProps) {
   const [dialog, setDialog] = useState<DialogState | null>(null);
@@ -53,10 +62,12 @@ export function AppointmentsCalendarProvider({
   const value = useMemo(
     (): AppointmentsCalendarContextValue => ({
       canWrite,
+      today,
+      dayEndIds,
       openAppointment,
       createAppointment,
     }),
-    [canWrite, openAppointment, createAppointment],
+    [canWrite, today, dayEndIds, openAppointment, createAppointment],
   );
 
   return (

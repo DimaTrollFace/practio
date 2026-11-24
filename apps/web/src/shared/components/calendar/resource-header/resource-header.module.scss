@@ -3,14 +3,22 @@
 .root {
   position: sticky;
   top: 0;
-  z-index: layers.$sticky;
+  z-index: layers.$sticky-header;
   display: flex;
   width: 100%;
   background-color: var(--mui-palette-background-default);
 }
 
+// Over the time column: pinned to the inline start, so the resources scroll
+// sideways beneath it instead of over the time labels.
 .corner {
+  position: sticky;
+  inset-inline-start: 0;
+  z-index: 1;
+  flex-shrink: 0;
+  box-sizing: border-box;
   border-inline-end: 1px solid var(--mui-palette-divider);
+  background-color: inherit;
 }
 
 .group {

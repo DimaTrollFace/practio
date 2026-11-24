@@ -32,7 +32,12 @@ export function CellAvailable({
   const canCreate = canWrite && !isDragging && !isResizing;
 
   return (
-    <BaseCell isLast={isLast} className={styles.root}>
+    <BaseCell
+      resource={resource}
+      interval={interval}
+      isLast={isLast}
+      className={styles.root}
+    >
       {canCreate && (
         <ButtonBase
           className={styles.create}

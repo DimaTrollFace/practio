@@ -1,49 +1,50 @@
-$dot: 6px;
+@use '../../tokens';
 
-// The day over its group of columns.
+// The day over its group of columns: a small weekday over the date.
 .root {
-  position: relative;
   display: flex;
   flex-direction: column;
   justify-content: center;
+  align-items: flex-start;
+  gap: 0.2rem;
   min-height: 65px;
   padding: 10px 16px;
   box-sizing: border-box;
-  border-inline-end: 1px solid var(--mui-palette-grey-300);
-  border-bottom: 2px solid var(--mui-palette-background-paper);
+  border-inline-end: 1px solid tokens.$day-line;
+  border-bottom: 1px solid tokens.$line;
   background-color: var(--mui-palette-background-paper);
 }
 
 .weekday {
-  font-size: 1.6rem;
-  font-weight: 700;
-  line-height: 1.5;
-  text-transform: capitalize;
-}
-
-.date {
-  font-size: 1.4rem;
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.6rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
   color: var(--mui-palette-text-secondary);
 }
 
-// Today: a green tint fading in from the top and a dot at the bottom.
-.today {
-  background:
-    linear-gradient(
-      rgba(var(--mui-palette-success-mainChannel) / 0),
-      rgba(var(--mui-palette-success-mainChannel) / 0.1)
-    ),
-    var(--mui-palette-background-paper);
+.date {
+  font-size: 1.6rem;
+  font-weight: 600;
+  line-height: 2.4rem;
+  color: var(--mui-palette-text-primary);
+}
 
-  &::after {
-    content: '';
-    position: absolute;
-    bottom: 4px;
-    left: 50%;
-    width: $dot;
-    height: $dot;
-    border-radius: 50%;
-    background-color: var(--mui-palette-success-main);
-    transform: translateX(-50%);
+// Today: tinted like its columns, the date in a filled pill. The pill's
+// padding hangs into the header's own, so the text stays in line.
+.today {
+  background-image: linear-gradient(tokens.$today-tint, tokens.$today-tint);
+
+  .weekday {
+    color: var(--mui-palette-primary-main);
+  }
+
+  .date {
+    margin-inline: -0.8rem;
+    padding-inline: 0.8rem;
+    border-radius: 1.2rem;
+    color: var(--mui-palette-primary-contrastText);
+    background-color: var(--mui-palette-primary-main);
   }
 }

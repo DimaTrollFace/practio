@@ -1,7 +1,8 @@
-$inset: 8px;
+$inset: 6px;
 
 .root {
   background-color: var(--mui-palette-background-paper);
+  background-image: none;
 }
 
 // The "+" that books the cell; it shows only under the pointer or focus.
@@ -9,10 +10,13 @@ $inset: 8px;
   width: calc(100% - #{$inset * 2});
   height: calc(100% - #{$inset * 2});
   margin: $inset;
+  box-sizing: border-box;
+  border: 1px dashed rgba(var(--mui-palette-primary-mainChannel) / 0.4);
   border-radius: 8px;
-  color: var(--mui-palette-text-primary);
-  background-color: var(--mui-palette-grey-200);
+  color: var(--mui-palette-primary-main);
+  background-color: rgba(var(--mui-palette-primary-mainChannel) / 0.06);
   opacity: 0;
+  transition: opacity 0.15s;
 
   &:hover,
   &:focus-visible {

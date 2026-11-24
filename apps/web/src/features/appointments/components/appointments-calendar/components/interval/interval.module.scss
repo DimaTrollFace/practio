@@ -1,22 +1,35 @@
+@use '../../tokens';
+
 .root {
   position: relative;
   height: 100%;
-  border-inline-end: 1px solid var(--mui-palette-grey-300);
+  border-inline-end: 1px solid tokens.$line;
   text-align: center;
   background-color: var(--mui-palette-background-default);
 }
 
-// Centred on the row's top line.
+// Centred on the row's top line; between full hours, small and muted.
 .time {
   position: absolute;
   top: 0;
   inset-inline: 0;
   transform: translateY(-50%);
-  font-size: 1.4rem;
+  font-size: 1.1rem;
   font-weight: 500;
   color: var(--mui-palette-text-secondary);
+  opacity: 0.75;
+}
+
+// The first row's line is the header's edge: the label hangs below it, not
+// halfway into the header.
+.first {
+  top: 2px;
+  transform: none;
 }
 
 .hour {
+  font-size: 1.3rem;
+  font-weight: 600;
   color: var(--mui-palette-text-primary);
+  opacity: 1;
 }

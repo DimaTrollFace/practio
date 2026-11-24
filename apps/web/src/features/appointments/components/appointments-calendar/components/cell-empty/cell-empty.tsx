@@ -10,6 +10,13 @@ export type CellEmptyProps = CalendarRenderCellProps<
 >;
 
 /** A cell an appointment covers: plain white under the card. */
-export function CellEmpty({ isLast }: CellEmptyProps) {
-  return <BaseCell isLast={isLast} className={styles.root} />;
+export function CellEmpty({ resource, interval, isLast }: CellEmptyProps) {
+  return (
+    <BaseCell
+      resource={resource}
+      interval={interval}
+      isLast={isLast}
+      className={styles.root}
+    />
+  );
 }
