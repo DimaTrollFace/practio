@@ -1,6 +1,6 @@
 ---
 name: hexagonal-architecture
-description: Use when adding or changing code in the NestJS API. Covers ports and adapters, context folder layout, dependency direction, plain CRUD modules, and use-case wiring. Trigger on "where does this API code go", "new use case", "hexagonal", "ports and adapters", "apps/api module". Do not use for the React app — see the frontend-architecture skill.
+description: Use when adding or changing code in the NestJS API. Covers ports and adapters, context folder layout, dependency direction, plain CRUD modules, and use-case wiring. Trigger on "where does this API code go", "new use case", "hexagonal", "ports and adapters", "apps/api module". Do not use for the React app — see the react-feature-architecture skill.
 metadata:
   category: backend
   version: 1.0.0
