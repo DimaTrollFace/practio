@@ -55,8 +55,14 @@ export { RefreshButton } from './refresh-button';
 export type { RefreshButtonProps } from './refresh-button';
 export { ScrollRow } from './scroll-row';
 export type { ScrollRowProps } from './scroll-row';
-export { Select } from './select';
-export type { SelectOption, SelectOptionValue, SelectProps } from './select';
+export { Select, useAutocompleteRemote } from './select';
+export type {
+  AutocompleteRemoteProps,
+  SelectOption,
+  SelectOptionValue,
+  SelectProps,
+  UseAutocompleteRemoteProps,
+} from './select';
 export {
   BodyCell,
   DataTable,
