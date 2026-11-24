@@ -34,6 +34,10 @@ const boundariesConfig = {
         project: `${import.meta.dirname}/tsconfig.json`,
       },
     },
+    // Without these, eslint-plugin-import parses only .js dependencies, so
+    // import/no-cycle never sees the graph of .ts/.tsx files.
+    'import/extensions': ['.ts', '.tsx'],
+    'import/parsers': { '@typescript-eslint/parser': ['.ts', '.tsx'] },
     'boundaries/root-path': import.meta.dirname,
     'boundaries/include': ['src/**/*'],
     // The entry file only mounts the app.
@@ -74,6 +78,11 @@ const boundariesConfig = {
 
     'boundaries/no-unknown-dependencies': 'error',
     'boundaries/no-unknown-files': 'error',
+
+    // No import cycles, inside a slice or across layers. Layer rules can't
+    // catch a cycle between files of one slice, or through a slice's
+    // index.ts. `import type` is erased at build time, so it is not counted.
+    'import/no-cycle': ['error', { ignoreExternal: true }],
 
     // Each layer imports only the public API of the layers below it.
     'boundaries/dependencies': [
