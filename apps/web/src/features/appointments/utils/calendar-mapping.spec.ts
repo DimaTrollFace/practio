@@ -8,6 +8,7 @@ import {
   filterByPatient,
   filterByRoles,
   findBookingConflict,
+  findDayEndIds,
   isAppointmentLocked,
   isPastInterval,
   toCalendarEvents,
@@ -100,6 +101,30 @@ describe('toCalendarResources', () => {
     expect(first.title).toBe('Anna Shevchenko');
     expect(first.data).toEqual({ date: '2026-11-23', employee: anna });
     expect(second.title).toBe('');
+  });
+});
+
+describe('findDayEndIds', () => {
+  it('marks the last column of each day', () => {
+    const resources = toCalendarResources(schedules);
+
+    expect([...findDayEndIds(resources)]).toEqual([
+      '2026-11-23:e2',
+      '2026-11-24:e2',
+    ]);
+  });
+
+  it('marks a lone column of a day', () => {
+    const resources = toCalendarResources(schedules.slice(0, 1));
+
+    expect([...findDayEndIds(resources)]).toEqual([
+      '2026-11-23:e1',
+      '2026-11-24:e1',
+    ]);
+  });
+
+  it('marks none without columns', () => {
+    expect(findDayEndIds([]).size).toBe(0);
   });
 });
 

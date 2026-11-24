@@ -26,15 +26,18 @@ export function BaseCell({
   ...rest
 }: BaseCellProps) {
   const { today, dayEndIds } = useAppointmentsCalendar();
+  const isFullHour = interval.start % 60 === 0;
+  const isDayEnd = dayEndIds.has(resource.id);
+  const isToday = resource.data.date === today;
 
   return (
     <div
       {...rest}
       className={clsx(
         styles.root,
-        interval.start % 60 !== 0 && styles.minor,
-        dayEndIds.has(resource.id) && styles.dayEnd,
-        resource.data.date === today && styles.today,
+        !isFullHour && styles.minor,
+        isDayEnd && styles.dayEnd,
+        isToday && styles.today,
         isLast && styles.last,
         className,
       )}

@@ -1,6 +1,7 @@
 import { dayjs } from '@practio/dates';
 import clsx from 'clsx';
-import { useDateLocale, useDayjs, useToday } from '@/shared/i18n';
+import { useDateLocale } from '@/shared/i18n';
+import { useAppointmentsCalendar } from '../../context/appointments-calendar-context';
 import styles from './day-header.module.scss';
 
 export interface DayHeaderProps {
@@ -11,8 +12,8 @@ export interface DayHeaderProps {
 /** The title over one day's employee columns: the weekday over the date; today is tinted and its date filled. */
 export function DayHeader({ date }: DayHeaderProps) {
   const locale = useDateLocale();
-  const toDayjs = useDayjs();
-  const isToday = toDayjs(useToday()).format('YYYY-MM-DD') === date;
+  const { today } = useAppointmentsCalendar();
+  const isToday = date === today;
   // A plain calendar day: no time zone, so it never shifts.
   const day = dayjs(date).locale(locale);
 

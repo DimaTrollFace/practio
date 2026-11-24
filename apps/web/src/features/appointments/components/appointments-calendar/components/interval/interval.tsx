@@ -9,11 +9,13 @@ export function Interval({ interval, isFirst }: CalendarRenderIntervalProps) {
 
   return (
     <div className={styles.root}>
-      <span className={clsx(
+      <span
+        className={clsx(
           styles.time,
           isFullHour && styles.hour,
           isFirst && styles.first,
-        )}>
+        )}
+      >
         {formatTime(interval.start)}
       </span>
     </div>

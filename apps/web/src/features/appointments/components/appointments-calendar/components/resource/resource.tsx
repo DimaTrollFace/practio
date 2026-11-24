@@ -10,15 +10,13 @@ export function Resource({
   resource,
 }: CalendarRenderResourceProps<CalendarColumnData>) {
   const { today } = useAppointmentsCalendar();
+  const isToday = resource.data.date === today;
 
   return (
     <TemplateUser
       name={resource.title}
       title={resource.title}
-      className={clsx(
-        styles.root,
-        resource.data.date === today && styles.today,
-      )}
+      className={clsx(styles.root, isToday && styles.today)}
       data-testid="calendar-employee"
     />
   );

@@ -12,6 +12,7 @@ import {
 import { isRole, type Role } from '@practio/permissions';
 import { sortBy } from 'lodash';
 import type {
+  CalendarAdjustIntervalProps,
   CalendarEvent,
   CalendarInterval,
   CalendarResource,
@@ -68,6 +69,41 @@ export function toCalendarResources(
 
   // sortBy is stable, so employees keep the API's order within a day.
   return sortBy(resources, (resource) => resource.data.date);
+}
+
+/** The columns are grouped by day. */
+export const groupByDate = (resource: AppointmentResource): string =>
+  resource.data.date;
+
+/** Every column sits on its own day; the grid's rows only carry the times. */
+export const toColumnDay = ({
+  interval,
+  resource,
+}: CalendarAdjustIntervalProps<CalendarColumnData>): CalendarInterval => ({
+  ...interval,
+  date: resource.data.date,
+});
+
+/**
+ * The ids of the columns that close a day. `resources` come sorted by day, as
+ * `toCalendarResources` gives them: a column closes its day when the next one
+ * sits on another day, or there is none.
+ */
+export function findDayEndIds(
+  resources: AppointmentResource[],
+): ReadonlySet<string> {
+  const dayEndIds = new Set<string>();
+
+  resources.forEach((resource, index) => {
+    const nextResource = resources.at(index + 1);
+    const isLastOfDay = nextResource?.data.date !== resource.data.date;
+
+    if (isLastOfDay) {
+      dayEndIds.add(resource.id);
+    }
+  });
+
+  return dayEndIds;
 }
 
 /** The appointments that have a column to sit in; the rest are left out. */
