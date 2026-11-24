@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect } from 'react';
-import { ListStateProvider, useListState } from '@/shared/list-state';
-import { useSchemaSearchParams } from '@/shared/router';
+import { ListStateProvider, useListState } from '@/shared/hooks/list-state';
+import { useSchemaSearchParams } from '@/shared/hooks/use-schema-search-params';
 import {
   type EmployeeSortField,
   type EmployeesListFilters,

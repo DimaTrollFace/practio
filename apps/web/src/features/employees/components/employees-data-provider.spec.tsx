@@ -3,7 +3,7 @@ import { Role } from '@practio/permissions';
 import type { ReactNode } from 'react';
 import { MemoryRouter, useLocation, useNavigationType } from 'react-router';
 import { describe, expect, it } from 'vitest';
-import { useListStateContext } from '@/shared/list-state';
+import { useListStateContext } from '@/shared/hooks/list-state';
 import type { EmployeesListFilters } from '../model/employees-list-params';
 import { EmployeesDataProvider } from './employees-data-provider';
 

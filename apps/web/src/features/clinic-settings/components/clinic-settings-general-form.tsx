@@ -1,9 +1,10 @@
 import { Grid, Typography } from '@mui/material';
 import type { ComponentProps } from 'react';
 import { Controller, useFormContext } from 'react-hook-form';
-import { UnsavedChangesGuard, useFieldProps } from '@/shared/form';
+import { UnsavedChangesGuard } from '@/shared/components/unsaved-changes-guard';
+import { useFieldProps } from '@/shared/hooks/use-field-props';
 import { useTranslate } from '@/shared/i18n';
-import { useSourceTimezones } from '@/shared/sources';
+import { useSourceTimezones } from '@/shared/hooks/use-source-timezones';
 import { Input } from '@/shared/components/input';
 import { Select } from '@/shared/components/select';
 import type { ClinicSettingsInput } from '../model/clinic-settings-input';

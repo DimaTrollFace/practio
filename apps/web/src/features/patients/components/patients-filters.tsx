@@ -6,9 +6,9 @@ import {
   useFilterForm,
   useFilterInputProps,
   useFilterSelectProps,
-} from '@/shared/form';
+} from '@/shared/hooks/use-filter-form';
 import { useTranslate } from '@/shared/i18n';
-import { useListStateContext } from '@/shared/list-state';
+import { useListStateContext } from '@/shared/hooks/list-state';
 import { FilterPanel } from '@/shared/components/filter-panel';
 import { Input } from '@/shared/components/input';
 import { Select } from '@/shared/components/select';

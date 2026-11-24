@@ -3,7 +3,7 @@ import { toast } from 'react-toastify';
 import { useTypedParams } from 'react-router-typesafe-routes';
 import { isRtkApiError } from '@/shared/api';
 import { useTranslate } from '@/shared/i18n';
-import { routes } from '@/shared/router';
+import { routes } from '@/shared/config/routes';
 import { useHasPermission } from '@/shared/session';
 import { useDeleteWorkingSlotOverrideMutation } from '../../api/working-slot-overrides';
 import type { WorkingSlotOverrideSchedule } from '../../model/working-slot-override-schedule';

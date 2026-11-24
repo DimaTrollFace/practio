@@ -1,7 +1,7 @@
 import { Tab, Tabs } from '@mui/material';
 import { Link as RouterLink, useMatch } from 'react-router';
 import { useTranslate } from '@/shared/i18n';
-import { routes } from '@/shared/router';
+import { routes } from '@/shared/config/routes';
 
 type EmployeeTab = 'general' | 'schedules';
 

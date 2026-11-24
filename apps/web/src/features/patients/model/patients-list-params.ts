@@ -5,7 +5,7 @@ import {
   type SortOrder,
   SORT_ORDERS,
   toApiSort,
-} from '@/shared/list-state';
+} from '@/shared/hooks/list-state';
 import { DEFAULT_PAGE_SIZE_OPTIONS } from '@/shared/components/pagination';
 
 type ApiSortField = NonNullable<

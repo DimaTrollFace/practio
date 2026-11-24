@@ -1,7 +1,7 @@
 import { isDayOfWeek } from '@practio/dates';
 import { FormProvider } from 'react-hook-form';
 import { useTypedParams } from 'react-router-typesafe-routes';
-import { routes } from '@/shared/router';
+import { routes } from '@/shared/config/routes';
 import { useCreateWorkingSlotMutation } from '../../api/working-slots';
 import { useWorkingSlotForm } from '../../hooks/use-working-slot-form';
 import { workingSlotFormDefaults } from '../../model/working-slot-input';

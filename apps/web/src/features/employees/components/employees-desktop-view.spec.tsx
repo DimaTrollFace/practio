@@ -6,7 +6,7 @@ import {
   type ListOrder,
   ListStateProvider,
   useListState,
-} from '@/shared/list-state';
+} from '@/shared/hooks/list-state';
 import { renderWithProviders } from '@/test/render';
 import { columnHeader } from '@/test/table';
 import type { EmployeesListFilters } from '../model/employees-list-params';

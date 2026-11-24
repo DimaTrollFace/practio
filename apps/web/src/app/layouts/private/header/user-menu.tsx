@@ -13,7 +13,7 @@ import { useNavigate } from 'react-router';
 import { toast } from 'react-toastify';
 import { useLogout } from '@/features/auth';
 import { useTranslate } from '@/shared/i18n';
-import { routes } from '@/shared/router';
+import { routes } from '@/shared/config/routes';
 import { formatFullName, useCurrentUserQuery } from '@/shared/session';
 import { TemplateUser } from '@/shared/components/templates';
 import styles from './user-menu.module.scss';

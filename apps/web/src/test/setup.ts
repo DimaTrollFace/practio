@@ -1,6 +1,6 @@
 import { configure } from '@testing-library/react';
 import { i18n } from '@/shared/i18n';
-import { installYupMessages } from '@/shared/form';
+import { installYupMessages } from '@/shared/config/yup-messages';
 
 installYupMessages();
 

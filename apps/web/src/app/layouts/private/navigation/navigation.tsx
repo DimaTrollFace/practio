@@ -6,7 +6,7 @@ import {
   NavigationItem,
   NavigationItemOption,
 } from '@/shared/components/navigation-item';
-import { routes } from '@/shared/router';
+import { routes } from '@/shared/config/routes';
 import {
   BadgeOutlined,
   CalendarTodayOutlined,

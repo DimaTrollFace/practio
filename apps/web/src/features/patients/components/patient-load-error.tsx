@@ -6,7 +6,8 @@ import {
 } from '@mui/icons-material';
 import { Button } from '@mui/material';
 import { useTranslate } from '@/shared/i18n';
-import { routes, useGoBack } from '@/shared/router';
+import { routes } from '@/shared/config/routes';
+import { useGoBack } from '@/shared/hooks/use-go-back';
 import { PageState } from '@/shared/components/page-state';
 
 // The API answers 400 for an id that is not a UUID (a hand-edited URL) and

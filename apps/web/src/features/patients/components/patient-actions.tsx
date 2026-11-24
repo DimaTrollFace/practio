@@ -2,7 +2,7 @@ import { EditOutlined } from '@mui/icons-material';
 import { IconButton } from '@mui/material';
 import { Link as RouterLink } from 'react-router';
 import { useTranslate } from '@/shared/i18n';
-import { routes } from '@/shared/router';
+import { routes } from '@/shared/config/routes';
 import type { Patient } from '../types/patient';
 import { PatientDeleteButton } from './patient-delete-button';
 import styles from './patient-actions.module.scss';

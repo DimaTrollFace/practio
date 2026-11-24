@@ -3,7 +3,7 @@ import { Permission } from '@practio/permissions';
 import { useState } from 'react';
 import { useTypedParams } from 'react-router-typesafe-routes';
 import { useToday, useTranslate } from '@/shared/i18n';
-import { routes } from '@/shared/router';
+import { routes } from '@/shared/config/routes';
 import { useHasPermission } from '@/shared/session';
 import { Loading } from '@/shared/components/loading';
 import { WeekPicker } from '@/shared/components/week-picker';

@@ -7,7 +7,7 @@ import { StrictMode } from 'react';
 import { RouterProvider } from 'react-router';
 import * as ReactDOM from 'react-dom/client';
 import { router } from './app/router';
-import { installYupMessages } from './shared/form';
+import { installYupMessages } from './shared/config/yup-messages';
 
 installYupMessages();
 

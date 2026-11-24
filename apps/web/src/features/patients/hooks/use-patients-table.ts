@@ -1,5 +1,5 @@
 import { useTable } from '@tanstack/react-table';
-import { useServerSorting } from '@/shared/list-state';
+import { useServerSorting } from '@/shared/hooks/list-state';
 import { PATIENT_SORT_FIELDS } from '../model/patients-list-params';
 import { patientsTableFeatures } from '../model/patients-table-features';
 import type { Patient } from '../types/patient';

@@ -1,7 +1,7 @@
 import { Outlet } from 'react-router';
 import { useTypedParams } from 'react-router-typesafe-routes';
 import { useTranslate } from '@/shared/i18n';
-import { routes } from '@/shared/router';
+import { routes } from '@/shared/config/routes';
 import { usePatientQuery } from '../api/patients';
 import { PatientShell } from '../components/patient-shell';
 

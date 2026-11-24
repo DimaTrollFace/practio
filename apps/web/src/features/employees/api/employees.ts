@@ -7,7 +7,7 @@ import {
   RTK_TAGS,
   type components,
 } from '@/shared/api';
-import type { SortOrder } from '@/shared/list-state';
+import type { SortOrder } from '@/shared/hooks/list-state';
 import { formatFullName } from '@/shared/session';
 import type { EmployeeSortField } from '../model/employees-list-params';
 import type { Employee, EmployeeDetails } from '../types/employee';

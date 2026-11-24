@@ -12,7 +12,7 @@ import { useId, useMemo } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'react-toastify';
 import { isRtkApiError } from '@/shared/api';
-import { useFieldProps } from '@/shared/form';
+import { useFieldProps } from '@/shared/hooks/use-field-props';
 import { useTranslate } from '@/shared/i18n';
 import { Input } from '@/shared/components/input';
 import { ListResultError } from '@/shared/components/list-result';

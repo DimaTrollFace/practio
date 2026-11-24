@@ -30,7 +30,7 @@ import {
   loadPublicLayout,
 } from '@/app/layouts';
 import { RootLayout } from '@/app/layouts/root';
-import { routes } from '@/shared/router';
+import { routes } from '@/shared/config/routes';
 import { authMiddleware } from './auth-middleware';
 import { guestMiddleware } from './guest-middleware';
 import { permissionMiddleware } from './permission-middleware';

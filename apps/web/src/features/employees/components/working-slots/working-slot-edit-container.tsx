@@ -2,7 +2,7 @@ import { FormProvider } from 'react-hook-form';
 import { toast } from 'react-toastify';
 import { useTypedParams } from 'react-router-typesafe-routes';
 import { useTranslate } from '@/shared/i18n';
-import { routes } from '@/shared/router';
+import { routes } from '@/shared/config/routes';
 import { useAppDispatch } from '@/shared/store';
 import {
   invalidateWorkingSlots,

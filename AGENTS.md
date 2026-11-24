@@ -47,7 +47,7 @@ Follow the `hexagonal-architecture` skill. Project specifics:
 
 Follow the `react-feature-architecture` skill. Project specifics:
 
-- Layers: `app → pages → features → entities → shared`. Do not add `widgets/` until pages get too fat. A migration from the old `app/features/shared` layout is in progress, so code not yet moved may still live in `features/*/views`, `features/*/model`, `shared/session`, `shared/sources`, `shared/form`, `shared/router` or `shared/list-state`. Move it in a separate step, not as part of an unrelated change.
+- Layers: `app → pages → features → entities → shared`. Do not add `widgets/` until pages get too fat. A migration from the old `app/features/shared` layout is in progress, so code not yet moved may still live in `features/*/views`, `features/*/model`, `shared/session` or `shared/sources`. Move it in a separate step, not as part of an unrelated change.
 - Routes are lazy-loaded: each `pages/<slice>/index.ts` exports `loadX()` functions that `app/router/route-config.tsx` uses.
 - Server state uses RTK Query with a single `createApi` in `src/shared/api/base-api.ts` (`fakeBaseQuery` + `fetchApi`). Every cache tag is declared in its `RTK_TAGS` enum; slices add endpoints with `baseApi.injectEndpoints` and do not call `enhanceEndpoints({ addTagTypes })`. The store is assembled only in `src/app/store`.
 - `src/shared/` segments: `api`, `store`, `components`, `hooks`, `utils`, `config`, `types`, `constants`, `i18n`. They hold no business knowledge: current user, permissions, roles and other domain nouns go in `entities/`.

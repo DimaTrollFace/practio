@@ -3,8 +3,8 @@ import { Button, Typography, useMediaQuery, useTheme } from '@mui/material';
 import { Permission } from '@practio/permissions';
 import { Link as RouterLink } from 'react-router';
 import { useTranslate } from '@/shared/i18n';
-import { useListStateContext, usePagedResult } from '@/shared/list-state';
-import { routes } from '@/shared/router';
+import { useListStateContext, usePagedResult } from '@/shared/hooks/list-state';
+import { routes } from '@/shared/config/routes';
 import { useHasPermission } from '@/shared/session';
 import {
   DataGridContainer,

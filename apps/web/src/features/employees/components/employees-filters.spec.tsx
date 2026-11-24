@@ -3,7 +3,7 @@ import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { useCallback, useMemo } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { ListStateProvider, useListState } from '@/shared/list-state';
+import { ListStateProvider, useListState } from '@/shared/hooks/list-state';
 import { renderWithProviders } from '@/test/render';
 import type { EmployeesListFilters } from '../model/employees-list-params';
 import { EmployeesFilters } from './employees-filters';

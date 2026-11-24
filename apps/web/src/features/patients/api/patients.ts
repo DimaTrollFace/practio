@@ -6,7 +6,7 @@ import {
   RTK_TAGS,
   type components,
 } from '@/shared/api';
-import type { SortOrder } from '@/shared/list-state';
+import type { SortOrder } from '@/shared/hooks/list-state';
 import type { PatientSortField } from '../model/patients-list-params';
 import type { Patient, PatientSource } from '../types/patient';
 

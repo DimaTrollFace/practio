@@ -1,7 +1,7 @@
 import { FormProvider } from 'react-hook-form';
 import { useTypedParams } from 'react-router-typesafe-routes';
 import { useFormatDate } from '@/shared/i18n';
-import { routes } from '@/shared/router';
+import { routes } from '@/shared/config/routes';
 import { useCreateWorkingSlotOverrideMutation } from '../../api/working-slot-overrides';
 import { useWorkingSlotForm } from '../../hooks/use-working-slot-form';
 import { workingSlotFormDefaults } from '../../model/working-slot-input';

@@ -1,5 +1,5 @@
 import { useTable } from '@tanstack/react-table';
-import { useServerSorting } from '@/shared/list-state';
+import { useServerSorting } from '@/shared/hooks/list-state';
 import { EMPLOYEE_SORT_FIELDS } from '../model/employees-list-params';
 import { employeesTableFeatures } from '../model/employees-table-features';
 import type { Employee } from '../types/employee';

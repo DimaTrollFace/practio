@@ -5,9 +5,10 @@ import { FormProvider, useForm } from 'react-hook-form';
 import { useNavigate } from 'react-router';
 import { toast } from 'react-toastify';
 import { isRtkApiError } from '@/shared/api';
-import { LEAVE_WITHOUT_ASKING } from '@/shared/form';
+import { LEAVE_WITHOUT_ASKING } from '@/shared/components/unsaved-changes-guard';
 import { useTranslate } from '@/shared/i18n';
-import { routes, useGoBack } from '@/shared/router';
+import { routes } from '@/shared/config/routes';
+import { useGoBack } from '@/shared/hooks/use-go-back';
 import { InnerPageFooter } from '@/shared/components/inner-page';
 import { useCreatePatientMutation } from '../api/patients';
 import {

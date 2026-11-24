@@ -6,7 +6,7 @@ import {
   FieldPath,
 } from 'react-hook-form';
 import { useTranslate } from '@/shared/i18n';
-import { fieldToLabelKey } from './field-to-label-key';
+import { fieldToLabelKey } from '@/shared/utils/field-to-label-key';
 
 export type FieldRenderProps<
   TFieldValues extends FieldValues = FieldValues,

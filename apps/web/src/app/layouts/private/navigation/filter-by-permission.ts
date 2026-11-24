@@ -1,7 +1,7 @@
 import { resolvePath } from 'react-router';
 import type { Permission } from '@practio/permissions';
 import type { NavigationItemOption } from '@/shared/components/navigation-item';
-import { permissionForPath } from '@/shared/router';
+import { permissionForPath } from '@/shared/config/route-permissions';
 
 // Keeps the items the role may open. The route guard reads the same map
 // (permissionForPath), so a visible item always opens. A group stays only

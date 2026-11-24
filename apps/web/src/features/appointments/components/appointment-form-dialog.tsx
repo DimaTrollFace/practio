@@ -16,7 +16,7 @@ import { toast } from 'react-toastify';
 import { useSourceEmployees } from '@/features/employees';
 import { SelectPatient } from '@/features/patients';
 import { isRtkApiError } from '@/shared/api';
-import { useFieldProps } from '@/shared/form';
+import { useFieldProps } from '@/shared/hooks/use-field-props';
 import { useTranslate } from '@/shared/i18n';
 import { useHasPermission } from '@/shared/session';
 import { useSourceAppointmentStatuses } from '@/shared/sources';

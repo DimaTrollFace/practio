@@ -1,11 +1,9 @@
 import { Grid, Typography } from '@mui/material';
 import type { ComponentProps } from 'react';
 import { Controller, useFormContext } from 'react-hook-form';
-import {
-  setServerErrors,
-  UnsavedChangesGuard,
-  useFieldProps,
-} from '@/shared/form';
+import { UnsavedChangesGuard } from '@/shared/components/unsaved-changes-guard';
+import { useFieldProps } from '@/shared/hooks/use-field-props';
+import { setServerErrors } from '@/shared/utils/set-server-errors';
 import { useTranslate } from '@/shared/i18n';
 import { useSourceRoles } from '@/shared/sources';
 import { Input } from '@/shared/components/input';
