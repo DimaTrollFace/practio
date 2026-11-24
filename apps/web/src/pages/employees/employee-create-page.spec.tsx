@@ -103,6 +103,8 @@ describe('EmployeeCreatePage', () => {
     openRouters.splice(0).forEach((router) => router.dispose());
   });
 
+  // Fills and submits the whole form: every keystroke re-renders it, which
+  // takes about 4-5 s when the full suite loads the machine.
   it('creates the employee and replaces the new page with its General tab', async () => {
     const user = setupUser();
     respondToCreate(201);
@@ -124,7 +126,7 @@ describe('EmployeeCreatePage', () => {
       email: 'ada@example.com',
       role: ROLES[0],
     });
-  });
+  }, 10_000);
 
   it('sends nothing while a required field is empty', async () => {
     const user = setupUser();
