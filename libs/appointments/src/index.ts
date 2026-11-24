@@ -7,9 +7,9 @@ export {
   APPOINTMENT_STATUSES,
   AppointmentStatus,
   BLOCKING_STATUSES,
-  blocksTime,
+  checkIsBlockingTime,
   FREEING_STATUSES,
   isAppointmentStatus,
-  isPlacementLocked,
+  checkIsPlacementLocked,
   LOCKED_STATUSES,
 } from './lib/appointment-status.js';

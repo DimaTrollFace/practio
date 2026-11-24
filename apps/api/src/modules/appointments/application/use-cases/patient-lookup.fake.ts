@@ -12,7 +12,7 @@ export class FakePatientLookup implements PatientLookup {
     this.patients = ids.map(buildPatientSummary);
   }
 
-  async exists(patientId: string): Promise<boolean> {
+  async checkIsExisting(patientId: string): Promise<boolean> {
     return this.patients.some((patient) => patient.id === patientId);
   }
 

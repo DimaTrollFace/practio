@@ -25,7 +25,7 @@ export class ResetPasswordUseCase {
     const stored = await this.resetTokens.findByTokenHash(
       this.tokenDigest.hash(command.token),
     );
-    if (!stored || this.isExpired(stored)) {
+    if (!stored || this.checkIsExpired(stored)) {
       throw new InvalidPasswordResetTokenError();
     }
 
@@ -34,7 +34,7 @@ export class ResetPasswordUseCase {
 
     // Checked before the token is consumed, so an unchanged password leaves
     // the link usable for another attempt.
-    const isSamePassword = await this.passwords.compare(
+    const isSamePassword = await this.passwords.checkIsMatching(
       command.password,
       user.passwordHash,
     );
@@ -43,15 +43,15 @@ export class ResetPasswordUseCase {
     const passwordHash = await this.passwords.hash(command.password);
     // A concurrent request with the same token can pass the checks above too.
     // Only one of them consumes it here.
-    const completed = await this.completion.complete({
+    const isCompleted = await this.completion.complete({
       tokenId: stored.id,
       userId: user.id,
       passwordHash,
     });
-    if (!completed) throw new InvalidPasswordResetTokenError();
+    if (!isCompleted) throw new InvalidPasswordResetTokenError();
   }
 
-  private isExpired(token: PasswordResetToken): boolean {
+  private checkIsExpired(token: PasswordResetToken): boolean {
     return token.expiresAt.getTime() <= Date.now();
   }
 }

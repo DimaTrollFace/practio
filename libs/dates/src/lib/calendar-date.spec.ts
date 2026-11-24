@@ -15,12 +15,9 @@ describe('isCalendarDate', () => {
     '0026-01-01',
     '0001-01-01',
     '9999-12-31',
-  ])(
-    'accepts %s',
-    (value) => {
-      expect(isCalendarDate(value)).toBe(true);
-    },
-  );
+  ])('accepts %s', (value) => {
+    expect(isCalendarDate(value)).toBe(true);
+  });
 
   it.each([
     ['a day that does not exist', '2026-02-30'],

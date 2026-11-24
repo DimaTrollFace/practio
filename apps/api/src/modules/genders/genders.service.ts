@@ -6,8 +6,8 @@ import {
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterTypeOrm } from '@nestjs-cls/transactional-adapter-typeorm';
 import {
-  isForeignKeyViolation,
-  isUniqueViolation,
+  checkIsForeignKeyViolation,
+  checkIsUniqueViolation,
 } from '../../shared/database/postgres-errors';
 import { CreateGenderInput, Gender, UpdateGenderInput } from './gender';
 import { GenderOrmEntity } from './gender.orm-entity';
@@ -68,7 +68,7 @@ export class GendersService {
       const result = await this.genders.delete({ id });
       if (!result.affected) throw new NotFoundException('Gender not found.');
     } catch (error) {
-      if (!isForeignKeyViolation(error)) throw error;
+      if (!checkIsForeignKeyViolation(error)) throw error;
 
       throw new ConflictException('This gender is assigned to patients.');
     }
@@ -84,7 +84,7 @@ export class GendersService {
 
 // A taken title becomes 409; anything else is rethrown as it is.
 function toTitleConflict(error: unknown): unknown {
-  return isUniqueViolation(error)
+  return checkIsUniqueViolation(error)
     ? new ConflictException('A gender with this title already exists.')
     : error;
 }

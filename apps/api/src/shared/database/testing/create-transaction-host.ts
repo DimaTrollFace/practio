@@ -25,7 +25,9 @@ export async function createTransactionHost(
         plugins: [
           new ClsPluginTransactional({
             imports: [dataSourceModule],
-            adapter: new TransactionalAdapterTypeOrm({ dataSourceToken: token }),
+            adapter: new TransactionalAdapterTypeOrm({
+              dataSourceToken: token,
+            }),
           }),
         ],
       }),

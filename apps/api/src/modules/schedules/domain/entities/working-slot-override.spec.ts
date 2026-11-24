@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { InvalidTimeRangeError } from '../errors/invalid-time-range.error';
 import {
   assertValidOverrideTimes,
-  overridesOverlap,
+  checkIsOverrideOverlapping,
 } from './working-slot-override';
 
 const at = (hours: number, minutes = 0) => hours * 60 + minutes;
@@ -25,27 +25,39 @@ describe('assertValidOverrideTimes', () => {
   });
 });
 
-describe('overridesOverlap', () => {
+describe('checkIsOverrideOverlapping', () => {
   const morning = { date: DATE, start: at(9), end: at(13) };
 
   it('is true for overrides sharing time on the same date', () => {
     expect(
-      overridesOverlap(morning, { date: DATE, start: at(12), end: at(18) }),
+      checkIsOverrideOverlapping(morning, {
+        date: DATE,
+        start: at(12),
+        end: at(18),
+      }),
     ).toBe(true);
     expect(
-      overridesOverlap(morning, { date: DATE, start: at(10), end: at(11) }),
+      checkIsOverrideOverlapping(morning, {
+        date: DATE,
+        start: at(10),
+        end: at(11),
+      }),
     ).toBe(true);
   });
 
   it('is false for overrides that only touch', () => {
     expect(
-      overridesOverlap(morning, { date: DATE, start: at(13), end: at(18) }),
+      checkIsOverrideOverlapping(morning, {
+        date: DATE,
+        start: at(13),
+        end: at(18),
+      }),
     ).toBe(false);
   });
 
   it('is false for the same hours on another date', () => {
-    expect(overridesOverlap(morning, { ...morning, date: '2026-11-28' })).toBe(
-      false,
-    );
+    expect(
+      checkIsOverrideOverlapping(morning, { ...morning, date: '2026-11-28' }),
+    ).toBe(false);
   });
 });

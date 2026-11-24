@@ -1,4 +1,4 @@
-import { type DayOfWeek, timeRangesOverlap } from '@practio/dates';
+import { type DayOfWeek, checkIsTimeRangeOverlapping } from '@practio/dates';
 import { InvalidTimeRangeError } from '../errors/invalid-time-range.error';
 import { ClinicTime } from '../value-objects/clinic-time';
 
@@ -22,9 +22,9 @@ export function assertValidSlotTimes(times: WorkingSlotTimes): void {
 }
 
 // Slots that only touch (09–13 and 13–18) do not overlap.
-export function slotsOverlap(
+export function checkIsSlotOverlapping(
   a: WorkingSlotTimes,
   b: WorkingSlotTimes,
 ): boolean {
-  return a.dayOfWeek === b.dayOfWeek && timeRangesOverlap(a, b);
+  return a.dayOfWeek === b.dayOfWeek && checkIsTimeRangeOverlapping(a, b);
 }

@@ -1,8 +1,8 @@
 import {
   AppointmentDetails,
-  appointmentsOverlap,
-  blocksTime,
-  fitsWorkingHours,
+  checkIsAppointmentOverlapping,
+  checkIsBlockingTime,
+  checkIsWithinWorkingHours,
 } from '../../domain/entities/appointment';
 import { EmployeeBusyError } from '../../domain/errors/employee-busy.error';
 import { OutsideWorkingHoursError } from '../../domain/errors/outside-working-hours.error';
@@ -24,13 +24,13 @@ export async function assertBookable(
   details: AppointmentDetails,
   { appointments, workingHours, excludeId }: BookingContext,
 ): Promise<void> {
-  if (!blocksTime(details.status)) return;
+  if (!checkIsBlockingTime(details.status)) return;
 
   const intervals = await workingHours.intervalsOn({
     employeeId: details.employeeId,
     date: details.date,
   });
-  if (!fitsWorkingHours(details, intervals)) {
+  if (!checkIsWithinWorkingHours(details, intervals)) {
     throw new OutsideWorkingHoursError();
   }
 
@@ -40,7 +40,9 @@ export async function assertBookable(
     patientId: details.patientId,
     excludeId,
   });
-  const clashes = others.filter((other) => appointmentsOverlap(other, details));
+  const clashes = others.filter((other) =>
+    checkIsAppointmentOverlapping(other, details),
+  );
   if (clashes.some((other) => other.employeeId === details.employeeId)) {
     throw new EmployeeBusyError();
   }

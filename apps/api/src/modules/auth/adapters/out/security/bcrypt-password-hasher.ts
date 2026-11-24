@@ -14,12 +14,15 @@ export class BcryptPasswordHasher implements PasswordHasher {
     return hash(password, BCRYPT_COST);
   }
 
-  async compare(password: string, passwordHash: string): Promise<boolean> {
+  async checkIsMatching(
+    password: string,
+    passwordHash: string,
+  ): Promise<boolean> {
     const stored = this.comparableHash(passwordHash);
-    const matches = await compare(password, stored);
+    const isMatching = await compare(password, stored);
     if (stored !== passwordHash) return false;
 
-    return matches;
+    return isMatching;
   }
 
   // getRounds accepts only a salt that compare() will actually hash.

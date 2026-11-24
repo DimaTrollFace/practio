@@ -1,7 +1,7 @@
 import { TransactionRunner } from '../../../../shared/transaction-runner';
 import {
   assertValidOverrideTimes,
-  overridesOverlap,
+  checkIsOverrideOverlapping,
   WorkingSlotOverride,
   WorkingSlotOverrideTimes,
 } from '../../domain/entities/working-slot-override';
@@ -41,18 +41,20 @@ export class CreateWorkingSlotOverrideUseCase {
   private async apply(
     command: CreateWorkingSlotOverrideCommand,
   ): Promise<WorkingSlotOverride> {
-    const employeeExists = await this.employees.exists(command.employeeId);
-    if (!employeeExists) throw new EmployeeNotFoundError();
+    const isEmployeeExisting = await this.employees.checkIsExisting(
+      command.employeeId,
+    );
+    if (!isEmployeeExisting) throw new EmployeeNotFoundError();
 
     const sameDate = await this.overrides.listByEmployee({
       employeeId: command.employeeId,
       from: command.date,
       to: command.date,
     });
-    const overlapsExisting = sameDate.some((override) =>
-      overridesOverlap(override, command),
+    const isOverlappingExisting = sameDate.some((override) =>
+      checkIsOverrideOverlapping(override, command),
     );
-    if (overlapsExisting) throw new OverlappingWorkingSlotError();
+    if (isOverlappingExisting) throw new OverlappingWorkingSlotError();
 
     return this.overrides.create({
       employeeId: command.employeeId,

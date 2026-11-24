@@ -11,7 +11,7 @@ export interface Employee {
 }
 
 export interface EmployeeLookup {
-  exists(employeeId: string): Promise<boolean>;
+  checkIsExisting(employeeId: string): Promise<boolean>;
   /** Every employee, by last name, first name, then id. */
   listAll(): Promise<Employee[]>;
 }

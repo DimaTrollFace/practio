@@ -11,7 +11,7 @@ export class FakeEmployeeScheduleLock implements EmployeeScheduleLock {
   ) {}
 
   async lock(employeeId: string): Promise<void> {
-    if (!this.transactions.active) {
+    if (!this.transactions.isActive) {
       throw new Error('lock called outside a transaction');
     }
     this.locked.push(employeeId);

@@ -6,13 +6,18 @@ export function permissionsOf(role: Role): readonly Permission[] {
   return ROLE_PERMISSIONS[role] ?? [];
 }
 
-export function hasPermission(role: Role, permission: Permission): boolean {
+export function checkIsPermissionGranted(
+  role: Role,
+  permission: Permission,
+): boolean {
   return permissionsOf(role).includes(permission);
 }
 
-export function hasAllPermissions(
+export function checkIsEveryPermissionGranted(
   role: Role,
   permissions: readonly Permission[],
 ): boolean {
-  return permissions.every((permission) => hasPermission(role, permission));
+  return permissions.every((permission) =>
+    checkIsPermissionGranted(role, permission),
+  );
 }

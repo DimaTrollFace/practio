@@ -8,7 +8,7 @@ export class DeleteWorkingSlotOverrideUseCase {
   constructor(private readonly overrides: WorkingSlotOverrideRepository) {}
 
   async execute(key: WorkingSlotOverrideKey): Promise<void> {
-    const deleted = await this.overrides.delete(key);
-    if (!deleted) throw new WorkingSlotOverrideNotFoundError();
+    const isDeleted = await this.overrides.delete(key);
+    if (!isDeleted) throw new WorkingSlotOverrideNotFoundError();
   }
 }

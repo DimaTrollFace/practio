@@ -11,7 +11,7 @@ export class FakeEmployeeLookup implements EmployeeLookup {
     );
   }
 
-  async exists(employeeId: string): Promise<boolean> {
+  async checkIsExisting(employeeId: string): Promise<boolean> {
     return this.employees.some((employee) => employee.id === employeeId);
   }
 

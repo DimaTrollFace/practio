@@ -1,7 +1,7 @@
 import { TransactionRunner } from '../../../../shared/transaction-runner';
 import {
   assertValidSlotTimes,
-  slotsOverlap,
+  checkIsSlotOverlapping,
   WorkingSlot,
   WorkingSlotTimes,
 } from '../../domain/entities/working-slot';
@@ -52,10 +52,10 @@ export class UpdateWorkingSlotUseCase {
 
     const employeeSlots = await this.slots.listByEmployee(current.employeeId);
     const otherSlots = employeeSlots.filter((slot) => slot.id !== current.id);
-    const overlapsOther = otherSlots.some((slot) =>
-      slotsOverlap(slot, updated),
+    const isOverlappingOther = otherSlots.some((slot) =>
+      checkIsSlotOverlapping(slot, updated),
     );
-    if (overlapsOther) throw new OverlappingWorkingSlotError();
+    if (isOverlappingOther) throw new OverlappingWorkingSlotError();
 
     return this.slots.update(updated);
   }

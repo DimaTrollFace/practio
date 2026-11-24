@@ -55,11 +55,11 @@ export class RotateRefreshTokenUseCase {
     session: RefreshSession,
   ): Promise<AuthTokens> {
     const revokedAt = session.revokedAt?.getTime() ?? 0;
-    const withinGrace = Date.now() - revokedAt <= REUSE_GRACE_MS;
+    const isWithinGrace = Date.now() - revokedAt <= REUSE_GRACE_MS;
     const head = await this.sessions.findFamilyHead(session.familyId);
     const active = head.active;
     const isLatestRotation = head.previousId === session.id;
-    const canReuse = withinGrace && isLatestRotation && active;
+    const canReuse = isWithinGrace && isLatestRotation && active;
     if (!canReuse) {
       await this.sessions.revokeFamily(session.familyId);
       throw new InvalidRefreshTokenError();
@@ -96,7 +96,7 @@ export class RotateRefreshTokenUseCase {
       user,
       refreshTokenExpiresAt: current.expiresAt,
     });
-    const rotated = await this.sessions.rotate({
+    const isRotated = await this.sessions.rotate({
       currentId: current.id,
       successor: {
         userId: user.id,
@@ -104,7 +104,7 @@ export class RotateRefreshTokenUseCase {
         expiresAt: current.expiresAt,
       },
     });
-    if (!rotated) return null;
+    if (!isRotated) return null;
 
     return tokens;
   }

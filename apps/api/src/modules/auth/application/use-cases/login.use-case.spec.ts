@@ -51,7 +51,7 @@ class FakeUserLookup implements UserLookup {
 
 interface FakePasswordHasherOptions {
   accepted?: { password: string; hash: string };
-  forceMatch?: boolean;
+  isMatchForced?: boolean;
 }
 
 class FakePasswordHasher implements PasswordHasher {
@@ -63,10 +63,10 @@ class FakePasswordHasher implements PasswordHasher {
     return `hashed:${password}`;
   }
 
-  async compare(password: string, hash: string): Promise<boolean> {
+  async checkIsMatching(password: string, hash: string): Promise<boolean> {
     this.comparisons.push({ password, hash });
 
-    if (this.options.forceMatch) return true;
+    if (this.options.isMatchForced) return true;
     if (!this.options.accepted) return false;
 
     return (
@@ -134,12 +134,12 @@ class FakeRefreshSessionRepository implements RefreshSessionRepository {
 function createLogin(options: {
   users: readonly AuthUser[];
   accepted?: { password: string; hash: string };
-  forcePasswordMatch?: boolean;
+  isPasswordMatchForced?: boolean;
 }) {
   const users = new FakeUserLookup(options.users);
   const passwords = new FakePasswordHasher({
     accepted: options.accepted,
-    forceMatch: options.forcePasswordMatch,
+    isMatchForced: options.isPasswordMatchForced,
   });
   const issuer = new FakeTokenIssuer();
   const digest = new FakeTokenDigest();
@@ -182,7 +182,7 @@ describe('LoginUseCase', () => {
     const password = 'secret';
     const { useCase, users, passwords, issuer, sessions } = createLogin({
       users: [],
-      forcePasswordMatch: true,
+      isPasswordMatchForced: true,
     });
 
     await expect(useCase.execute({ email, password })).rejects.toBeInstanceOf(

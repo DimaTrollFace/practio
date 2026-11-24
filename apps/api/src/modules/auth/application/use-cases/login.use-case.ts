@@ -26,7 +26,7 @@ export class LoginUseCase {
       normalizeEmail(command.email),
     );
 
-    const isPasswordValid = await this.passwordHasher.compare(
+    const isPasswordValid = await this.passwordHasher.checkIsMatching(
       command.password,
       user?.passwordHash ?? '',
     );

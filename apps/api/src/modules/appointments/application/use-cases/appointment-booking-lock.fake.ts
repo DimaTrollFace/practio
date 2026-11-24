@@ -11,7 +11,7 @@ export class FakeAppointmentBookingLock implements AppointmentBookingLock {
   constructor(private readonly transactions: FakeTransactionRunner) {}
 
   async lock(keys: BookingLockKeys): Promise<void> {
-    if (!this.transactions.active) {
+    if (!this.transactions.isActive) {
       throw new Error('lock called outside a transaction');
     }
     this.locked.push(keys);

@@ -5,12 +5,12 @@ import { AppointmentLockedError } from '../errors/appointment-locked.error';
 import { InvalidTimeRangeError } from '../errors/invalid-time-range.error';
 import { buildAppointment } from './appointment.fixture';
 import {
-  appointmentsOverlap,
+  checkIsAppointmentOverlapping,
   assertMovable,
   assertNotInPast,
   assertValidAppointmentTimes,
-  isMove,
-  fitsWorkingHours,
+  checkIsMove,
+  checkIsWithinWorkingHours,
 } from './appointment';
 
 const at = (hours: number, minutes = 0) => hours * 60 + minutes;
@@ -33,29 +33,37 @@ describe('assertValidAppointmentTimes', () => {
   });
 });
 
-describe('appointmentsOverlap', () => {
+describe('checkIsAppointmentOverlapping', () => {
   const ten = { date: DATE, start: at(10), end: at(11) };
 
   it('is true when the times share a minute on the same date', () => {
     expect(
-      appointmentsOverlap(ten, { date: DATE, start: at(10, 59), end: at(12) }),
+      checkIsAppointmentOverlapping(ten, {
+        date: DATE,
+        start: at(10, 59),
+        end: at(12),
+      }),
     ).toBe(true);
   });
 
   it('is false for times that only touch', () => {
     expect(
-      appointmentsOverlap(ten, { date: DATE, start: at(11), end: at(12) }),
+      checkIsAppointmentOverlapping(ten, {
+        date: DATE,
+        start: at(11),
+        end: at(12),
+      }),
     ).toBe(false);
   });
 
   it('is false on another date', () => {
-    expect(appointmentsOverlap(ten, { ...ten, date: '2026-11-24' })).toBe(
-      false,
-    );
+    expect(
+      checkIsAppointmentOverlapping(ten, { ...ten, date: '2026-11-24' }),
+    ).toBe(false);
   });
 });
 
-describe('fitsWorkingHours', () => {
+describe('checkIsWithinWorkingHours', () => {
   const times = (start: number, end: number) => ({ date: DATE, start, end });
   const day = [
     { start: at(13), end: at(18) },
@@ -68,7 +76,7 @@ describe('fitsWorkingHours', () => {
     ['inside an interval', times(at(10), at(11))],
     ['across intervals that touch', times(at(12), at(14))],
   ])('accepts times %s', (_label, value) => {
-    expect(fitsWorkingHours(value, day)).toBe(true);
+    expect(checkIsWithinWorkingHours(value, day)).toBe(true);
   });
 
   it.each([
@@ -77,15 +85,15 @@ describe('fitsWorkingHours', () => {
     ['across a break', times(at(17), at(19, 30))],
     ['within a break', times(at(18), at(19))],
   ])('rejects times %s', (_label, value) => {
-    expect(fitsWorkingHours(value, day)).toBe(false);
+    expect(checkIsWithinWorkingHours(value, day)).toBe(false);
   });
 
   it('rejects any time on a day off', () => {
-    expect(fitsWorkingHours(times(at(10), at(11)), [])).toBe(false);
+    expect(checkIsWithinWorkingHours(times(at(10), at(11)), [])).toBe(false);
   });
 });
 
-describe('isMove', () => {
+describe('checkIsMove', () => {
   const current = buildAppointment();
 
   it.each([
@@ -94,12 +102,12 @@ describe('isMove', () => {
     ['end', { end: at(12) }],
     ['employee', { employeeId: 'employee-2' }],
   ])('is true when the %s changes', (_label, change) => {
-    expect(isMove(current, { ...current, ...change })).toBe(true);
+    expect(checkIsMove(current, { ...current, ...change })).toBe(true);
   });
 
   it('is false when only the status, patient or details change', () => {
     expect(
-      isMove(current, {
+      checkIsMove(current, {
         ...current,
         status: AppointmentStatus.Completed,
         patientId: 'patient-2',

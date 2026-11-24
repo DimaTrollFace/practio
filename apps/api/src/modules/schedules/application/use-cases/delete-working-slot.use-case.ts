@@ -8,7 +8,7 @@ export class DeleteWorkingSlotUseCase {
   constructor(private readonly slots: WorkingSlotRepository) {}
 
   async execute(key: WorkingSlotKey): Promise<void> {
-    const deleted = await this.slots.delete(key);
-    if (!deleted) throw new WorkingSlotNotFoundError();
+    const isDeleted = await this.slots.delete(key);
+    if (!isDeleted) throw new WorkingSlotNotFoundError();
   }
 }

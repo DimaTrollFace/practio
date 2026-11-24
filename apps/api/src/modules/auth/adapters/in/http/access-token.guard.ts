@@ -48,8 +48,8 @@ function bearerToken(header: string | string[] | undefined): string | null {
 
   const [scheme, token, ...rest] = header.split(' ');
   const isBearer = scheme === 'Bearer';
-  const hasSinglePart = rest.length === 0;
-  const isValid = isBearer && Boolean(token) && hasSinglePart;
+  const isSinglePart = rest.length === 0;
+  const isValid = isBearer && Boolean(token) && isSinglePart;
   if (!isValid) return null;
 
   return token;

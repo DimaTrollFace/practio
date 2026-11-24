@@ -37,8 +37,8 @@ import { outsideGroup, userOrIpTracker } from '../shared/throttle';
           key: 'THROTTLE_IP_LIMIT',
           fallback: DEFAULT_IP_LIMIT,
         });
-        const inLogin = outsideGroup('login');
-        const inReset = outsideGroup('reset');
+        const checkIsOutsideLogin = outsideGroup('login');
+        const checkIsOutsideReset = outsideGroup('reset');
 
         return {
           errorMessage: 'Too Many Requests',
@@ -51,10 +51,30 @@ import { outsideGroup, userOrIpTracker } from '../shared/throttle';
               getTracker: userOrIpTracker,
             },
             // Only on routes tagged @ThrottleGroup('login' | 'reset').
-            { name: 'login-ip', ttl: 900_000, limit: ipLimit, skipIf: inLogin },
-            { name: 'login-email', ttl: 900_000, limit: 5, skipIf: inLogin },
-            { name: 'reset-ip', ttl: 900_000, limit: ipLimit, skipIf: inReset },
-            { name: 'reset-email', ttl: 900_000, limit: 5, skipIf: inReset },
+            {
+              name: 'login-ip',
+              ttl: 900_000,
+              limit: ipLimit,
+              skipIf: checkIsOutsideLogin,
+            },
+            {
+              name: 'login-email',
+              ttl: 900_000,
+              limit: 5,
+              skipIf: checkIsOutsideLogin,
+            },
+            {
+              name: 'reset-ip',
+              ttl: 900_000,
+              limit: ipLimit,
+              skipIf: checkIsOutsideReset,
+            },
+            {
+              name: 'reset-email',
+              ttl: 900_000,
+              limit: 5,
+              skipIf: checkIsOutsideReset,
+            },
           ],
         };
       },

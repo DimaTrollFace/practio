@@ -14,7 +14,7 @@ export const databaseNames = {
 
 const safeName = /^[a-z_][a-z0-9_]*$/;
 
-let envLoaded = false;
+let isEnvLoaded = false;
 
 function workspaceRoot(): string {
   let current = dirname(fileURLToPath(import.meta.url));
@@ -32,9 +32,9 @@ function workspaceRoot(): string {
 
 // Same files and precedence as the API. Existing process env wins.
 function loadEnv(): void {
-  if (envLoaded) return;
+  if (isEnvLoaded) return;
 
-  envLoaded = true;
+  isEnvLoaded = true;
   const root = workspaceRoot();
   config({ path: resolve(root, 'apps/api/.env') });
   config({ path: resolve(root, '.env') });

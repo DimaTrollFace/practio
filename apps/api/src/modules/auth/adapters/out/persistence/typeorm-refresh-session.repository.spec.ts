@@ -258,17 +258,17 @@ describe('TypeOrmRefreshSessionRepository', () => {
         expiresAt: new Date('2026-12-02T00:00:00.000Z'),
       });
 
-      const [rotatedA, rotatedB] = await Promise.all([
+      const [isRotatedA, isRotatedB] = await Promise.all([
         repository.rotate({ currentId: saved.id, successor: nextA }),
         repository.rotate({ currentId: saved.id, successor: nextB }),
       ]);
 
-      expect([rotatedA, rotatedB].filter(Boolean)).toHaveLength(1);
+      expect([isRotatedA, isRotatedB].filter(Boolean)).toHaveLength(1);
       const storedA = await repository.findByTokenHash(nextA.tokenHash);
       const storedB = await repository.findByTokenHash(nextB.tokenHash);
-      const winner = rotatedA ? storedA : storedB;
-      const loser = rotatedA ? storedB : storedA;
-      const storedWinner = rotatedA ? nextA : nextB;
+      const winner = isRotatedA ? storedA : storedB;
+      const loser = isRotatedA ? storedB : storedA;
+      const storedWinner = isRotatedA ? nextA : nextB;
 
       expect(winner).toMatchObject({
         userId: storedWinner.userId,

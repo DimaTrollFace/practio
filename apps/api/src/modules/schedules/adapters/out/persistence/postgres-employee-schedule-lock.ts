@@ -15,7 +15,9 @@ export class PostgresEmployeeScheduleLock implements EmployeeScheduleLock {
     // Outside a transaction the lock would be released right away and
     // protect nothing.
     if (!this.txHost.isTransactionActive()) {
-      throw new Error('EmployeeScheduleLock.lock must run inside a transaction');
+      throw new Error(
+        'EmployeeScheduleLock.lock must run inside a transaction',
+      );
     }
 
     await this.txHost.tx.query('SELECT pg_advisory_xact_lock(hashtext($1))', [

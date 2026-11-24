@@ -19,8 +19,10 @@ export class ListWorkingSlotOverridesUseCase {
     // `YYYY-MM-DD` strings compare in calendar order.
     if (period.from > period.to) throw new InvalidTimeRangeError();
 
-    const employeeExists = await this.employees.exists(period.employeeId);
-    if (!employeeExists) throw new EmployeeNotFoundError();
+    const isEmployeeExisting = await this.employees.checkIsExisting(
+      period.employeeId,
+    );
+    if (!isEmployeeExisting) throw new EmployeeNotFoundError();
 
     return this.overrides.listByEmployee(period);
   }

@@ -10,7 +10,7 @@ import {
 export class UsersModuleEmployeeLookup implements EmployeeLookup {
   constructor(private readonly usersService: UsersService) {}
 
-  async exists(employeeId: string): Promise<boolean> {
+  async checkIsExisting(employeeId: string): Promise<boolean> {
     const user = await this.usersService.findById(employeeId);
 
     return user !== null;

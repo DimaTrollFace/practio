@@ -8,7 +8,10 @@ export interface TimeRange {
 }
 
 /** True when the ranges share at least one minute; ranges that only touch do not overlap. */
-export function timeRangesOverlap(a: TimeRange, b: TimeRange): boolean {
+export function checkIsTimeRangeOverlapping(
+  a: TimeRange,
+  b: TimeRange,
+): boolean {
   return a.start < b.end && b.start < a.end;
 }
 
@@ -21,8 +24,8 @@ export function mergeTouchingRanges(ranges: readonly TimeRange[]): TimeRange[] {
   const merged: TimeRange[] = [];
   for (const { start, end } of sorted) {
     const last = merged.at(-1);
-    const touchesLast = last !== undefined && start <= last.end;
-    if (touchesLast) {
+    const isTouchingLast = last !== undefined && start <= last.end;
+    if (isTouchingLast) {
       last.end = Math.max(last.end, end);
       continue;
     }
@@ -36,7 +39,7 @@ export function mergeTouchingRanges(ranges: readonly TimeRange[]): TimeRange[] {
  * True when `target` lies inside the ranges, which count as one where they
  * touch: 09–13 and 13–18 hold 12–14. Edges count as inside.
  */
-export function isRangeWithin(
+export function checkIsRangeWithin(
   target: TimeRange,
   ranges: readonly TimeRange[],
 ): boolean {

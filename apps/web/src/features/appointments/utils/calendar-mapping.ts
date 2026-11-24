@@ -1,13 +1,13 @@
 import {
-  blocksTime,
+  checkIsBlockingTime,
   isAppointmentStatus,
-  isPlacementLocked,
+  checkIsPlacementLocked,
 } from '@practio/appointments';
 import {
   type ClinicMoment,
   parseTime,
-  startsBefore,
-  timeRangesOverlap,
+  checkIsStartingBefore,
+  checkIsTimeRangeOverlapping,
 } from '@practio/dates';
 import { isRole, type Role } from '@practio/permissions';
 import { sortBy } from 'lodash';
@@ -113,7 +113,7 @@ const checkIsHoldingTime = (appointment: Appointment): boolean => {
   const isKnownStatus = isAppointmentStatus(status);
   if (!isKnownStatus) return true;
 
-  return blocksTime(status);
+  return checkIsBlockingTime(status);
 };
 
 /**
@@ -225,7 +225,7 @@ export function findBookingConflict({
       end: parseTime(other.endTime),
     };
 
-    return timeRangesOverlap(otherTime, target.interval);
+    return checkIsTimeRangeOverlapping(otherTime, target.interval);
   });
 
   const isEmployeeBusy = clashes.some(
@@ -247,7 +247,7 @@ export function checkIsAppointmentLocked(appointment: Appointment): boolean {
   const isKnownStatus = isAppointmentStatus(status);
   if (!isKnownStatus) return false;
 
-  return isPlacementLocked(status);
+  return checkIsPlacementLocked(status);
 }
 
 /** True when `interval` starts before `now`: that time can't be booked or moved to. */
@@ -258,5 +258,5 @@ export function checkIsPastInterval({
   interval: CalendarInterval;
   now: ClinicMoment;
 }): boolean {
-  return startsBefore({ at: interval, now });
+  return checkIsStartingBefore({ at: interval, now });
 }

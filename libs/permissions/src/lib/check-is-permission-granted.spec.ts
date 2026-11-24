@@ -1,8 +1,8 @@
 import {
-  hasAllPermissions,
-  hasPermission,
+  checkIsEveryPermissionGranted,
+  checkIsPermissionGranted,
   permissionsOf,
-} from './has-permission.js';
+} from './check-is-permission-granted.js';
 import { Permission } from './permission.js';
 import { isRole, Role, ROLES } from './role.js';
 
@@ -12,7 +12,7 @@ describe('permissionsOf', () => {
   });
 });
 
-describe('hasPermission', () => {
+describe('checkIsPermissionGranted', () => {
   it.each([
     [Role.Doctor, Permission.MedicalRecordsWrite, true],
     [Role.Nurse, Permission.MedicalRecordsRead, true],
@@ -22,32 +22,36 @@ describe('hasPermission', () => {
     [Role.Doctor, Permission.SettingsManage, false],
     [Role.Doctor, Permission.EmployeesWrite, false],
     [Role.Admin, Permission.PermissionsRead, true],
-  ])('%s has %s: %s', (role, permission, expected) => {
-    expect(hasPermission(role, permission)).toBe(expected);
+  ])('%s has %s: %s', (role, permission, isExpected) => {
+    expect(checkIsPermissionGranted(role, permission)).toBe(isExpected);
   });
 
   // Creating, editing and deleting employees is the admin's alone.
   it('lets only the admin write employees', () => {
     expect(
-      ROLES.filter((role) => hasPermission(role, Permission.EmployeesWrite)),
+      ROLES.filter((role) =>
+        checkIsPermissionGranted(role, Permission.EmployeesWrite),
+      ),
     ).toEqual([Role.Admin]);
   });
 
   it('denies an unknown role', () => {
-    expect(hasPermission('ghost' as Role, Permission.PatientsRead)).toBe(false);
+    expect(
+      checkIsPermissionGranted('ghost' as Role, Permission.PatientsRead),
+    ).toBe(false);
   });
 });
 
-describe('hasAllPermissions', () => {
+describe('checkIsEveryPermissionGranted', () => {
   it('requires every permission', () => {
     expect(
-      hasAllPermissions(Role.Nurse, [
+      checkIsEveryPermissionGranted(Role.Nurse, [
         Permission.PatientsRead,
         Permission.MedicalRecordsRead,
       ]),
     ).toBe(true);
     expect(
-      hasAllPermissions(Role.Nurse, [
+      checkIsEveryPermissionGranted(Role.Nurse, [
         Permission.PatientsRead,
         Permission.MedicalRecordsWrite,
       ]),
@@ -55,7 +59,7 @@ describe('hasAllPermissions', () => {
   });
 
   it('allows an empty list', () => {
-    expect(hasAllPermissions(Role.Receptionist, [])).toBe(true);
+    expect(checkIsEveryPermissionGranted(Role.Receptionist, [])).toBe(true);
   });
 });
 

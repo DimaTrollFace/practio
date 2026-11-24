@@ -28,7 +28,7 @@ export const FREEING_STATUSES: readonly AppointmentStatus[] = [
 export const BLOCKING_STATUSES: readonly AppointmentStatus[] =
   APPOINTMENT_STATUSES.filter((status) => !FREEING_STATUSES.includes(status));
 
-export function blocksTime(status: AppointmentStatus): boolean {
+export function checkIsBlockingTime(status: AppointmentStatus): boolean {
   return BLOCKING_STATUSES.includes(status);
 }
 
@@ -39,6 +39,6 @@ export const LOCKED_STATUSES: readonly AppointmentStatus[] = [
 ];
 
 /** True when an appointment in this status may not change its date, time or employee. */
-export function isPlacementLocked(status: AppointmentStatus): boolean {
+export function checkIsPlacementLocked(status: AppointmentStatus): boolean {
   return LOCKED_STATUSES.includes(status);
 }

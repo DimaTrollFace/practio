@@ -10,8 +10,8 @@ export class ListWorkingSlotsUseCase {
   ) {}
 
   async execute(employeeId: string): Promise<WorkingSlot[]> {
-    const employeeExists = await this.employees.exists(employeeId);
-    if (!employeeExists) throw new EmployeeNotFoundError();
+    const isEmployeeExisting = await this.employees.checkIsExisting(employeeId);
+    if (!isEmployeeExisting) throw new EmployeeNotFoundError();
 
     return this.slots.listByEmployee(employeeId);
   }

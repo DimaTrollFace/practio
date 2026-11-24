@@ -1,5 +1,5 @@
 import {
-  hasPermission,
+  checkIsPermissionGranted,
   PERMISSIONS,
   ROLES,
   type Permission,
@@ -17,7 +17,7 @@ export const PERMISSION_ROWS: PermissionRow[] = PERMISSIONS.map(
   (permission) => ({
     permission,
     grants: Object.fromEntries(
-      ROLES.map((role) => [role, hasPermission(role, permission)]),
+      ROLES.map((role) => [role, checkIsPermissionGranted(role, permission)]),
     ) as Record<Role, boolean>,
   }),
 );

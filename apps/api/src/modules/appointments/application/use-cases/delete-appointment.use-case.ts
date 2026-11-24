@@ -6,7 +6,7 @@ export class DeleteAppointmentUseCase {
   constructor(private readonly appointments: AppointmentRepository) {}
 
   async execute(id: string): Promise<void> {
-    const deleted = await this.appointments.delete(id);
-    if (!deleted) throw new AppointmentNotFoundError();
+    const isDeleted = await this.appointments.delete(id);
+    if (!isDeleted) throw new AppointmentNotFoundError();
   }
 }

@@ -3,7 +3,10 @@ import {
   BlockingAppointmentsQuery,
   NewAppointment,
 } from '../../../application/ports/out/appointment.repository';
-import { Appointment, blocksTime } from '../../../domain/entities/appointment';
+import {
+  Appointment,
+  checkIsBlockingTime,
+} from '../../../domain/entities/appointment';
 import { CalendarPeriod } from '../../../domain/value-objects/calendar-period';
 
 // For use-case tests: the same contract as the TypeORM repository, in memory.
@@ -37,7 +40,7 @@ export class InMemoryAppointmentRepository implements AppointmentRepository {
         (row) =>
           row.date === date &&
           row.id !== excludeId &&
-          blocksTime(row.status) &&
+          checkIsBlockingTime(row.status) &&
           (row.employeeId === employeeId || row.patientId === patientId),
       )
       .sort((a, b) => a.start - b.start)

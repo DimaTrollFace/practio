@@ -1,7 +1,7 @@
 import { TransactionRunner } from '../../../../shared/transaction-runner';
 import {
   assertValidOverrideTimes,
-  overridesOverlap,
+  checkIsOverrideOverlapping,
   WorkingSlotOverride,
   WorkingSlotOverrideTimes,
 } from '../../domain/entities/working-slot-override';
@@ -59,10 +59,10 @@ export class UpdateWorkingSlotOverrideUseCase {
       from: updated.date,
       to: updated.date,
     });
-    const overlapsOther = sameDate
+    const isOverlappingOther = sameDate
       .filter((override) => override.id !== current.id)
-      .some((override) => overridesOverlap(override, updated));
-    if (overlapsOther) throw new OverlappingWorkingSlotError();
+      .some((override) => checkIsOverrideOverlapping(override, updated));
+    if (isOverlappingOther) throw new OverlappingWorkingSlotError();
 
     return this.overrides.update(updated);
   }

@@ -8,7 +8,7 @@ import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterTypeOrm } from '@nestjs-cls/transactional-adapter-typeorm';
 import { dayjs } from '@practio/dates';
 import { type FindOptionsSelect, In, type SelectQueryBuilder } from 'typeorm';
-import { isForeignKeyViolation } from '../../shared/database/postgres-errors';
+import { checkIsForeignKeyViolation } from '../../shared/database/postgres-errors';
 import { escapeLikePattern } from '../../shared/escape-like-pattern';
 import { normalizeEmail } from '../../shared/normalize-email';
 import { ClinicSettingsService } from '../clinic-settings/clinic-settings.service';
@@ -116,7 +116,7 @@ export class PatientsService {
       const result = await this.patients.delete({ id });
       if (!result.affected) throw new NotFoundException('Patient not found.');
     } catch (error) {
-      if (!isForeignKeyViolation(error)) throw error;
+      if (!checkIsForeignKeyViolation(error)) throw error;
 
       throw new ConflictException('This patient has appointments.');
     }
@@ -270,7 +270,7 @@ function toStoredEmail(email: string | null): string | null {
 
 // The gender foreign key refused the row: no gender has that id.
 function toUnknownGender(error: unknown): unknown {
-  return isForeignKeyViolation(error)
+  return checkIsForeignKeyViolation(error)
     ? patientBadRequest(PATIENT_ERROR_CODES.genderNotFound, 'Gender not found.')
     : error;
 }

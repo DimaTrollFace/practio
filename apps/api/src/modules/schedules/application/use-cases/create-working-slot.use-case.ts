@@ -1,7 +1,7 @@
 import { TransactionRunner } from '../../../../shared/transaction-runner';
 import {
   assertValidSlotTimes,
-  slotsOverlap,
+  checkIsSlotOverlapping,
   WorkingSlot,
   WorkingSlotTimes,
 } from '../../domain/entities/working-slot';
@@ -36,14 +36,16 @@ export class CreateWorkingSlotUseCase {
   }
 
   private async apply(command: CreateWorkingSlotCommand): Promise<WorkingSlot> {
-    const employeeExists = await this.employees.exists(command.employeeId);
-    if (!employeeExists) throw new EmployeeNotFoundError();
+    const isEmployeeExisting = await this.employees.checkIsExisting(
+      command.employeeId,
+    );
+    if (!isEmployeeExisting) throw new EmployeeNotFoundError();
 
     const existingSlots = await this.slots.listByEmployee(command.employeeId);
-    const overlapsExisting = existingSlots.some((slot) =>
-      slotsOverlap(slot, command),
+    const isOverlappingExisting = existingSlots.some((slot) =>
+      checkIsSlotOverlapping(slot, command),
     );
-    if (overlapsExisting) throw new OverlappingWorkingSlotError();
+    if (isOverlappingExisting) throw new OverlappingWorkingSlotError();
 
     return this.slots.create({
       employeeId: command.employeeId,

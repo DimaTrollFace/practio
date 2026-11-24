@@ -50,7 +50,7 @@ Write code that reads plainly. No compact "shortcuts":
 - Two or more parameters of the same type become one named object argument.
 - A boolean (const, variable, prop, field) starts with `is`: `isOpen`, `isWriteAllowed`, `isExpandable`, not `open`, `canWrite`, `hasColumns`.
 - A function that answers yes or no starts with `check`, followed by the boolean it returns: `checkIsDropAllowed()` gives `isDropAllowed`. This covers object methods and callbacks such as validators.
-- Exceptions: a type guard (`value is T`) stays `isX` (`isRole`); a hook stays `useX` (`useCheckPermission`); the generic HTML/MUI state names `readOnly` and `disabled` stay as they are, also on our own components; names fixed by a library or the generated API schema (MUI `open`, `disabled`, RTK Query `isError`) stay as they are, and so does a prop of ours that is passed straight on to such a library prop (`<Input error required fullWidth>`).
+- Exceptions: an action that reports whether it happened keeps its verb (`delete()`, `rotate()`; `const isDeleted = await repo.delete(id)`); a type guard (`value is T`) stays `isX` (`isRole`); a hook stays `useX` (`useCheckPermission`); the generic HTML/MUI state names `readOnly` and `disabled` stay as they are, also on our own components; names fixed by a library or the generated API schema (MUI `open`, `disabled`, RTK Query `isError`) stay as they are, and so does a prop of ours that is passed straight on to such a library prop (`<Input error required fullWidth>`).
 
 # API (apps/api)
 

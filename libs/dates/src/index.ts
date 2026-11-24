@@ -15,10 +15,13 @@ export {
   parseTime,
   TIME_PATTERN,
 } from './lib/time.js';
-export { type ClinicMoment, startsBefore } from './lib/clinic-moment.js';
 export {
-  isRangeWithin,
+  type ClinicMoment,
+  checkIsStartingBefore,
+} from './lib/clinic-moment.js';
+export {
+  checkIsRangeWithin,
   mergeTouchingRanges,
   type TimeRange,
-  timeRangesOverlap,
+  checkIsTimeRangeOverlapping,
 } from './lib/time-range.js';

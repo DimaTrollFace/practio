@@ -9,7 +9,7 @@ import {
 export class PatientsModulePatientLookup implements PatientLookup {
   constructor(private readonly patientsService: PatientsService) {}
 
-  async exists(patientId: string): Promise<boolean> {
+  async checkIsExisting(patientId: string): Promise<boolean> {
     const patient = await this.patientsService.findById(patientId);
 
     return patient !== null;

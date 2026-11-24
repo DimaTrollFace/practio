@@ -2,16 +2,16 @@ import { TransactionRunner } from '../../../../shared/transaction-runner';
 
 // Runs work as is and tracks whether a run is in progress.
 export class FakeTransactionRunner implements TransactionRunner {
-  active = false;
+  isActive = false;
 
   async run<T>(work: () => Promise<T>): Promise<T> {
-    if (this.active) return work();
+    if (this.isActive) return work();
 
-    this.active = true;
+    this.isActive = true;
     try {
       return await work();
     } finally {
-      this.active = false;
+      this.isActive = false;
     }
   }
 }

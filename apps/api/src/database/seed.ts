@@ -253,7 +253,7 @@ function generateDemoPatients(count: number): DemoPatient[] {
   const random = createRandom(20261121);
   const pick = <T>(items: readonly T[]): T =>
     items[Math.floor(random() * items.length)];
-  const chance = (probability: number) => random() < probability;
+  const checkIsChosen = (probability: number) => random() < probability;
   const digits = (length: number) =>
     Array.from({ length }, () => Math.floor(random() * 10)).join('');
   const pad = (value: number) => String(value).padStart(2, '0');
@@ -266,7 +266,8 @@ function generateDemoPatients(count: number): DemoPatient[] {
   while (result.length < count) {
     const roll = random();
     const gender = toDemoGender(roll);
-    const isFemale = gender === 'Female' || (gender !== 'Male' && chance(0.5));
+    const isFemale =
+      gender === 'Female' || (gender !== 'Male' && checkIsChosen(0.5));
     const firstNames = isFemale ? FEMALE_FIRST_NAMES : MALE_FIRST_NAMES;
     const middleNames = isFemale ? FEMALE_MIDDLE_NAMES : MALE_MIDDLE_NAMES;
     const firstName = pick(firstNames);
@@ -280,21 +281,21 @@ function generateDemoPatients(count: number): DemoPatient[] {
     // Up to the 28th, so every month has the day.
     const day = 1 + Math.floor(random() * 28);
 
-    const middleName = chance(0.7) ? pick(middleNames) : null;
-    const dateOfBirth = chance(0.95)
+    const middleName = checkIsChosen(0.7) ? pick(middleNames) : null;
+    const dateOfBirth = checkIsChosen(0.95)
       ? `${year}-${pad(month)}-${pad(day)}`
       : null;
-    const phone = chance(0.9)
+    const phone = checkIsChosen(0.9)
       ? `+380 ${pick(PHONE_CODES)} ${digits(3)} ${digits(4)}`
       : null;
-    const email = chance(0.6)
+    const email = checkIsChosen(0.6)
       ? `${firstName}.${lastName}@example.com`.toLowerCase()
       : null;
     const house = 1 + Math.floor(random() * 120);
-    const address = chance(0.5)
+    const address = checkIsChosen(0.5)
       ? `${house} ${pick(STREETS)}, ${pick(CITIES)}`
       : null;
-    const notes = chance(0.15) ? pick(NOTES) : null;
+    const notes = checkIsChosen(0.15) ? pick(NOTES) : null;
 
     result.push({
       firstName,

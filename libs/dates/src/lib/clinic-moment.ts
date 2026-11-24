@@ -7,7 +7,7 @@ export interface ClinicMoment {
 }
 
 /** True when something on `date` at `start` minutes begins before `now`. */
-export function startsBefore({
+export function checkIsStartingBefore({
   at,
   now,
 }: {

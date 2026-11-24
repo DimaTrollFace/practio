@@ -1,4 +1,8 @@
-import { hasPermission, isRole, type Permission } from '@practio/permissions';
+import {
+  checkIsPermissionGranted,
+  isRole,
+  type Permission,
+} from '@practio/permissions';
 import type { CurrentUser } from '../types/current-user';
 
 // The API sends role as a string union; isRole narrows it to the shared enum.
@@ -8,5 +12,5 @@ export function checkIsUserPermitted(
 ): boolean {
   if (!user || !isRole(user.role)) return false;
 
-  return hasPermission(user.role, permission);
+  return checkIsPermissionGranted(user.role, permission);
 }

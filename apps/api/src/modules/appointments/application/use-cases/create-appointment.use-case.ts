@@ -54,11 +54,13 @@ export class CreateAppointmentUseCase {
     const now = await this.deps.clock.now();
     assertNotInPast(details, now);
 
-    const patientExists = await patients.exists(details.patientId);
-    if (!patientExists) throw new PatientNotFoundError();
+    const isPatientExisting = await patients.checkIsExisting(details.patientId);
+    if (!isPatientExisting) throw new PatientNotFoundError();
 
-    const employeeExists = await employees.exists(details.employeeId);
-    if (!employeeExists) throw new EmployeeNotFoundError();
+    const isEmployeeExisting = await employees.checkIsExisting(
+      details.employeeId,
+    );
+    if (!isEmployeeExisting) throw new EmployeeNotFoundError();
 
     // The lock makes a concurrent booking of the same employee or patient
     // wait, so the overlap check still holds when the appointment is written.

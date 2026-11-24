@@ -1,26 +1,38 @@
 import { describe, expect, it } from 'vitest';
 import {
-  isRangeWithin,
+  checkIsRangeWithin,
   mergeTouchingRanges,
-  timeRangesOverlap,
+  checkIsTimeRangeOverlapping,
 } from './time-range.js';
 
-describe('timeRangesOverlap', () => {
+describe('checkIsTimeRangeOverlapping', () => {
   it('is true when the ranges share minutes', () => {
     expect(
-      timeRangesOverlap({ start: 540, end: 780 }, { start: 720, end: 1080 }),
+      checkIsTimeRangeOverlapping(
+        { start: 540, end: 780 },
+        { start: 720, end: 1080 },
+      ),
     ).toBe(true);
     expect(
-      timeRangesOverlap({ start: 540, end: 1080 }, { start: 600, end: 660 }),
+      checkIsTimeRangeOverlapping(
+        { start: 540, end: 1080 },
+        { start: 600, end: 660 },
+      ),
     ).toBe(true);
   });
 
   it('is false when the ranges only touch or are apart', () => {
     expect(
-      timeRangesOverlap({ start: 540, end: 780 }, { start: 780, end: 1080 }),
+      checkIsTimeRangeOverlapping(
+        { start: 540, end: 780 },
+        { start: 780, end: 1080 },
+      ),
     ).toBe(false);
     expect(
-      timeRangesOverlap({ start: 540, end: 600 }, { start: 660, end: 720 }),
+      checkIsTimeRangeOverlapping(
+        { start: 540, end: 600 },
+        { start: 660, end: 720 },
+      ),
     ).toBe(false);
   });
 });
@@ -59,18 +71,18 @@ describe('mergeTouchingRanges', () => {
   });
 });
 
-describe('isRangeWithin', () => {
+describe('checkIsRangeWithin', () => {
   const day = [
     { start: 540, end: 780 },
     { start: 780, end: 1080 },
   ];
 
   it('holds a range across touching ranges', () => {
-    expect(isRangeWithin({ start: 720, end: 840 }, day)).toBe(true);
+    expect(checkIsRangeWithin({ start: 720, end: 840 }, day)).toBe(true);
   });
 
   it('counts the edges as inside', () => {
-    expect(isRangeWithin({ start: 540, end: 1080 }, day)).toBe(true);
+    expect(checkIsRangeWithin({ start: 540, end: 1080 }, day)).toBe(true);
   });
 
   it('refuses a range across a gap or past an edge', () => {
@@ -79,11 +91,11 @@ describe('isRangeWithin', () => {
       { start: 840, end: 1080 },
     ];
 
-    expect(isRangeWithin({ start: 720, end: 870 }, split)).toBe(false);
-    expect(isRangeWithin({ start: 1050, end: 1110 }, day)).toBe(false);
+    expect(checkIsRangeWithin({ start: 720, end: 870 }, split)).toBe(false);
+    expect(checkIsRangeWithin({ start: 1050, end: 1110 }, day)).toBe(false);
   });
 
   it('refuses everything with no ranges', () => {
-    expect(isRangeWithin({ start: 600, end: 660 }, [])).toBe(false);
+    expect(checkIsRangeWithin({ start: 600, end: 660 }, [])).toBe(false);
   });
 });

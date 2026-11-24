@@ -21,9 +21,9 @@ export function isCalendarDate(value: unknown): value is string {
   const [year, month, day] = value.split('-').map(Number);
 
   const isValidYear = year >= 1;
-  const fitsMonth = day <= daysInMonth({ year, month });
+  const isFittingMonth = day <= daysInMonth({ year, month });
 
-  return isValidYear && fitsMonth;
+  return isValidYear && isFittingMonth;
 }
 
 // Counted by hand: date libraries read years below 100 as 19xx.

@@ -9,7 +9,7 @@ export interface PatientSummary {
 }
 
 export interface PatientLookup {
-  exists(patientId: string): Promise<boolean>;
+  checkIsExisting(patientId: string): Promise<boolean>;
   /** The patients that exist among the ids, in no particular order. */
   findSummaries(patientIds: readonly string[]): Promise<PatientSummary[]>;
 }

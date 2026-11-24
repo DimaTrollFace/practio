@@ -8,8 +8,8 @@ import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterTypeOrm } from '@nestjs-cls/transactional-adapter-typeorm';
 import { hash } from 'bcrypt';
 import {
-  isForeignKeyViolation,
-  isUniqueViolation,
+  checkIsForeignKeyViolation,
+  checkIsUniqueViolation,
 } from '../../shared/database/postgres-errors';
 import { escapeLikePattern } from '../../shared/escape-like-pattern';
 import { normalizeEmail } from '../../shared/normalize-email';
@@ -121,7 +121,7 @@ export class UsersService {
       const result = await this.users.delete({ id });
       if (!result.affected) throw new NotFoundException('User not found.');
     } catch (error) {
-      if (!isForeignKeyViolation(error)) throw error;
+      if (!checkIsForeignKeyViolation(error)) throw error;
 
       throw new ConflictException('This user has appointments.');
     }
@@ -202,7 +202,7 @@ export class UsersService {
 
 // A taken email becomes 409; anything else is rethrown as it is.
 function toConflict(error: unknown): unknown {
-  return isUniqueViolation(error)
+  return checkIsUniqueViolation(error)
     ? new ConflictException('A user with this email already exists.')
     : error;
 }

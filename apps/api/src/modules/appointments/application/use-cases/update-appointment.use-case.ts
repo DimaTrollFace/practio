@@ -5,8 +5,8 @@ import {
   assertMovable,
   assertNotInPast,
   assertValidAppointmentTimes,
-  blocksTime,
-  isMove,
+  checkIsBlockingTime,
+  checkIsMove,
 } from '../../domain/entities/appointment';
 import { AppointmentNotFoundError } from '../../domain/errors/appointment-not-found.error';
 import { EmployeeNotFoundError } from '../../domain/errors/employee-not-found.error';
@@ -77,29 +77,33 @@ export class UpdateAppointmentUseCase {
     // As on the calendar: a finished or called-off appointment stays put, and
     // nothing moves out of or into the past. A status or detail change alone
     // is not a move, so a past visit can still be completed or cancelled.
-    if (isMove(current, updated)) {
+    if (checkIsMove(current, updated)) {
       assertMovable(current);
       const now = await clock.now();
       assertNotInPast(current, now);
       assertNotInPast(updated, now);
     }
 
-    const patientChanged = updated.patientId !== current.patientId;
-    if (patientChanged) {
-      const patientExists = await patients.exists(updated.patientId);
-      if (!patientExists) throw new PatientNotFoundError();
+    const isPatientChanged = updated.patientId !== current.patientId;
+    if (isPatientChanged) {
+      const isPatientExisting = await patients.checkIsExisting(
+        updated.patientId,
+      );
+      if (!isPatientExisting) throw new PatientNotFoundError();
     }
 
-    const employeeChanged = updated.employeeId !== current.employeeId;
-    if (employeeChanged) {
-      const employeeExists = await employees.exists(updated.employeeId);
-      if (!employeeExists) throw new EmployeeNotFoundError();
+    const isEmployeeChanged = updated.employeeId !== current.employeeId;
+    if (isEmployeeChanged) {
+      const isEmployeeExisting = await employees.checkIsExisting(
+        updated.employeeId,
+      );
+      if (!isEmployeeExisting) throw new EmployeeNotFoundError();
     }
 
     // Only a change that moves the appointment, or makes it hold its time
     // again, is checked: editing notes must not fail because the employee's
     // hours changed after it was booked.
-    if (needsBookingCheck(current, updated)) {
+    if (checkIsBookingCheckNeeded(current, updated)) {
       // The lock makes a concurrent booking of the same employees or patients
       // wait, so the overlap check still holds when the change is written.
       await bookingLock.lock({
@@ -113,9 +117,9 @@ export class UpdateAppointmentUseCase {
   }
 }
 
-function needsBookingCheck(current: Appointment, updated: Appointment) {
-  if (!blocksTime(updated.status)) return false;
-  if (!blocksTime(current.status)) return true;
+function checkIsBookingCheckNeeded(current: Appointment, updated: Appointment) {
+  if (!checkIsBlockingTime(updated.status)) return false;
+  if (!checkIsBlockingTime(current.status)) return true;
 
   return PLACEMENT_FIELDS.some((field) => current[field] !== updated[field]);
 }

@@ -1,4 +1,4 @@
-import { timeRangesOverlap } from '@practio/dates';
+import { checkIsTimeRangeOverlapping } from '@practio/dates';
 import { InvalidTimeRangeError } from '../errors/invalid-time-range.error';
 import { CalendarDate } from '../value-objects/calendar-date';
 import { ClinicTime } from '../value-objects/clinic-time';
@@ -27,9 +27,9 @@ export function assertValidOverrideTimes(
 }
 
 // Overrides that only touch (09–13 and 13–18) do not overlap.
-export function overridesOverlap(
+export function checkIsOverrideOverlapping(
   a: WorkingSlotOverrideTimes,
   b: WorkingSlotOverrideTimes,
 ): boolean {
-  return a.date === b.date && timeRangesOverlap(a, b);
+  return a.date === b.date && checkIsTimeRangeOverlapping(a, b);
 }

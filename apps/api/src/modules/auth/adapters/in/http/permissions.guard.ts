@@ -5,7 +5,10 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
-import { hasAllPermissions, type Permission } from '@practio/permissions';
+import {
+  checkIsEveryPermissionGranted,
+  type Permission,
+} from '@practio/permissions';
 import type { Request } from 'express';
 import { REQUIRED_PERMISSIONS_KEY } from '../../../../../shared/require-permissions';
 import type { AccessTokenClaims } from '../../../application/ports/out/access-token-reader';
@@ -27,7 +30,7 @@ export class PermissionsGuard implements CanActivate {
     const { user } = context
       .switchToHttp()
       .getRequest<RequestWithAccessToken>();
-    if (!user || !hasAllPermissions(user.role, required)) {
+    if (!user || !checkIsEveryPermissionGranted(user.role, required)) {
       throw new ForbiddenException();
     }
 

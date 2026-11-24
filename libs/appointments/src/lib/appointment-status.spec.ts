@@ -1,9 +1,9 @@
 import {
   APPOINTMENT_STATUSES,
   AppointmentStatus,
-  blocksTime,
+  checkIsBlockingTime,
   isAppointmentStatus,
-  isPlacementLocked,
+  checkIsPlacementLocked,
 } from './appointment-status.js';
 
 describe('isAppointmentStatus', () => {
@@ -23,31 +23,31 @@ describe('isAppointmentStatus', () => {
   });
 });
 
-describe('blocksTime', () => {
+describe('checkIsBlockingTime', () => {
   it.each([
     AppointmentStatus.Scheduled,
     AppointmentStatus.Confirmed,
     AppointmentStatus.Arrived,
     AppointmentStatus.Completed,
   ])('holds the time when %s', (status) => {
-    expect(blocksTime(status)).toBe(true);
+    expect(checkIsBlockingTime(status)).toBe(true);
   });
 
   it.each([AppointmentStatus.Cancelled, AppointmentStatus.NoShow])(
     'frees the time when %s',
     (status) => {
-      expect(blocksTime(status)).toBe(false);
+      expect(checkIsBlockingTime(status)).toBe(false);
     },
   );
 });
 
-describe('isPlacementLocked', () => {
+describe('checkIsPlacementLocked', () => {
   it.each([
     AppointmentStatus.Scheduled,
     AppointmentStatus.Confirmed,
     AppointmentStatus.Arrived,
   ])('lets %s move', (status) => {
-    expect(isPlacementLocked(status)).toBe(false);
+    expect(checkIsPlacementLocked(status)).toBe(false);
   });
 
   it.each([
@@ -55,6 +55,6 @@ describe('isPlacementLocked', () => {
     AppointmentStatus.Cancelled,
     AppointmentStatus.NoShow,
   ])('keeps %s in place', (status) => {
-    expect(isPlacementLocked(status)).toBe(true);
+    expect(checkIsPlacementLocked(status)).toBe(true);
   });
 });

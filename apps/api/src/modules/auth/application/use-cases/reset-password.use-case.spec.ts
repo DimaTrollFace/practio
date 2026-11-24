@@ -67,8 +67,8 @@ class FakePasswordHasher implements PasswordHasher {
     return `hashed:${password}`;
   }
 
-  async compare(password: string, hash: string): Promise<boolean> {
-    this.operations.push('compare');
+  async checkIsMatching(password: string, hash: string): Promise<boolean> {
+    this.operations.push('checkIsMatching');
     this.comparisons.push({ password, hash });
 
     return password === CURRENT_PASSWORD && hash === 'stored-hash';
@@ -234,7 +234,12 @@ describe('ResetPasswordUseCase', () => {
 
     await useCase.execute({ token: RAW_TOKEN, password: NEW_PASSWORD });
 
-    expect(operations).toEqual(['digest', 'compare', 'hash', 'complete']);
+    expect(operations).toEqual([
+      'digest',
+      'checkIsMatching',
+      'hash',
+      'complete',
+    ]);
     expect(completion.completions).toEqual([
       {
         tokenId: token.id,

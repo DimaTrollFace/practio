@@ -1,4 +1,8 @@
-import { formatTime, isRangeWithin, timeRangesOverlap } from '@practio/dates';
+import {
+  formatTime,
+  checkIsRangeWithin,
+  checkIsTimeRangeOverlapping,
+} from '@practio/dates';
 import type { CalendarInterval } from './calendar-types';
 
 const MINUTES_PER_DAY = 24 * 60;
@@ -23,7 +27,7 @@ export const checkIsIntervalInside = (
   target: CalendarInterval,
   intervals: CalendarInterval[],
 ): boolean =>
-  isRangeWithin(
+  checkIsRangeWithin(
     target,
     intervals.filter((slot) => slot.date === target.date),
   );
@@ -35,4 +39,4 @@ export const checkIsIntervalInside = (
 export const checkIsIntersecting = (
   a: CalendarInterval,
   b: CalendarInterval,
-): boolean => a.date === b.date && timeRangesOverlap(a, b);
+): boolean => a.date === b.date && checkIsTimeRangeOverlapping(a, b);
