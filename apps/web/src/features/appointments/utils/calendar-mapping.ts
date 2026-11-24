@@ -9,6 +9,7 @@ import {
   startsBefore,
   timeRangesOverlap,
 } from '@practio/dates';
+import { isRole, type Role } from '@practio/permissions';
 import { sortBy } from 'lodash';
 import type {
   CalendarEvent,
@@ -97,6 +98,23 @@ export function toCalendarEvents({
       },
     ];
   });
+}
+
+/** The schedules of employees with one of `roles`; no roles keeps them all. */
+export function filterByRoles({
+  schedules,
+  roles,
+}: {
+  schedules: EmployeeSchedule[];
+  roles: readonly Role[];
+}): EmployeeSchedule[] {
+  if (roles.length === 0) {
+    return schedules;
+  }
+
+  return schedules.filter(
+    ({ employee }) => isRole(employee.role) && roles.includes(employee.role),
+  );
 }
 
 /** The appointments whose patient's name holds `query`, ignoring case. */

@@ -7,7 +7,7 @@ import {
 } from '@/shared/hooks/use-filter-form';
 import { useTranslate } from '@/shared/i18n';
 import { useListStateContext } from '@/shared/hooks/list-state';
-import { useSourceRoles } from '../hooks/use-source-roles';
+import { useSourceRoles } from '@/entities/employee';
 import { FilterPanel } from '@/shared/components/filter-panel';
 import { Input } from '@/shared/components/input';
 import { Select } from '@/shared/components/select';

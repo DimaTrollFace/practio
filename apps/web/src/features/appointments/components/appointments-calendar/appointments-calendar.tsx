@@ -17,18 +17,21 @@ import {
   ListResult,
   type ListResultProps,
 } from '@/shared/components/list-result';
-import type { Week } from '@/shared/hooks/use-week';
+import { useListStateContext } from '@/shared/hooks/list-state';
 import { useDayjs } from '@/shared/i18n';
 import { useHasPermission } from '@/entities/session';
 import { useAppointmentsQuery } from '../../api/appointments-api';
 import { useEmployeeSchedulesQuery } from '../../api/employee-schedules-api';
 import { useAppointmentMove } from '../../hooks/use-appointment-move';
+import { useCalendarWeek } from '../../hooks/use-calendar-week';
 import type { Appointment } from '../../types/appointment';
 import type { EmployeeSchedule } from '../../types/employee-schedule';
+import type { CalendarFilters } from '../../utils/calendar-params';
 import {
   type AppointmentResource,
   type CalendarColumnData,
   filterByPatient,
+  filterByRoles,
   findBookingConflict,
   isAppointmentLocked,
   isPastInterval,
@@ -71,22 +74,21 @@ const toColumnDay = ({
 export type AppointmentsCalendarProps = Omit<
   ListResultProps,
   'children' | 'isEmpty' | 'isLoading' | 'isError' | 'onRetry'
-> & {
-  week: Week;
-  /** Shows only the appointments whose patient's name holds it. */
-  search: string;
-};
+>;
 
 /**
- * The week's appointments: a group of columns per day, a column per employee,
+ * The week's appointments for the filters of `AppointmentsCalendarDataProvider`
+ * above: the week picks what the server sends; the search and roles only
+ * narrow what is already loaded. A group of columns per day, a column per employee,
  * shaded outside their working hours. With write access a free working cell
  * books an appointment, and appointments can be dragged and resized.
  */
-export function AppointmentsCalendar({
-  week,
-  search,
-  ...rest
-}: AppointmentsCalendarProps) {
+export function AppointmentsCalendar(props: AppointmentsCalendarProps) {
+  const {
+    state: { filters },
+  } = useListStateContext<CalendarFilters>();
+  const { search, roles } = filters;
+  const { week } = useCalendarWeek(filters.week);
   const can = useHasPermission();
   const canWrite = can(Permission.CalendarWrite);
   const toDayjs = useDayjs();
@@ -113,7 +115,10 @@ export function AppointmentsCalendar({
   const appointments = appointmentsQuery.data ?? NO_APPOINTMENTS;
   const query = useDeferredValue(search);
 
-  const resources = useMemo(() => toCalendarResources(schedules), [schedules]);
+  const resources = useMemo(
+    () => toCalendarResources(filterByRoles({ schedules, roles })),
+    [schedules, roles],
+  );
   const events = useMemo(
     () =>
       toCalendarEvents({
@@ -197,7 +202,7 @@ export function AppointmentsCalendar({
     <AppointmentsCalendarProvider canWrite={canWrite}>
       <ListResult
         data-testid="appointments-calendar"
-        {...rest}
+        {...props}
         isEmpty={!isLoading && resources.length === 0}
         isLoading={isFetching}
         isError={isError}

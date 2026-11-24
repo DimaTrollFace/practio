@@ -1,0 +1,10 @@
+// Search and roles share the row's free width and the week picker keeps its
+// own; when they no longer fit, the panel wraps the week to a new line.
+// In the mobile drawer the fields stack at full width instead.
+.field {
+  @include media.up(sm) {
+    flex: 1 1 20rem;
+    min-width: 0;
+    max-width: 32rem;
+  }
+}

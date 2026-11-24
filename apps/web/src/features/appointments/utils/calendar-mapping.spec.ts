@@ -6,6 +6,7 @@ import type { Appointment } from '../types/appointment';
 import type { EmployeeSchedule } from '../types/employee-schedule';
 import {
   filterByPatient,
+  filterByRoles,
   findBookingConflict,
   isAppointmentLocked,
   isPastInterval,
@@ -127,6 +128,26 @@ describe('toCalendarEvents', () => {
     ];
 
     expect(toCalendarEvents({ appointments, resources })).toEqual([]);
+  });
+});
+
+describe('filterByRoles', () => {
+  const doctor = { employee: anna, days: [] };
+  const nurse = { employee: { ...boris, role: Role.Nurse }, days: [] };
+  const admin = {
+    employee: { ...boris, id: 'e3', role: Role.Admin },
+    days: [],
+  };
+  const all = [doctor, nurse, admin];
+
+  it('keeps every schedule when no role is picked', () => {
+    expect(filterByRoles({ schedules: all, roles: [] })).toBe(all);
+  });
+
+  it('keeps only the employees with a picked role', () => {
+    expect(
+      filterByRoles({ schedules: all, roles: [Role.Doctor, Role.Nurse] }),
+    ).toEqual([doctor, nurse]);
   });
 });
 
