@@ -27,10 +27,13 @@ import { Permission } from '@practio/permissions';
 import { RequirePermissions } from '../../shared/require-permissions';
 import { CreatePatientRequestDto } from './dto/create-patient.request.dto';
 import { ListPatientsQueryDto } from './dto/list-patients.query.dto';
+import { PatientSourceResponseDto } from './dto/patient-source.response.dto';
+import { PatientsByIdsQueryDto } from './dto/patients-by-ids.query.dto';
 import {
   PatientResponseDto,
   PatientsPageResponseDto,
 } from './dto/patients-page.response.dto';
+import { SearchPatientsSourceQueryDto } from './dto/search-patients-source.query.dto';
 import { UpdatePatientRequestDto } from './dto/update-patient.request.dto';
 import { PatientsService } from './patients.service';
 
@@ -59,6 +62,42 @@ export class PatientsController {
       orderBy: query.orderBy,
       order: query.order,
     });
+  }
+
+  // The source routes come before `:id`, whose UUID pipe would refuse them.
+  @Get('source')
+  @RequirePermissions(Permission.PatientsRead)
+  @ApiOkResponse({
+    type: [PatientSourceResponseDto],
+    description: 'The first patients matching the search, by name.',
+  })
+  @ApiBadRequestResponse({ description: 'Invalid query parameters.' })
+  @ApiUnauthorizedResponse({ description: 'Missing or invalid access token.' })
+  @ApiForbiddenResponse({ description: 'The role lacks patients:read.' })
+  searchSource(
+    @Query() query: SearchPatientsSourceQueryDto,
+  ): Promise<PatientSourceResponseDto[]> {
+    return this.patientsService.searchSource({
+      search: query.search || undefined,
+      limit: query.limit,
+    });
+  }
+
+  @Get('source/by-ids')
+  @RequirePermissions(Permission.PatientsRead)
+  @ApiOkResponse({
+    type: [PatientSourceResponseDto],
+    description: 'The patients that exist among the ids, in no order.',
+  })
+  @ApiBadRequestResponse({
+    description: 'No ids, too many, or one is not a UUID.',
+  })
+  @ApiUnauthorizedResponse({ description: 'Missing or invalid access token.' })
+  @ApiForbiddenResponse({ description: 'The role lacks patients:read.' })
+  sourceByIds(
+    @Query() query: PatientsByIdsQueryDto,
+  ): Promise<PatientSourceResponseDto[]> {
+    return this.patientsService.findSourceByIds(query.ids);
   }
 
   @Post()

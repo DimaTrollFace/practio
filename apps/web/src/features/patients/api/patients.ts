@@ -2,9 +2,10 @@ import { getPageOffset } from '@practio/utils';
 import { fetchApi, networkError, rtkApi, type components } from '@/shared/api';
 import type { SortOrder } from '@/shared/list-state';
 import type { PatientSortField } from '../model/patients-list-params';
-import type { Patient } from '../types/patient';
+import type { Patient, PatientSource } from '../types/patient';
 
 type PatientResponse = components['schemas']['PatientResponseDto'];
+type PatientSourceResponse = components['schemas']['PatientSourceResponseDto'];
 export type CreatePatientInput =
   components['schemas']['CreatePatientRequestDto'];
 export type UpdatePatientInput =
@@ -43,6 +44,10 @@ export function toPatient(patient: PatientResponse): Patient {
   return { ...patient, name: formatPatientName(patient) };
 }
 
+export function toPatientSource(patient: PatientSourceResponse): PatientSource {
+  return { ...patient, name: formatPatientName(patient) };
+}
+
 export const patientsApi = rtkApi
   .enhanceEndpoints({ addTagTypes: [PATIENT_LIST_TAG, PATIENT_TAG] })
   .injectEndpoints({
@@ -73,6 +78,46 @@ export const patientsApi = rtkApi
             return {
               data: { items: data.items.map(toPatient), total: data.total },
             };
+          } catch (cause) {
+            return { error: networkError(cause) };
+          }
+        },
+        providesTags: [PATIENT_LIST_TAG],
+      }),
+      // Select options matching the search. Saving a patient refreshes them.
+      patientsSource: build.query<PatientSource[], string>({
+        async queryFn(search) {
+          try {
+            const { data, error, response } = await fetchApi.GET(
+              '/api/patients/source',
+              { params: { query: { search: search || undefined } } },
+            );
+
+            if (!response.ok || !data) {
+              return { error: { code: response.status, data: error } };
+            }
+
+            return { data: data.map(toPatientSource) };
+          } catch (cause) {
+            return { error: networkError(cause) };
+          }
+        },
+        providesTags: [PATIENT_LIST_TAG],
+      }),
+      // Select options for the given ids; unknown ids are left out.
+      patientsSourceByIds: build.query<PatientSource[], string[]>({
+        async queryFn(ids) {
+          try {
+            const { data, error, response } = await fetchApi.GET(
+              '/api/patients/source/by-ids',
+              { params: { query: { ids } } },
+            );
+
+            if (!response.ok || !data) {
+              return { error: { code: response.status, data: error } };
+            }
+
+            return { data: data.map(toPatientSource) };
           } catch (cause) {
             return { error: networkError(cause) };
           }
@@ -169,6 +214,8 @@ export const patientsApi = rtkApi
 
 export const {
   usePatientsQuery,
+  useLazyPatientsSourceQuery,
+  useLazyPatientsSourceByIdsQuery,
   useCreatePatientMutation,
   usePatientQuery,
   useUpdatePatientMutation,

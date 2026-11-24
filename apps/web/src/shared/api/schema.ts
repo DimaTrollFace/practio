@@ -260,6 +260,38 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/patients/source': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['PatientsController_searchSource'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/patients/source/by-ids': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['PatientsController_sourceByIds'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/patients/{id}': {
     parameters: {
       query?: never;
@@ -563,6 +595,15 @@ export interface components {
       total: number;
       limit: number;
       offset: number;
+    };
+    PatientSourceResponseDto: {
+      id: string;
+      firstName: string;
+      lastName: string;
+      middleName: string | null;
+      /** Format: date */
+      dateOfBirth: string | null;
+      phone: string | null;
     };
     CreatePatientRequestDto: {
       firstName: string;
@@ -2009,6 +2050,95 @@ export interface operations {
         content?: never;
       };
       /** @description The role lacks patients:write. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PatientsController_searchSource: {
+    parameters: {
+      query?: {
+        /** @description Matches first, last, middle or full name, phone or email. */
+        search?: string;
+        limit?: number;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The first patients matching the search, by name. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PatientSourceResponseDto'][];
+        };
+      };
+      /** @description Invalid query parameters. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing or invalid access token. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The role lacks patients:read. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  PatientsController_sourceByIds: {
+    parameters: {
+      query: {
+        /** @description Repeat the parameter for each id: `?ids=a&ids=b`. */
+        ids: string[];
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The patients that exist among the ids, in no order. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['PatientSourceResponseDto'][];
+        };
+      };
+      /** @description No ids, too many, or one is not a UUID. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing or invalid access token. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The role lacks patients:read. */
       403: {
         headers: {
           [name: string]: unknown;

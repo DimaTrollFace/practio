@@ -7,7 +7,7 @@ import {
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterTypeOrm } from '@nestjs-cls/transactional-adapter-typeorm';
 import { dayjs } from '@practio/dates';
-import { In } from 'typeorm';
+import { type FindOptionsSelect, In, type SelectQueryBuilder } from 'typeorm';
 import { isForeignKeyViolation } from '../../shared/database/postgres-errors';
 import { escapeLikePattern } from '../../shared/escape-like-pattern';
 import { normalizeEmail } from '../../shared/normalize-email';
@@ -19,7 +19,9 @@ import {
   PATIENT_ERROR_CODES,
   PatientErrorCode,
   PatientSortField,
+  PatientSource,
   PatientsPage,
+  SearchPatientsSourceQuery,
   UpdatePatientInput,
 } from './patient';
 import { PatientOrmEntity } from './patient.orm-entity';
@@ -34,6 +36,16 @@ const SORT_COLUMNS: Record<PatientSortField, string[]> = {
   dateOfBirth: ['patient.dateOfBirth'],
   createdAt: ['patient.createdAt'],
 };
+
+// The columns a PatientSource is built from.
+const SOURCE_SELECT = {
+  id: true,
+  firstName: true,
+  lastName: true,
+  middleName: true,
+  dateOfBirth: true,
+  phone: true,
+} satisfies FindOptionsSelect<PatientOrmEntity>;
 
 @Injectable()
 export class PatientsService {
@@ -112,43 +124,12 @@ export class PatientsService {
 
     const builder = this.patients.createQueryBuilder('patient');
 
-    if (search) {
-      // A name matches in any of the orders people type it in. concat_ws
-      // skips a missing middle name. The search arrives with its whitespace
-      // collapsed (ListPatientsQueryDto).
-      const conditions = [
-        `concat_ws(' ', patient.last_name, patient.first_name, patient.middle_name) ILIKE :pattern`,
-        `concat_ws(' ', patient.first_name, patient.middle_name, patient.last_name) ILIKE :pattern`,
-        `(patient.first_name || ' ' || patient.last_name) ILIKE :pattern`,
-        'patient.email ILIKE :pattern',
-      ];
-      const parameters: Record<string, string> = {
-        pattern: `%${escapeLikePattern(search)}%`,
-      };
-
-      // Phones are stored as typed, so compare digits only: "0671234567"
-      // finds "+380 67 123 4567".
-      const digits = search.replace(/\D/g, '');
-      if (PHONE_SEARCH.test(search) && digits) {
-        conditions.push(
-          `regexp_replace(patient.phone, '[^0-9]', '', 'g') LIKE :digits`,
-        );
-        parameters.digits = `%${digits}%`;
-      }
-
-      builder.andWhere(`(${conditions.join(' OR ')})`, parameters);
-    }
+    applySearch(builder, search);
 
     if (genderId)
       builder.andWhere('patient.genderId = :genderId', { genderId });
 
-    // Unknown values sort last in both directions.
-    SORT_COLUMNS[orderBy].forEach((column, index) => {
-      if (index === 0) builder.orderBy(column, direction, 'NULLS LAST');
-      else builder.addOrderBy(column, direction, 'NULLS LAST');
-    });
-    // Rows with equal sort values keep a fixed order across pages.
-    builder.addOrderBy('patient.id', direction);
+    applyOrder({ builder, orderBy, direction });
 
     const [rows, total] = await builder
       .skip(offset)
@@ -156,6 +137,34 @@ export class PatientsService {
       .getManyAndCount();
 
     return { items: rows.map(toPatient), total, limit, offset };
+  }
+
+  // Select options: the first patients matching the search, by name.
+  async searchSource(
+    query: SearchPatientsSourceQuery,
+  ): Promise<PatientSource[]> {
+    const builder = this.patients
+      .createQueryBuilder('patient')
+      .select(Object.keys(SOURCE_SELECT).map((column) => `patient.${column}`));
+
+    applySearch(builder, query.search);
+    applyOrder({ builder, orderBy: 'name', direction: 'ASC' });
+
+    const rows = await builder.take(query.limit).getMany();
+
+    return rows.map(toPatientSource);
+  }
+
+  // Select options for the ids that exist, in no particular order.
+  async findSourceByIds(ids: readonly string[]): Promise<PatientSource[]> {
+    if (ids.length === 0) return [];
+
+    const rows = await this.patients.find({
+      select: SOURCE_SELECT,
+      where: { id: In([...ids]) },
+    });
+
+    return rows.map(toPatientSource);
   }
 
   // "Today" is the clinic's calendar day, so the limit moves at its midnight.
@@ -178,6 +187,57 @@ export class PatientsService {
 
     return row;
   }
+}
+
+// Narrows the rows to those matching the search; no search keeps them all.
+function applySearch(
+  builder: SelectQueryBuilder<PatientOrmEntity>,
+  search: string | undefined,
+): void {
+  if (!search) return;
+
+  // A name matches in any of the orders people type it in. concat_ws
+  // skips a missing middle name. The search arrives with its whitespace
+  // collapsed (ListPatientsQueryDto, SearchPatientsSourceQueryDto).
+  const conditions = [
+    `concat_ws(' ', patient.last_name, patient.first_name, patient.middle_name) ILIKE :pattern`,
+    `concat_ws(' ', patient.first_name, patient.middle_name, patient.last_name) ILIKE :pattern`,
+    `(patient.first_name || ' ' || patient.last_name) ILIKE :pattern`,
+    'patient.email ILIKE :pattern',
+  ];
+  const parameters: Record<string, string> = {
+    pattern: `%${escapeLikePattern(search)}%`,
+  };
+
+  // Phones are stored as typed, so compare digits only: "0671234567"
+  // finds "+380 67 123 4567".
+  const digits = search.replace(/\D/g, '');
+  if (PHONE_SEARCH.test(search) && digits) {
+    conditions.push(
+      `regexp_replace(patient.phone, '[^0-9]', '', 'g') LIKE :digits`,
+    );
+    parameters.digits = `%${digits}%`;
+  }
+
+  builder.andWhere(`(${conditions.join(' OR ')})`, parameters);
+}
+
+function applyOrder({
+  builder,
+  orderBy,
+  direction,
+}: {
+  builder: SelectQueryBuilder<PatientOrmEntity>;
+  orderBy: PatientSortField;
+  direction: 'ASC' | 'DESC';
+}): void {
+  // Unknown values sort last in both directions.
+  SORT_COLUMNS[orderBy].forEach((column, index) => {
+    if (index === 0) builder.orderBy(column, direction, 'NULLS LAST');
+    else builder.addOrderBy(column, direction, 'NULLS LAST');
+  });
+  // Rows with equal sort values keep a fixed order across pages.
+  builder.addOrderBy('patient.id', direction);
 }
 
 // The fields given, as they are stored. Undefined ones are left out, so an
@@ -228,5 +288,16 @@ function toPatient(row: PatientOrmEntity): Patient {
     notes: row.notes,
     createdAt: row.createdAt,
     updatedAt: row.updatedAt,
+  };
+}
+
+function toPatientSource(row: PatientOrmEntity): PatientSource {
+  return {
+    id: row.id,
+    firstName: row.firstName,
+    lastName: row.lastName,
+    middleName: row.middleName,
+    dateOfBirth: row.dateOfBirth,
+    phone: row.phone,
   };
 }

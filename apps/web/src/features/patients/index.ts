@@ -19,3 +19,7 @@ export function loadPatientGeneralTab() {
     (module) => module.PatientGeneralTab,
   );
 }
+
+export { SelectPatient } from './components/select-patient';
+export type { SelectPatientProps } from './components/select-patient';
+export type { PatientSource } from './types/patient';

@@ -17,6 +17,12 @@ export interface Patient {
   updatedAt: Date;
 }
 
+// The few fields a select needs to show and tell patients apart.
+export type PatientSource = Pick<
+  Patient,
+  'id' | 'firstName' | 'lastName' | 'middleName' | 'dateOfBirth' | 'phone'
+>;
+
 export interface CreatePatientInput {
   firstName: string;
   lastName: string;
@@ -46,6 +52,11 @@ export interface ListPatientsQuery {
   offset: number;
   orderBy: PatientSortField;
   order: SortOrder;
+}
+
+export interface SearchPatientsSourceQuery {
+  search?: string;
+  limit: number;
 }
 
 export interface PatientsPage {

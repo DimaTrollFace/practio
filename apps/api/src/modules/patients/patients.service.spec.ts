@@ -401,4 +401,91 @@ describe('PatientsService', () => {
       expect(page).toMatchObject({ total: 3, limit: 2, offset: 1 });
     });
   });
+
+  describe('searchSource', () => {
+    beforeEach(async () => {
+      await service.create(input({ firstName: 'Ada', lastName: 'Lovelace' }));
+      await service.create(
+        input({
+          firstName: 'Grace',
+          lastName: 'Hopper',
+          middleName: null,
+          dateOfBirth: '1906-12-09',
+          phone: '+1 200',
+        }),
+      );
+      await service.create(
+        input({ firstName: 'Alan', lastName: 'Turing', phone: null }),
+      );
+    });
+
+    async function sourceNames(search?: string, limit = 20) {
+      const items = await service.searchSource({ search, limit });
+      return items.map((patient) => patient.firstName);
+    }
+
+    it('returns only the source fields', async () => {
+      const [grace] = await service.searchSource({
+        search: 'grace',
+        limit: 20,
+      });
+
+      expect(grace).toEqual({
+        id: expect.any(String),
+        firstName: 'Grace',
+        lastName: 'Hopper',
+        middleName: null,
+        dateOfBirth: '1906-12-09',
+        phone: '+1 200',
+      });
+    });
+
+    it('sorts by last name, then first name', async () => {
+      await expect(sourceNames()).resolves.toEqual(['Grace', 'Ada', 'Alan']);
+    });
+
+    it('searches as the list does', async () => {
+      await expect(sourceNames('turing alan')).resolves.toEqual(['Alan']);
+      await expect(sourceNames('+1 2')).resolves.toEqual(['Grace']);
+      await expect(sourceNames('nobody')).resolves.toEqual([]);
+    });
+
+    it('returns at most the limit', async () => {
+      await expect(sourceNames(undefined, 2)).resolves.toEqual([
+        'Grace',
+        'Ada',
+      ]);
+    });
+  });
+
+  describe('findSourceByIds', () => {
+    it('returns the source of the patients that exist', async () => {
+      const ada = await service.create(input());
+      const grace = await service.create(
+        input({ firstName: 'Grace', lastName: 'Hopper' }),
+      );
+      await service.create(input({ firstName: 'Alan', lastName: 'Turing' }));
+
+      const found = await service.findSourceByIds([
+        ada.id,
+        grace.id,
+        MISSING_ID,
+      ]);
+
+      expect(found).toHaveLength(2);
+      expect(found).toContainEqual({
+        id: ada.id,
+        firstName: 'Ada',
+        lastName: 'Lovelace',
+        middleName: 'Augusta',
+        dateOfBirth: '1815-12-10',
+        phone: '+44 20 7946 0000',
+      });
+      expect(found.map((patient) => patient.id)).toContain(grace.id);
+    });
+
+    it('returns nothing for no ids', async () => {
+      await expect(service.findSourceByIds([])).resolves.toEqual([]);
+    });
+  });
 });
