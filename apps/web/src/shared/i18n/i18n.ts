@@ -201,6 +201,7 @@ i18n.use(initReactI18next).init({
         'gender-delete-failed': 'Could not delete the gender. Try again.',
         'calendar-title': 'Calendar',
         'calendar-search-placeholder': 'Search by patient',
+        'calendar-cell-create': 'New appointment with {{employee}} at {{time}}',
         'patients-title': 'Patients',
         'patients-search-placeholder': 'Search by name, phone or email',
         'patients-column-name': 'Name',

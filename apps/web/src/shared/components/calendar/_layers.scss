@@ -2,6 +2,8 @@
 // can't overtake each other by accident.
 $event: 10;
 $event-hover: 11;
+// An event in a lane that grew to its whole column on a long hover.
+$event-expanded: 12;
 $drop-indicator: 20;
 $dragging-event: 30;
 $resize-indicator: 40;

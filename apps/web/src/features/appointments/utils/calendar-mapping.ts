@@ -106,7 +106,15 @@ export function findDayEndIds(
   return dayEndIds;
 }
 
-/** The appointments that have a column to sit in; the rest are left out. */
+// An unknown status holds its time, so the calendar never offers a slot the
+// API might refuse.
+const holdsTime = (appointment: Appointment): boolean =>
+  !isAppointmentStatus(appointment.status) || blocksTime(appointment.status);
+
+/**
+ * The appointments that have a column to sit in; the rest are left out. A
+ * cancelled or no-show one frees its time, so it doesn't take its cells.
+ */
 export function toCalendarEvents({
   appointments,
   resources,
@@ -123,6 +131,8 @@ export function toCalendarEvents({
       return [];
     }
 
+    const freesTime = !holdsTime(appointment);
+
     return [
       {
         id: appointment.id,
@@ -130,6 +140,7 @@ export function toCalendarEvents({
         date: appointment.date,
         start: parseTime(appointment.startTime),
         end: parseTime(appointment.endTime),
+        freesTime,
         data: appointment,
       },
     ];
@@ -174,11 +185,6 @@ export function filterByPatient({
 
 /** Who a booking would clash with, checked in the API's order. */
 export type BookingConflict = 'employee' | 'patient';
-
-// An unknown status holds its time, so the calendar never offers a slot the
-// API might refuse.
-const holdsTime = (appointment: Appointment): boolean =>
-  !isAppointmentStatus(appointment.status) || blocksTime(appointment.status);
 
 /**
  * Mirrors the API's booking check: the first appointment that still holds its

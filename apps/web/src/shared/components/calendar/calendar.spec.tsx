@@ -62,6 +62,26 @@ describe('Calendar', () => {
     expect(screen.getAllByTestId('calendar-cell')).toHaveLength(8);
   });
 
+  it('lets only events that share a column expand on hover', () => {
+    const overlapping = { ...event('e2', 'room-1'), end: parseTime('10:30') };
+
+    renderWithProviders(
+      <Calendar
+        start={start}
+        end={end}
+        date={date}
+        resources={resources}
+        events={[event('e1', 'room-1'), overlapping, event('e3', 'room-2')]}
+      />,
+    );
+
+    const [first, second, alone] = screen.getAllByTestId('calendar-event');
+
+    expect(first.className).toMatch(/expandable/);
+    expect(second.className).toMatch(/expandable/);
+    expect(alone.className).not.toMatch(/expandable/);
+  });
+
   it('skips events whose resource is not shown', () => {
     renderWithProviders(
       <Calendar

@@ -6,6 +6,7 @@ import {
   distanceToMinutes,
   makeIntervals,
 } from './geometry';
+import { SINGLE_LANE } from './layout';
 
 describe('makeIntervals', () => {
   const start = parseTime('09:00');
@@ -62,6 +63,7 @@ describe('calculateEventRect', () => {
     gridStart: parseTime('09:00'),
     columnIndex: 2,
     columnWidth: 120,
+    lane: SINGLE_LANE,
     step: 30,
     intervalHeight: 50,
   };
@@ -107,6 +109,20 @@ describe('calculateEventRect', () => {
 
     expect(rect.top).toBe(6 * 50);
     expect(rect.height).toBe(2 * 50);
+  });
+
+  it('takes its lane of the column', () => {
+    const rect = calculateEventRect({
+      ...options,
+      lane: { index: 1, count: 3 },
+      event: {
+        date: '2026-11-19',
+        start: parseTime('09:00'),
+        end: parseTime('09:30'),
+      },
+    });
+
+    expect(rect).toEqual({ top: 0, height: 50, left: 280, width: 40 });
   });
 });
 

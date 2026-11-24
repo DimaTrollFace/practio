@@ -1,6 +1,7 @@
 import type { TimeRange } from '@practio/dates';
 import type { CalendarInterval, CalendarRect } from './calendar-types';
 import { durationInMinutes } from './intervals';
+import type { EventLane } from './layout';
 
 const MINUTES_PER_DAY = 24 * 60;
 
@@ -61,28 +62,31 @@ export interface EventRectOptions extends GridScale {
   columnIndex: number;
   /** Width of one column in pixels. */
   columnWidth: number;
+  /** The event's share of the column, when it overlaps others. */
+  lane: EventLane;
 }
 
 /**
  * Where an event sits in the grid. Its top comes from its time of day, so an
  * event on any date lines up with the rows: columns may be different days.
+ * Across the column it takes its lane.
  */
 export const calculateEventRect = ({
   event,
   gridStart,
   columnIndex,
   columnWidth,
+  lane,
   step,
   intervalHeight,
 }: EventRectOptions): CalendarRect => {
   const offset = event.start - gridStart;
+  const top = (offset / step) * intervalHeight;
+  const height = (durationInMinutes(event) / step) * intervalHeight;
+  const width = columnWidth / lane.count;
+  const left = columnIndex * columnWidth + lane.index * width;
 
-  return {
-    top: (offset / step) * intervalHeight,
-    height: (durationInMinutes(event) / step) * intervalHeight,
-    left: columnIndex * columnWidth,
-    width: columnWidth,
-  };
+  return { top, height, left, width };
 };
 
 export interface CellWidthOptions {

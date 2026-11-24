@@ -21,6 +21,11 @@ export interface CalendarEvent<E = unknown> extends CalendarInterval {
   id: string;
   /** The resource (column) the event belongs to. */
   resourceId: string;
+  /**
+   * True for an event that doesn't occupy its time, such as a cancelled visit.
+   * It never takes the first lane, so the time under it stays reachable.
+   */
+  freesTime?: boolean;
   data: E;
 }
 

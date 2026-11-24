@@ -141,6 +141,7 @@ describe('toCalendarEvents', () => {
         date: '2026-11-24',
         start: 10 * 60,
         end: 10 * 60 + 30,
+        freesTime: false,
         data: item,
       },
     ]);
@@ -153,6 +154,24 @@ describe('toCalendarEvents', () => {
     ];
 
     expect(toCalendarEvents({ appointments, resources })).toEqual([]);
+  });
+
+  it('marks a cancelled or missed appointment as freeing its time', () => {
+    const appointments = [
+      appointment({ id: 'scheduled', status: AppointmentStatus.Scheduled }),
+      appointment({ id: 'completed', status: AppointmentStatus.Completed }),
+      appointment({ id: 'cancelled', status: AppointmentStatus.Cancelled }),
+      appointment({ id: 'no-show', status: AppointmentStatus.NoShow }),
+    ];
+
+    const events = toCalendarEvents({ appointments, resources });
+
+    expect(events.map(({ id, freesTime }) => ({ id, freesTime }))).toEqual([
+      { id: 'scheduled', freesTime: false },
+      { id: 'completed', freesTime: false },
+      { id: 'cancelled', freesTime: true },
+      { id: 'no-show', freesTime: true },
+    ]);
   });
 });
 

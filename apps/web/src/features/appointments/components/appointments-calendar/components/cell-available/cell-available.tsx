@@ -1,6 +1,7 @@
 import AddRoundedIcon from '@mui/icons-material/AddRounded';
 import { ButtonBase } from '@mui/material';
 import { formatTime } from '@practio/dates';
+import { useTranslate } from '@/shared/i18n';
 import {
   type CalendarRenderCellProps,
   useCalendarDragSource,
@@ -26,11 +27,17 @@ export function CellAvailable({
   interval,
   isLast,
 }: CellAvailableProps) {
+  const { t } = useTranslate();
   const { canWrite, createAppointment } = useAppointmentsCalendar();
   const dragSource = useCalendarDragSource();
   const isDragging = dragSource !== undefined;
   const isResizing = useCalendarIsResizing();
   const canCreate = canWrite && !isDragging && !isResizing;
+  const startTime = formatTime(interval.start);
+  const label = t('calendar-cell-create', {
+    employee: resource.title,
+    time: startTime,
+  });
 
   return (
     <BaseCell
@@ -42,11 +49,12 @@ export function CellAvailable({
       {canCreate && (
         <ButtonBase
           className={styles.create}
+          aria-label={label}
           onClick={() =>
             createAppointment({
               employeeId: resource.data.employee.id,
               date: resource.data.date,
-              startTime: formatTime(interval.start),
+              startTime,
               endTime: formatTime(interval.end),
             })
           }

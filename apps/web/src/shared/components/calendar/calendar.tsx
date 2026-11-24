@@ -48,6 +48,7 @@ import {
 } from './drop-target';
 import { EventItem } from './event-item';
 import { makeIntervals } from './geometry';
+import { layoutEvents, SINGLE_LANE } from './layout';
 import { ResizeOverlay, ResizeProvider } from './resize';
 import { ResourceColumn } from './resource-column';
 import { ResourceHeader } from './resource-header';
@@ -217,6 +218,8 @@ export function Calendar<
     () => events.filter((event) => columns[event.resourceId]),
     [events, columns],
   );
+  // Overlapping events sit side by side; see `CalendarEvent.freesTime`.
+  const eventLanes = useMemo(() => layoutEvents(shownEvents), [shownEvents]);
 
   const contextValue = useMemo(
     (): CalendarContextValue<E, R, W> => ({ config, columns, validators }),
@@ -281,6 +284,7 @@ export function Calendar<
                 {
                   '--calendar-resize-handle-height': `${CALENDAR_CONSTANTS.RESIZE_HANDLE_HEIGHT}px`,
                   '--calendar-resize-handle-height-coarse': `${CALENDAR_CONSTANTS.RESIZE_HANDLE_HEIGHT_COARSE}px`,
+                  '--calendar-event-expand-delay': `${CALENDAR_CONSTANTS.EVENT_EXPAND_DELAY}ms`,
                   ...style,
                 } as CSSProperties
               }
@@ -310,6 +314,7 @@ export function Calendar<
                   ))}
                   {shownEvents.map((event) => {
                     const column = columns[event.resourceId];
+                    const lane = eventLanes.get(event.id) ?? SINGLE_LANE;
 
                     return (
                       <EventItem<E, R, W>
@@ -317,6 +322,7 @@ export function Calendar<
                         event={event}
                         resource={column.resource}
                         columnIndex={column.index}
+                        lane={lane}
                         renderEvent={renderEvent}
                         renderResizeHandler={renderResizeHandler}
                       />

@@ -1,8 +1,16 @@
 @use '../layers';
 
+// The box comes from the inline `--event-*` (its lane) and `--column-*` (the
+// whole column) variables, so hover can swap them without any re-render.
 .root {
   position: absolute;
   z-index: layers.$event;
+  inset-inline-start: var(--event-left);
+  width: var(--event-width);
+  // No delay here: leaving the event shrinks it back at once.
+  transition:
+    inset-inline-start 0.15s,
+    width 0.15s;
 
   &:hover {
     z-index: layers.$event-hover;
@@ -10,6 +18,28 @@
 
   &.dragging {
     z-index: layers.$dragging-event;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition-duration: 0s;
+  }
+}
+
+// A keyboard user sees the whole event at once: focus is already a choice.
+.expandable:has(:focus-visible) {
+  z-index: layers.$event-expanded;
+  inset-inline-start: var(--column-left);
+  width: var(--column-width);
+}
+
+// An event in a lane fills its whole column after a long hover, over its
+// neighbours. Not on touch screens, where a tap would leave hover stuck on.
+@media (hover: hover) {
+  .expandable:hover {
+    z-index: layers.$event-expanded;
+    inset-inline-start: var(--column-left);
+    width: var(--column-width);
+    transition-delay: var(--calendar-event-expand-delay);
   }
 }
 

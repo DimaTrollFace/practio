@@ -5,11 +5,16 @@ import { CellAvailable } from './cell-available';
 import { CellDisabled } from './cell-disabled';
 import { CellEmpty } from './cell-empty';
 
-/** A taken cell is plain, a free working one can be booked, the rest are shaded. */
+/**
+ * A cell taken by an appointment is plain, a free working one can be booked,
+ * the rest are shaded. A cancelled or no-show appointment leaves its cell free.
+ */
 export const renderCell = (
   props: CalendarRenderCellProps<Appointment, CalendarColumnData>,
 ) => {
-  if (props.events.length > 0) return <CellEmpty {...props} />;
+  const isTaken = props.events.some((event) => !event.freesTime);
+
+  if (isTaken) return <CellEmpty {...props} />;
   if (props.isAvailable) return <CellAvailable {...props} />;
 
   return <CellDisabled {...props} />;

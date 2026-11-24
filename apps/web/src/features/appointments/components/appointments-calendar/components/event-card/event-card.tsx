@@ -25,7 +25,10 @@ export type EventCardProps = CalendarRenderEventProps<Appointment>;
 /**
  * An appointment on the calendar, outlined and tinted by its status: the
  * status icon, the patient and a "⋯" menu, then the status and length, then
- * the times. A click opens it.
+ * the times. A click opens it; from the keyboard, "Open" in the "⋯" menu does.
+ *
+ * Not a button itself: the calendar's drag handle around it already is one,
+ * and the "⋯" button sits inside it.
  */
 export function EventCard({ event, isCanDrag, isDragging }: EventCardProps) {
   const { t } = useTranslate();
@@ -60,8 +63,6 @@ export function EventCard({ event, isCanDrag, isDragging }: EventCardProps) {
 
   return (
     <div
-      role="button"
-      tabIndex={-1}
       className={clsx(
         styles.root,
         isFreed && styles.freed,

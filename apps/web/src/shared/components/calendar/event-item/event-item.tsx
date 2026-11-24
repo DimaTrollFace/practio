@@ -1,6 +1,12 @@
 import { useDraggable } from '@dnd-kit/core';
 import clsx from 'clsx';
-import { type SyntheticEvent, useCallback, useMemo, useRef } from 'react';
+import {
+  type CSSProperties,
+  type SyntheticEvent,
+  useCallback,
+  useMemo,
+  useRef,
+} from 'react';
 import { useMergeRef } from '@/shared/hooks/use-merge-ref';
 import { useCalendar } from '../calendar-context';
 import {
@@ -15,6 +21,7 @@ import {
 import { useCellSize } from '../cell-size-context';
 import { calculateEventRect } from '../geometry';
 import { durationInMinutes } from '../intervals';
+import type { EventLane } from '../layout';
 import { useResizeActions } from '../resize';
 import { EventItemContent } from './event-item-content';
 import styles from './event-item.module.scss';
@@ -28,12 +35,16 @@ export interface EventItemProps<
   /** The event's resource; the calendar renders only events whose resource is shown. */
   resource: CalendarResource<R, W>;
   columnIndex: number;
+  /** The event's share of the column, when it overlaps others. */
+  lane: EventLane;
   renderEvent: CalendarRenderers<E, R, W>['renderEvent'];
   renderResizeHandler: CalendarRenderers<E, R, W>['renderResizeHandler'];
 }
 
 /**
  * An event placed over the grid: draggable, with resize handles when allowed.
+ * An event that shares its column with others grows to the whole column after
+ * a long hover (CSS only, see the module).
  *
  * `useDraggable` re-renders this shell whenever dnd-kit's state changes, so it
  * stays thin: the event body lives in the memoized `EventItemContent`.
@@ -46,6 +57,7 @@ export function EventItem<
   event,
   resource,
   columnIndex,
+  lane,
   renderEvent,
   renderResizeHandler,
 }: EventItemProps<E, R, W>) {
@@ -63,10 +75,11 @@ export function EventItem<
         gridStart: start,
         columnIndex,
         columnWidth: cellWidth,
+        lane,
         step,
         intervalHeight,
       }),
-    [event, start, columnIndex, cellWidth, step, intervalHeight],
+    [event, start, columnIndex, cellWidth, lane, step, intervalHeight],
   );
 
   const inPlace = useMemo(
@@ -131,19 +144,31 @@ export function EventItem<
   });
   const ref = useMergeRef(elementRef, setNodeRef);
 
+  const isSharingColumn = lane.count > 1;
+  const canExpand = isSharingColumn && !isDragging && !isResizing;
+  const dragTransform = transform
+    ? `translate3d(${transform.x}px, ${transform.y}px, 0)`
+    : undefined;
+  const columnLeft = columnIndex * cellWidth;
+  const style = {
+    top: rect.top,
+    height: rect.height,
+    transform: dragTransform,
+    '--event-left': `${rect.left}px`,
+    '--event-width': `${rect.width}px`,
+    '--column-left': `${columnLeft}px`,
+    '--column-width': `${cellWidth}px`,
+  } as CSSProperties;
+
   return (
     <div
       ref={ref}
-      className={clsx(styles.root, isDragging && styles.dragging)}
-      style={{
-        top: rect.top,
-        insetInlineStart: rect.left,
-        width: rect.width,
-        height: rect.height,
-        transform: transform
-          ? `translate3d(${transform.x}px, ${transform.y}px, 0)`
-          : undefined,
-      }}
+      className={clsx(
+        styles.root,
+        isDragging && styles.dragging,
+        canExpand && styles.expandable,
+      )}
+      style={style}
       data-testid="calendar-event"
     >
       {isCanResize && renderResizeHandler(top)}
