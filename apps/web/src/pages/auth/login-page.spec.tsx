@@ -18,7 +18,8 @@ const {
   useLazyCurrentUserQuery: vi.fn(),
 }));
 
-vi.mock('../api/auth', () => ({
+vi.mock('@/features/auth', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/features/auth')>()),
   useLoginMutation,
 }));
 

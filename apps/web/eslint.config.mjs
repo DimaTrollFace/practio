@@ -4,9 +4,8 @@ import checkFile from 'eslint-plugin-check-file';
 import baseConfig from '../../eslint.config.mjs';
 
 // react-feature-architecture: app → pages → features → entities → shared.
-// The rules are at `warn` while the migration is in progress; they become
-// `error` once every layer is clean. Imports inside one slice are internal
-// and not checked, so `default: 'disallow'` also forbids sibling slices.
+// Imports inside one slice are internal and not checked, so
+// `default: 'disallow'` also forbids sibling slices.
 const LAYERS = ['app', 'pages', 'features', 'entities', 'shared'];
 // Layers whose slices are reached from outside only through index.ts.
 // shared/ segments may expose per-component entry points.
@@ -64,21 +63,21 @@ const boundariesConfig = {
     // kebab-case for every file and folder, components and hooks included.
     // ignoreMiddleExtensions lets names like gender.types.ts pass.
     'check-file/filename-naming-convention': [
-      'warn',
+      'error',
       { '**/*.{ts,tsx}': 'KEBAB_CASE' },
       { ignoreMiddleExtensions: true },
     ],
     'check-file/folder-naming-convention': [
-      'warn',
+      'error',
       { '**/src/**/': 'KEBAB_CASE' },
     ],
 
-    'boundaries/no-unknown-dependencies': 'warn',
-    'boundaries/no-unknown-files': 'warn',
+    'boundaries/no-unknown-dependencies': 'error',
+    'boundaries/no-unknown-files': 'error',
 
     // Each layer imports only the public API of the layers below it.
     'boundaries/dependencies': [
-      'warn',
+      'error',
       {
         default: 'disallow',
         policies: [
@@ -122,55 +121,41 @@ const boundariesConfig = {
   },
 };
 
-// Dependencies flow one way: app → features → shared.
+// Two import checks boundaries/dependencies cannot express, applied to static
+// imports and to import() calls (lazy routes).
+const IMPORT_PATTERNS = [
+  {
+    // Inside a slice, files import each other with relative paths, so this
+    // only catches imports that skip a slice's index.ts.
+    regex: '^@\\/(pages|features|entities)\\/[^\\/\'"]+\\/.+',
+    message:
+      'Import pages, features and entities only through their index.ts (@/<layer>/<slice>).',
+  },
+  {
+    regex: '^(\\.\\.\\/)+(app|pages|features|entities|shared|test)(\\/|$)',
+    message: 'Use the @/ alias for imports across top-level folders.',
+  },
+];
 
-// Matches features/<name>/<deeper>, but not features/<name> or features/<name>/index.
-const featureInternalImport =
-  'features\\/[^\\/\'"]+\\/(?!index(?:\\.tsx?)?$).+';
-// Imports that reach a top-level src folder, via the @/ alias or a relative path.
-// app/store is left to boundaries/dependencies, which allows it only for type
-// imports from shared/store and for specs.
-const appImport = '^(@\\/|(\\.{1,2}\\/)+)app(\\/(?!store(\\/|$))|$)';
-const featuresImport = '^(@\\/|(\\.{1,2}\\/)+)features(\\/|$)';
-// Relative paths that climb into a top-level src folder, e.g. ../../shared/router.
-const relativeTopLevelImport = '^(\\.\\.\\/)+(app|features|shared|test)(\\/|$)';
-
-const featureInternalPattern = {
-  regex: featureInternalImport,
-  message: 'Import features only through their public API (features/<name>).',
-};
-const relativeTopLevelPattern = {
-  regex: relativeTopLevelImport,
-  message: 'Use the @/ alias for imports across top-level folders.',
-};
-const appPattern = {
-  regex: appImport,
-  message: 'features/ and shared/ must not import from app/.',
-};
-const featuresPattern = {
-  regex: featuresImport,
-  message: 'shared/ must not import from features/.',
-};
-
-// A later config object replaces the rule's options instead of merging them,
-// so each scope lists every pattern that applies to it.
 // One createApi: src/shared/api/base-api.ts. Slices inject endpoints.
-const singleCreateApi = {
+const SINGLE_CREATE_API = {
   selector: "CallExpression[callee.name='createApi']",
   message:
     'Use baseApi.injectEndpoints; the only createApi is in shared/api/base-api.ts.',
 };
 
-function restrictImports(patterns, { allowCreateApi = false } = {}) {
+// A later config object replaces a rule's options instead of merging them,
+// so the base-api override repeats the import checks.
+function restrictImports({ allowCreateApi = false } = {}) {
   return {
-    'no-restricted-imports': ['error', { patterns }],
+    'no-restricted-imports': ['error', { patterns: IMPORT_PATTERNS }],
     'no-restricted-syntax': [
       'error',
-      ...patterns.map(({ regex, message }) => ({
+      ...IMPORT_PATTERNS.map(({ regex, message }) => ({
         selector: `ImportExpression[source.value=/${regex}/]`,
         message,
       })),
-      ...(allowCreateApi ? [] : [singleCreateApi]),
+      ...(allowCreateApi ? [] : [SINGLE_CREATE_API]),
     ],
   };
 }
@@ -181,35 +166,10 @@ export default [
   boundariesConfig,
   {
     files: ['**/*.ts', '**/*.tsx', '**/*.js', '**/*.jsx'],
-    rules: restrictImports([featureInternalPattern, relativeTopLevelPattern]),
-  },
-  {
-    files: ['src/features/**/*.{ts,tsx,js,jsx}'],
-    rules: restrictImports([
-      featureInternalPattern,
-      relativeTopLevelPattern,
-      appPattern,
-    ]),
-  },
-  {
-    files: ['src/shared/**/*.{ts,tsx,js,jsx}'],
-    rules: restrictImports([
-      featureInternalPattern,
-      relativeTopLevelPattern,
-      appPattern,
-      featuresPattern,
-    ]),
+    rules: restrictImports(),
   },
   {
     files: ['src/shared/api/base-api.ts'],
-    rules: restrictImports(
-      [
-        featureInternalPattern,
-        relativeTopLevelPattern,
-        appPattern,
-        featuresPattern,
-      ],
-      { allowCreateApi: true },
-    ),
+    rules: restrictImports({ allowCreateApi: true }),
   },
 ];
