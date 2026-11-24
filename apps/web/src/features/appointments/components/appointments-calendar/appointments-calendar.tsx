@@ -205,7 +205,11 @@ export function AppointmentsCalendar({
 
   const isError = schedulesQuery.isError || appointmentsQuery.isError;
   const isLoading = schedulesQuery.isLoading || appointmentsQuery.isLoading;
-  const isFetching = schedulesQuery.isFetching || appointmentsQuery.isFetching;
+  // Only a week with no data yet shows the loader. A background refetch, such
+  // as the one after a move saves, keeps the calendar without the overlay.
+  const isFetching =
+    (schedulesQuery.isFetching && !schedulesQuery.currentData) ||
+    (appointmentsQuery.isFetching && !appointmentsQuery.currentData);
 
   return (
     <>

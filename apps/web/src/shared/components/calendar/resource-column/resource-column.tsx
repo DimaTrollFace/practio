@@ -7,6 +7,7 @@ import type {
   CalendarRenderers,
   CalendarResource,
 } from '../calendar-types';
+import { ColumnDropZone } from './column-drop-zone';
 import { ResourceCell } from './resource-cell';
 import styles from './resource-column.module.scss';
 
@@ -59,9 +60,13 @@ export function ResourceColumn<
           isFirst={index === 0}
           isLast={index === cells.length - 1}
           renderCell={renderCell}
-          renderDropIndicator={renderDropIndicator}
         />
       ))}
+      <ColumnDropZone<E, R, W>
+        resource={resource}
+        cells={cells}
+        renderDropIndicator={renderDropIndicator}
+      />
     </div>
   );
 }

@@ -1,15 +1,19 @@
-import type { ClientRect, CollisionDetection } from '@dnd-kit/core';
+import type { ClientRect, Collision, CollisionDetection } from '@dnd-kit/core';
 
 const contains = (rect: ClientRect, x: number, y: number): boolean =>
   x >= rect.left && x < rect.right && y >= rect.top && y < rect.bottom;
 
 /**
- * Picks the cell under the dragged event's top edge plus half a row, at its
- * horizontal centre. The start snaps to the nearest row whichever way the event
- * moves; dnd-kit's default (largest overlap) favours cells the event fully
- * covers, so a tall event dragged 1px down jumped a whole row.
+ * Picks the column under the dragged event's horizontal centre and, in the
+ * collision's `data.row`, the row under its top edge plus half a row. The start
+ * snaps to the nearest row whichever way the event moves; dnd-kit's default
+ * (largest overlap) favoured rows the event fully covers, so a tall event
+ * dragged 1px down jumped a whole row.
+ *
+ * Columns, not cells, are the drop targets: dnd-kit re-renders every droppable
+ * whenever the target changes, and a column count is far below a cell count.
  */
-export const createCellCollisionDetection =
+export const createColumnCollisionDetection =
   (rowHeight: number): CollisionDetection =>
   ({ collisionRect, droppableRects, droppableContainers }) => {
     const x = collisionRect.left + collisionRect.width / 2;
@@ -19,9 +23,22 @@ export const createCellCollisionDetection =
       const rect = droppableRects.get(container.id);
 
       if (rect && contains(rect, x, y)) {
-        return [{ id: container.id, data: { droppableContainer: container } }];
+        const row = Math.floor((y - rect.top) / rowHeight);
+
+        return [
+          { id: container.id, data: { droppableContainer: container, row } },
+        ];
       }
     }
 
     return [];
   };
+
+/** The row `createColumnCollisionDetection` picked, or null when nothing is under the event. */
+export const getCollisionRow = (
+  collisions: Collision[] | null,
+): number | null => {
+  const row: unknown = collisions?.[0]?.data?.row;
+
+  return typeof row === 'number' ? row : null;
+};

@@ -38,10 +38,14 @@ import type {
   CalendarValidators,
 } from './calendar-types';
 import { CellSizeProvider } from './cell-size-context';
-import { createCellCollisionDetection } from './collision';
+import { createColumnCollisionDetection, getCollisionRow } from './collision';
 import { CALENDAR_CONSTANTS } from './constants';
 import { DEFAULT_RENDERERS } from './defaults';
-import { type CalendarDropData, getDropTarget } from './drop-target';
+import {
+  type CalendarDropColumn,
+  getDropCell,
+  getDropTarget,
+} from './drop-target';
 import { EventItem } from './event-item';
 import { makeIntervals } from './geometry';
 import { ResizeOverlay, ResizeProvider } from './resize';
@@ -220,10 +224,13 @@ export function Calendar<
   );
 
   const handleDragEnd = useCallback(
-    ({ active, over }: DragEndEvent) => {
+    ({ active, over, collisions }: DragEndEvent) => {
       const target = getDropTarget({
         source: active.data.current as CalendarDragSource<E, R, W> | undefined,
-        over: over?.data.current as CalendarDropData<R, W> | undefined,
+        over: getDropCell({
+          column: over?.data.current as CalendarDropColumn<R, W> | undefined,
+          row: getCollisionRow(collisions),
+        }),
       });
       if (!target || !canDrop(target)) return;
 
@@ -237,7 +244,7 @@ export function Calendar<
   );
 
   const collisionDetection = useMemo(
-    () => createCellCollisionDetection(intervalHeight),
+    () => createColumnCollisionDetection(intervalHeight),
     [intervalHeight],
   );
 

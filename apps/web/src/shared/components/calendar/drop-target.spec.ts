@@ -1,7 +1,7 @@
 import { parseTime } from '@practio/dates';
 import { describe, expect, it } from 'vitest';
 import type { CalendarDragSource, CalendarResource } from './calendar-types';
-import { getDropTarget } from './drop-target';
+import { getDropCell, getDropTarget } from './drop-target';
 
 const interval = (start: string, end: string, date = '2026-11-19') => ({
   date,
@@ -65,5 +65,25 @@ describe('getDropTarget', () => {
 
     expect(getDropTarget({ source: undefined, over })).toBeNull();
     expect(getDropTarget({ source, over: undefined })).toBeNull();
+  });
+});
+
+describe('getDropCell', () => {
+  const column = {
+    resource: resource('room-1'),
+    cells: [interval('09:00', '09:30'), interval('09:30', '10:00')],
+  };
+
+  it('picks the cell at the row', () => {
+    expect(getDropCell({ column, row: 1 })).toEqual({
+      resource: column.resource,
+      interval: interval('09:30', '10:00'),
+    });
+  });
+
+  it('is undefined without a column, a row, or a cell at the row', () => {
+    expect(getDropCell({ column: undefined, row: 0 })).toBeUndefined();
+    expect(getDropCell({ column, row: null })).toBeUndefined();
+    expect(getDropCell({ column, row: 2 })).toBeUndefined();
   });
 });

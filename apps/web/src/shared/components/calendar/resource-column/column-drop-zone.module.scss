@@ -1,0 +1,12 @@
+// Laid over the column for dnd-kit to measure; clicks pass through to the cells.
+.root {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+// The cell the event would land on; the drop indicator is placed inside it.
+.cell {
+  position: absolute;
+  inset-inline: 0;
+}

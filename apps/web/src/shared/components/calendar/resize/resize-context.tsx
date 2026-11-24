@@ -37,13 +37,17 @@ export interface ResizeStart<
   element: HTMLElement;
 }
 
-interface ResizeContextValue<
+interface ResizeActionsValue<
   E = unknown,
   R = unknown,
   W extends CalendarInterval = CalendarInterval,
 > {
   startResize: (start: ResizeStart<E, R, W>) => void;
   isResizing: boolean;
+}
+
+/** The live resize; changes on every pointer step, so only the overlay reads it. */
+interface ResizeStateValue {
   /** The resized times, while resizing. */
   interval: CalendarInterval | null;
   /** The resized box, while resizing. */
@@ -51,7 +55,8 @@ interface ResizeContextValue<
   isValid: boolean;
 }
 
-const ResizeContext = createContext<ResizeContextValue | null>(null);
+const ResizeActionsContext = createContext<ResizeActionsValue | null>(null);
+const ResizeStateContext = createContext<ResizeStateValue | null>(null);
 
 export interface ResizeProviderProps<
   E = unknown,
@@ -187,35 +192,49 @@ export function ResizeProvider<
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isResizing]);
 
-  const value = useMemo(
-    (): ResizeContextValue<E, R, W> => ({
-      startResize,
-      isResizing,
-      interval,
-      overlayRect,
-      isValid,
-    }),
-    [startResize, isResizing, interval, overlayRect, isValid],
+  // Split so events, which only start a resize, don't re-render on every step.
+  const actions = useMemo(
+    (): ResizeActionsValue<E, R, W> => ({ startResize, isResizing }),
+    [startResize, isResizing],
+  );
+  const state = useMemo(
+    (): ResizeStateValue => ({ interval, overlayRect, isValid }),
+    [interval, overlayRect, isValid],
   );
 
   return (
-    <ResizeContext.Provider value={value as unknown as ResizeContextValue}>
-      {children}
-    </ResizeContext.Provider>
+    <ResizeActionsContext.Provider
+      value={actions as unknown as ResizeActionsValue}
+    >
+      <ResizeStateContext.Provider value={state}>
+        {children}
+      </ResizeStateContext.Provider>
+    </ResizeActionsContext.Provider>
   );
 }
 
-/** @throws Error outside `ResizeProvider`. */
-export function useResize<
+/** Starts a resize and tells whether one runs. @throws Error outside `ResizeProvider`. */
+export function useResizeActions<
   E = unknown,
   R = unknown,
   W extends CalendarInterval = CalendarInterval,
->(): ResizeContextValue<E, R, W> {
-  const context = useContext(ResizeContext);
+>(): ResizeActionsValue<E, R, W> {
+  const context = useContext(ResizeActionsContext);
 
   if (!context) {
-    throw new Error('useResize must be used within a ResizeProvider');
+    throw new Error('useResizeActions must be used within a ResizeProvider');
   }
 
-  return context as unknown as ResizeContextValue<E, R, W>;
+  return context as unknown as ResizeActionsValue<E, R, W>;
+}
+
+/** The resize in progress. @throws Error outside `ResizeProvider`. */
+export function useResizeState(): ResizeStateValue {
+  const context = useContext(ResizeStateContext);
+
+  if (!context) {
+    throw new Error('useResizeState must be used within a ResizeProvider');
+  }
+
+  return context;
 }

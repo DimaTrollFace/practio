@@ -15,7 +15,8 @@ import {
 import { useCellSize } from '../cell-size-context';
 import { calculateEventRect } from '../geometry';
 import { durationInMinutes } from '../intervals';
-import { useResize } from '../resize';
+import { useResizeActions } from '../resize';
+import { EventItemContent } from './event-item-content';
 import styles from './event-item.module.scss';
 
 export interface EventItemProps<
@@ -31,7 +32,12 @@ export interface EventItemProps<
   renderResizeHandler: CalendarRenderers<E, R, W>['renderResizeHandler'];
 }
 
-/** An event placed over the grid: draggable, with resize handles when allowed. */
+/**
+ * An event placed over the grid: draggable, with resize handles when allowed.
+ *
+ * `useDraggable` re-renders this shell whenever dnd-kit's state changes, so it
+ * stays thin: the event body lives in the memoized `EventItemContent`.
+ */
 export function EventItem<
   E = unknown,
   R = unknown,
@@ -46,7 +52,7 @@ export function EventItem<
   const elementRef = useRef<HTMLDivElement>(null);
   const { config, validators } = useCalendar<E, R, W>();
   const { cellWidth } = useCellSize();
-  const { startResize, isResizing } = useResize<E, R, W>();
+  const { startResize, isResizing } = useResizeActions<E, R, W>();
   const { canDrag, canResize } = validators;
   const { start, step, intervalHeight } = config;
 
@@ -149,7 +155,14 @@ export function EventItem<
         ref={setActivatorNodeRef}
         className={styles.content}
       >
-        {renderEvent({ event, rect, isCanResize, isCanDrag, isDragging })}
+        <EventItemContent<E>
+          event={event}
+          rect={rect}
+          isCanResize={isCanResize}
+          isCanDrag={isCanDrag}
+          isDragging={isDragging}
+          renderEvent={renderEvent}
+        />
       </div>
       {isCanResize && renderResizeHandler(bottom)}
     </div>

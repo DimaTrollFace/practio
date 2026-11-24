@@ -1,5 +1,5 @@
 import type { CalendarRenderers } from '../calendar-types';
-import { useResize } from './resize-context';
+import { useResizeState } from './resize-context';
 
 export interface ResizeOverlayProps {
   renderResizeIndicator: CalendarRenderers['renderResizeIndicator'];
@@ -7,7 +7,7 @@ export interface ResizeOverlayProps {
 
 /** Shows the resize indicator while an event is being resized. */
 export function ResizeOverlay({ renderResizeIndicator }: ResizeOverlayProps) {
-  const { interval, overlayRect, isValid } = useResize();
+  const { interval, overlayRect, isValid } = useResizeState();
 
   if (!overlayRect || !interval) return null;
 

@@ -5,7 +5,17 @@ import type {
   CalendarValidatorProps,
 } from './calendar-types';
 
-/** The data each cell registers as a drop target. */
+/** The data each column registers as a drop target. */
+export interface CalendarDropColumn<
+  R = unknown,
+  W extends CalendarInterval = CalendarInterval,
+> {
+  resource: CalendarResource<R, W>;
+  /** The column's cells, top to bottom, as the grid shows them. */
+  cells: CalendarInterval[];
+}
+
+/** The cell a dragged event is over. */
 export interface CalendarDropData<
   R = unknown,
   W extends CalendarInterval = CalendarInterval,
@@ -13,6 +23,29 @@ export interface CalendarDropData<
   resource: CalendarResource<R, W>;
   interval: CalendarInterval;
 }
+
+export interface DropCellOptions<
+  R = unknown,
+  W extends CalendarInterval = CalendarInterval,
+> {
+  column: CalendarDropColumn<R, W> | undefined;
+  /** The row collision detection picked in `column`. */
+  row: number | null;
+}
+
+/** The cell at `row` of `column`; undefined when either is missing. */
+export const getDropCell = <
+  R = unknown,
+  W extends CalendarInterval = CalendarInterval,
+>({
+  column,
+  row,
+}: DropCellOptions<R, W>): CalendarDropData<R, W> | undefined => {
+  const interval = row === null ? undefined : column?.cells[row];
+  if (!column || !interval) return undefined;
+
+  return { resource: column.resource, interval };
+};
 
 export interface DropTargetOptions<
   E = unknown,
