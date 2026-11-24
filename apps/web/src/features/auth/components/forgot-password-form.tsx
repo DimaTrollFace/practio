@@ -28,7 +28,7 @@ const ERROR_MAPS: Record<number, string> = {
 export function ForgotPasswordForm() {
   const { t } = useTranslate();
   const [performForgotPassword] = useForgotPasswordMutation();
-  const [sent, setSent] = useState(false);
+  const [isSent, setIsSent] = useState(false);
 
   const { handleSubmit, formState, control } = useForm({
     defaultValues: forgotPasswordInputDefaults,
@@ -48,7 +48,7 @@ export function ForgotPasswordForm() {
       return;
     }
 
-    setSent(true);
+    setIsSent(true);
   });
 
   return (
@@ -85,14 +85,14 @@ export function ForgotPasswordForm() {
             {t('forgot-password-subtitle')}
           </Typography>
         </Stack>
-        {sent ? <ForgotPasswordSentAlert /> : null}
+        {isSent ? <ForgotPasswordSentAlert /> : null}
         <Controller
           control={control}
           name="email"
           render={(renderProps) => {
             return (
               <InputEmail
-                {...getFieldProps(renderProps, { translateLabel: false })}
+                {...getFieldProps(renderProps, { isLabelTranslated: false })}
                 autoComplete="email"
                 data-testid="forgot-password-email"
                 disabled={formState.isSubmitting}
@@ -111,7 +111,7 @@ export function ForgotPasswordForm() {
           type="submit"
           variant="contained"
         >
-          {t(sent ? 'forgot-password-resend' : 'forgot-password-submit')}
+          {t(isSent ? 'forgot-password-resend' : 'forgot-password-submit')}
         </Button>
         <Divider />
         <Link

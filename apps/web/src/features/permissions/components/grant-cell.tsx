@@ -6,19 +6,19 @@ import styles from './grant-cell.module.scss';
 type GrantCellProps = {
   role: Role;
   permission: Permission;
-  granted: boolean;
+  isGranted: boolean;
 };
 
-export function GrantCell({ role, permission, granted }: GrantCellProps) {
+export function GrantCell({ role, permission, isGranted }: GrantCellProps) {
   const { t } = useTranslate();
 
   return (
     <span
       className={styles.root}
-      data-granted={granted}
+      data-granted={isGranted}
       data-testid={`permission-${role}-${permission}`}
     >
-      {granted ? (
+      {isGranted ? (
         <CheckOutlined
           className={styles.granted}
           fontSize="small"

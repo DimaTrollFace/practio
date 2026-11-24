@@ -15,7 +15,7 @@ export function NavigationDrawer({ open, onClose }: NavigationDrawerProps) {
       slotProps={{ paper: { className: styles.paper } }}
       onClose={onClose}
     >
-      <Navigation collapsed={false} onNavigate={onClose} />
+      <Navigation isCollapsed={false} onNavigate={onClose} />
     </Drawer>
   );
 }

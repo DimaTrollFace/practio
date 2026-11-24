@@ -28,11 +28,11 @@ export function CellAvailable({
   isLast,
 }: CellAvailableProps) {
   const { t } = useTranslate();
-  const { canWrite, createAppointment } = useAppointmentsCalendar();
+  const { isWriteAllowed, createAppointment } = useAppointmentsCalendar();
   const dragSource = useCalendarDragSource();
   const isDragging = dragSource !== undefined;
   const isResizing = useCalendarIsResizing();
-  const canCreate = canWrite && !isDragging && !isResizing;
+  const isCreateAllowed = isWriteAllowed && !isDragging && !isResizing;
   const startTime = formatTime(interval.start);
   const label = t('calendar-cell-create', {
     employee: resource.title,
@@ -46,7 +46,7 @@ export function CellAvailable({
       isLast={isLast}
       className={styles.root}
     >
-      {canCreate && (
+      {isCreateAllowed && (
         <ButtonBase
           className={styles.create}
           aria-label={label}

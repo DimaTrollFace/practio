@@ -110,7 +110,7 @@ export function ResetPasswordForm({ token, onReset }: ResetPasswordFormProps) {
           render={(renderProps) => {
             return (
               <InputPassword
-                {...getFieldProps(renderProps, { translateLabel: false })}
+                {...getFieldProps(renderProps, { isLabelTranslated: false })}
                 autoComplete="new-password"
                 data-testid="reset-password-password"
                 disabled={formState.isSubmitting}
@@ -125,7 +125,7 @@ export function ResetPasswordForm({ token, onReset }: ResetPasswordFormProps) {
           render={(renderProps) => {
             return (
               <InputPassword
-                {...getFieldProps(renderProps, { translateLabel: false })}
+                {...getFieldProps(renderProps, { isLabelTranslated: false })}
                 autoComplete="new-password"
                 data-testid="reset-password-confirm"
                 disabled={formState.isSubmitting}

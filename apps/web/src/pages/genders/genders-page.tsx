@@ -52,7 +52,7 @@ export function GendersPage() {
         </HeaderActions>
       </HeaderSlotContent>
       <DataGridContainer>
-        <DataGridSegment fill>
+        <DataGridSegment isFilling>
           <ListResult
             isEmpty={!isFetching && genders.length === 0}
             isLoading={isFetching}

@@ -51,7 +51,7 @@ export function ClinicSettingsGeneralForm({
       data-testid="clinic-settings-general-form"
       {...rest}
     >
-      <UnsavedChangesGuard when={formState.isDirty && !readOnly} />
+      <UnsavedChangesGuard isBlocking={formState.isDirty && !readOnly} />
       <div className={styles.heading}>
         <Typography variant="h6" component="h2">
           {t('clinic-settings-form-section')}

@@ -115,14 +115,14 @@ describe('refreshAccessToken', () => {
   });
 
   it('refreshes inside the shared tab lock', async () => {
-    let insideLock = false;
+    let isInsideLock = false;
     const request = vi.fn(
       async (name: string, callback: () => Promise<boolean>) => {
-        insideLock = true;
+        isInsideLock = true;
         try {
           return await callback();
         } finally {
-          insideLock = false;
+          isInsideLock = false;
         }
       },
     );
@@ -130,7 +130,7 @@ describe('refreshAccessToken', () => {
     vi.stubGlobal(
       'fetch',
       vi.fn(async () => {
-        if (!insideLock) {
+        if (!isInsideLock) {
           throw new Error('refresh ran outside the tab lock');
         }
         return jsonResponse({ accessToken: 'refreshed-access-token' });

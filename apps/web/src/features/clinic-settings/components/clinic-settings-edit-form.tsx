@@ -6,7 +6,7 @@ import { FormProvider, useForm } from 'react-hook-form';
 import { toast } from 'react-toastify';
 import { isRtkApiError } from '@/shared/api';
 import { useTranslate } from '@/shared/i18n';
-import { useHasPermission } from '@/entities/session';
+import { useCheckPermission } from '@/entities/session';
 import { InnerPageFooter } from '@/shared/components/inner-page';
 import { Loading } from '@/shared/components/loading';
 import {
@@ -51,11 +51,11 @@ function ClinicSettingsEditFormLoaded({
   settings: ClinicSettings;
 }) {
   const { t } = useTranslate();
-  const hasPermission = useHasPermission();
+  const checkIsPermitted = useCheckPermission();
   const [updateClinicSettings] = useUpdateClinicSettingsMutation();
   // The footer renders outside the <form>; `form` links the submit button.
   const formId = useId();
-  const readOnly = !hasPermission(Permission.SettingsManage);
+  const readOnly = !checkIsPermitted(Permission.SettingsManage);
 
   // Read once on mount; later refetches don't reset what the user is editing.
   const form = useForm({

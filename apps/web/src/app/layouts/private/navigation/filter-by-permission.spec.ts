@@ -32,10 +32,10 @@ describe('filterByPermission', () => {
   });
 
   it('asks about the permission that guards each route', () => {
-    const can = (permission: Permission) =>
+    const checkIsPermitted = (permission: Permission) =>
       permission === Permission.SettingsManage;
 
-    expect(titles(filterByPermission(items, can))).toEqual([
+    expect(titles(filterByPermission(items, checkIsPermitted))).toEqual([
       'dashboard',
       'settings',
     ]);

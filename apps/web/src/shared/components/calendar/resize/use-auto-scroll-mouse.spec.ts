@@ -183,7 +183,10 @@ describe('useAutoScrollMouse', () => {
   });
 
   it('scrolls only along the enabled axes', () => {
-    const { container } = renderInContainer({ xAxis: false, yAxis: true });
+    const { container } = renderInContainer({
+      isXScrollEnabled: false,
+      isYScrollEnabled: true,
+    });
 
     // Past the bottom right corner.
     movePointer(650, 450);

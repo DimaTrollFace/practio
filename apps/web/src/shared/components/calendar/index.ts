@@ -27,10 +27,4 @@ export type {
 } from './calendar-types';
 export { useCalendarDragSource } from './use-calendar-drag-source';
 export { useCalendarIsResizing } from './use-calendar-is-resizing';
-export {
-  defaultValidateCanDrag,
-  defaultValidateCanDrop,
-  defaultValidateCanResize,
-  defaultValidateCellAvailable,
-  defaultValidResize,
-} from './validators';
+export { DEFAULT_VALIDATORS } from './validators';

@@ -75,7 +75,7 @@ export function GenderFormDialog({ genderId, onClose }: GenderFormDialogProps) {
   const { isSubmitting, isDirty } = formState;
   // Editing waits for the gender; a failed load leaves only Cancel.
   const isReady = !isEdit || gender !== undefined;
-  const showError = isEdit && isError && !gender;
+  const isErrorShown = isEdit && isError && !gender;
 
   const submit = handleSubmit(async (values: GenderInput) => {
     const result = isEdit
@@ -126,7 +126,7 @@ export function GenderFormDialog({ genderId, onClose }: GenderFormDialogProps) {
           {t(isEdit ? 'gender-edit-title' : 'gender-create-title')}
         </DialogTitle>
         <DialogContent className={styles.content}>
-          {showError ? (
+          {isErrorShown ? (
             <ListResultError onRetry={refetch} />
           ) : (
             <Controller

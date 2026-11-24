@@ -28,13 +28,13 @@ export const refreshTokenMiddleware: Middleware = {
 
     const isUnauthorized = response.status === 401;
     const isSkipped = skippedPaths.has(schemaPath);
-    const shouldRefresh = isUnauthorized && !isSkipped;
-    if (!shouldRefresh) return response;
+    const isRefreshNeeded = isUnauthorized && !isSkipped;
+    if (!isRefreshNeeded) return response;
 
-    const refreshed = await refreshAccessToken();
+    const isRefreshed = await refreshAccessToken();
 
     const token = readAccessToken();
-    if (!refreshed || !token) return response;
+    if (!isRefreshed || !token) return response;
 
     retry.headers.set('Authorization', `Bearer ${token}`);
     const result = await fetch(retry);

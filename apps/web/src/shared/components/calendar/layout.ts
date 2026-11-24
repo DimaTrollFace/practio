@@ -47,9 +47,9 @@ const findClusters = <E>(events: CalendarEvent<E>[]): CalendarEvent<E>[][] => {
   events.forEach((event) => {
     const cluster = clusters.at(-1);
     const isOverlapping = event.start < clusterEnd;
-    const joinsCluster = cluster !== undefined && isOverlapping;
+    const isJoiningCluster = cluster !== undefined && isOverlapping;
 
-    if (joinsCluster) {
+    if (isJoiningCluster) {
       cluster.push(event);
       clusterEnd = Math.max(clusterEnd, event.end);
       return;
@@ -72,13 +72,13 @@ interface LayoutClusterOptions<E> {
  * and never take lane 0, so a time that only they cover keeps room to pick it.
  */
 const layoutCluster = <E>({ cluster, result }: LayoutClusterOptions<E>) => {
-  const holding = cluster.filter((event) => !event.freesTime);
-  const yielding = cluster.filter((event) => event.freesTime);
+  const holding = cluster.filter((event) => !event.isTimeFree);
+  const yielding = cluster.filter((event) => event.isTimeFree);
   const holdingLanes = assignLanes(holding);
   const yieldingLanes = assignLanes(yielding);
   const firstYieldingLane = Math.max(1, holdingLanes.count);
-  const hasYielding = yielding.length > 0;
-  const count = hasYielding
+  const isAnyYielding = yielding.length > 0;
+  const count = isAnyYielding
     ? firstYieldingLane + yieldingLanes.count
     : holdingLanes.count;
 

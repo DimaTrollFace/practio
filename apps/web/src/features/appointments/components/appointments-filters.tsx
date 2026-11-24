@@ -20,7 +20,7 @@ import styles from './appointments-filters.module.scss';
 // Edits the calendar's filters in a form and writes them to list-state on apply.
 export function AppointmentsFilters() {
   const { t } = useTranslate();
-  const { state, setFilters, resetFilters, hasFilters } =
+  const { state, setFilters, resetFilters, isFiltered } =
     useListStateContext<CalendarFilters>();
 
   // Roles keep one order, so picking the same set again isn't a change.
@@ -42,7 +42,7 @@ export function AppointmentsFilters() {
   });
 
   // Typed but not applied yet counts too, so Clear can drop the draft.
-  const isClearable = hasFilters || isDirty;
+  const isClearable = isFiltered || isDirty;
 
   const clearFilters = () => {
     reset();
@@ -70,7 +70,7 @@ export function AppointmentsFilters() {
           name="search"
           render={(renderProps) => (
             <Input
-              {...getInputProps(renderProps, { translateLabel: false })}
+              {...getInputProps(renderProps, { isLabelTranslated: false })}
               // The field name gives `search-placeholder`; the calendar has its own text.
               placeholder={t('calendar-search-placeholder')}
               size="small"
@@ -85,8 +85,8 @@ export function AppointmentsFilters() {
           name="roles"
           render={(renderProps) => {
             // Chips already say what is picked; the text is for none.
-            const hasRoles = renderProps.field.value.length > 0;
-            const placeholder = hasRoles ? undefined : t('role-placeholder');
+            const isAnyRole = renderProps.field.value.length > 0;
+            const placeholder = isAnyRole ? undefined : t('role-placeholder');
 
             return (
               <Select<SelectOption<Role>, Role, true>

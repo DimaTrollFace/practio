@@ -48,6 +48,9 @@ Write code that reads plainly. No compact "shortcuts":
 - Prefer early returns: handle the edge case first (`if (!x) return …;`, `continue` in a loop) and keep the main path unindented. No `else` after a branch that returns, no `let` that an `if / else` fills in, no `if` that wraps the whole rest of a function.
 - Build return objects from named consts, not from expressions written inline in the object.
 - Two or more parameters of the same type become one named object argument.
+- A boolean (const, variable, prop, field) starts with `is`: `isOpen`, `isWriteAllowed`, `isExpandable`, not `open`, `canWrite`, `hasColumns`.
+- A function that answers yes or no starts with `check`, followed by the boolean it returns: `checkIsDropAllowed()` gives `isDropAllowed`. This covers object methods and callbacks such as validators.
+- Exceptions: a type guard (`value is T`) stays `isX` (`isRole`); a hook stays `useX` (`useCheckPermission`); the generic HTML/MUI state names `readOnly` and `disabled` stay as they are, also on our own components; names fixed by a library or the generated API schema (MUI `open`, `disabled`, RTK Query `isError`) stay as they are, and so does a prop of ours that is passed straight on to such a library prop (`<Input error required fullWidth>`).
 
 # API (apps/api)
 

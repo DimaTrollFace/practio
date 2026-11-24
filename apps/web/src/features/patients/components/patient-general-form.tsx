@@ -13,10 +13,10 @@ import type { PatientInput } from '../utils/patient-input';
 import type { PatientFormErrors } from '../utils/patient-server-errors';
 import styles from './patient-general-form.module.scss';
 
-/** `ok: false` keeps the form dirty; `errors` are shown under their fields. */
+/** `isSaved: false` keeps the form dirty; `errors` are shown under their fields. */
 export type PatientFormResult =
-  | { ok: true }
-  | { ok: false; errors?: PatientFormErrors };
+  | { isSaved: true }
+  | { isSaved: false; errors?: PatientFormErrors };
 
 export interface PatientGeneralFormProps
   extends Omit<ComponentProps<'form'>, 'onSubmit'> {
@@ -46,7 +46,7 @@ export function PatientGeneralForm({
   const submit = handleSubmit(async (values) => {
     const result = await onSubmit(values);
 
-    if (!result.ok) {
+    if (!result.isSaved) {
       setServerErrors(setError, result.errors);
       return;
     }
@@ -64,7 +64,7 @@ export function PatientGeneralForm({
       data-testid="patient-general-form"
       {...rest}
     >
-      <UnsavedChangesGuard when={formState.isDirty && !readOnly} />
+      <UnsavedChangesGuard isBlocking={formState.isDirty && !readOnly} />
       <div className={styles.heading}>
         <Typography variant="h6" component="h2">
           {t('patient-form-section')}

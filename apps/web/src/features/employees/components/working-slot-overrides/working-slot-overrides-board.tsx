@@ -64,7 +64,7 @@ export function WorkingSlotOverridesBoard({
       <BaseWorkingSlots
         schedules={schedules}
         dates={week.dates}
-        showDates
+        isDateShown
         orientation={orientation}
         readOnly={readOnly}
         ComponentCreateContainer={WorkingSlotOverrideCreateContainer}

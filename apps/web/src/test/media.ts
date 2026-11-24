@@ -7,9 +7,9 @@ import { vi } from 'vitest';
  * Undo with `vi.unstubAllGlobals()` or by stubbing again.
  */
 export function setScreen(screen: 'mobile' | 'desktop') {
-  const mobile = screen === 'mobile';
+  const isMobile = screen === 'mobile';
   vi.stubGlobal('matchMedia', (query: string) => ({
-    matches: mobile && query.includes('max-width'),
+    matches: isMobile && query.includes('max-width'),
     media: query,
     onchange: null,
     addListener: vi.fn(),

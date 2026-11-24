@@ -41,7 +41,7 @@ export function usePermissionsColumns() {
               <GrantCell
                 role={role}
                 permission={info.row.original.permission}
-                granted={info.getValue()}
+                isGranted={info.getValue()}
               />
             ),
           }),

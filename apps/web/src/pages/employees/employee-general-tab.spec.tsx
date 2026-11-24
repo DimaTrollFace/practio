@@ -60,7 +60,7 @@ function respond({
 }: Answers = {}) {
   // The stored employee, so a refetch after a save returns the saved values.
   let stored = ada;
-  let deleted = false;
+  let isDeleted = false;
 
   fetchMock.mockImplementation(async (input) => {
     const request = input as Request;
@@ -69,10 +69,10 @@ function respond({
     if (pathname === '/api/auth/me') return jsonResponse(currentUser);
     if (request.method === 'DELETE') {
       if (deleteStatus !== 204) return jsonResponse(null, deleteStatus);
-      deleted = true;
+      isDeleted = true;
       return new Response(null, { status: 204 });
     }
-    if (deleted) return jsonResponse(null, 404);
+    if (isDeleted) return jsonResponse(null, 404);
     if (request.method === 'PATCH') {
       if (saveStatus !== 200) return jsonResponse(null, saveStatus);
       stored = { ...stored, ...(await request.clone().json()) };

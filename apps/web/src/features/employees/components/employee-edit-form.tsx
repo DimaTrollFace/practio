@@ -6,7 +6,7 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import { FormProvider, useForm } from 'react-hook-form';
 import { toast } from 'react-toastify';
 import type { EmployeeDetails } from '@/entities/employee';
-import { useHasPermission } from '@/entities/session';
+import { useCheckPermission } from '@/entities/session';
 import { isRtkApiError } from '@/shared/api';
 import { InnerPageFooter } from '@/shared/components/inner-page';
 import { Loading } from '@/shared/components/loading';
@@ -87,12 +87,12 @@ function EmployeeEditFormLoaded({
   onDeleted,
 }: EmployeeEditFormLoadedProps) {
   const { t } = useTranslate();
-  const hasPermission = useHasPermission();
+  const checkIsPermitted = useCheckPermission();
   const [updateEmployee] = useUpdateEmployeeMutation();
   // The footer renders outside the <form>; `form` links the submit button.
   const formId = useId();
-  const readOnly = !hasPermission(Permission.EmployeesWrite);
-  const { canDelete, onDelete, dialog } = useEmployeeDelete({
+  const readOnly = !checkIsPermitted(Permission.EmployeesWrite);
+  const { isDeleteAllowed, onDelete, dialog } = useEmployeeDelete({
     employee,
     onDeleted,
   });
@@ -112,15 +112,15 @@ function EmployeeEditFormLoaded({
         const isEmailTaken =
           'code' in result.error && result.error.code === CONFLICT;
         if (isEmailTaken) {
-          return { ok: false, errors: { email: 'employee-email-taken' } };
+          return { isSaved: false, errors: { email: 'employee-email-taken' } };
         }
 
         toast.error(t('employee-save-failed'));
-        return { ok: false };
+        return { isSaved: false };
       }
 
       toast.success(t('employee-saved'));
-      return { ok: true };
+      return { isSaved: true };
     },
     [employee.id, t, updateEmployee],
   );
@@ -136,7 +136,7 @@ function EmployeeEditFormLoaded({
                 variant="outlined"
                 color="error"
                 startIcon={<DeleteOutlined />}
-                disabled={!canDelete}
+                disabled={!isDeleteAllowed}
                 onClick={onDelete}
                 data-testid="employee-delete"
               >

@@ -1,5 +1,5 @@
 import { redirect, type MiddlewareFunction } from 'react-router';
-import { userHasPermission } from '@/entities/session';
+import { checkIsUserPermitted } from '@/entities/session';
 import { readCurrentUser } from './read-current-user';
 import { permissionForPath } from './route-permissions';
 import { routes } from '@/shared/config/routes';
@@ -15,7 +15,7 @@ export const permissionMiddleware: MiddlewareFunction = async (
   if (!permission) return next();
 
   const user = await readCurrentUser();
-  if (!userHasPermission(user, permission)) {
+  if (!checkIsUserPermitted(user, permission)) {
     return redirect(routes.$path());
   }
 

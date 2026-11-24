@@ -57,14 +57,18 @@ const deleteRequests = () =>
 
 // The hook with the plainest button, as each caller renders its own.
 function Harness({ onDeleted }: { onDeleted?: () => void }) {
-  const { canDelete, onDelete, dialog } = useEmployeeDelete({
+  const { isDeleteAllowed, onDelete, dialog } = useEmployeeDelete({
     employee,
     onDeleted,
   });
 
   return (
     <>
-      <button data-testid="delete" disabled={!canDelete} onClick={onDelete} />
+      <button
+        data-testid="delete"
+        disabled={!isDeleteAllowed}
+        onClick={onDelete}
+      />
       {dialog}
     </>
   );
@@ -94,7 +98,7 @@ describe('useEmployeeDelete', () => {
     store.dispatch(sessionApi.util.resetApiState());
   });
 
-  describe('canDelete', () => {
+  describe('isDeleteAllowed', () => {
     it('is false until the signed-in user loads', () => {
       fetchMock.mockImplementation(
         () => new Promise<Response>(() => undefined),

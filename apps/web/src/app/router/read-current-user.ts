@@ -5,7 +5,7 @@ import { sessionApi, type CurrentUser } from '@/entities/session';
 
 const selectCurrentUser = sessionApi.endpoints.currentUser.select();
 
-function isSettled(status: QueryStatus): boolean {
+function checkIsSettled(status: QueryStatus): boolean {
   return status === QueryStatus.fulfilled || status === QueryStatus.rejected;
 }
 
@@ -15,7 +15,7 @@ export async function readCurrentUser(): Promise<CurrentUser | null> {
   // navigation. It also limits initiate() to the first load, so the
   // subscription below is not added again on every route change.
   const { data, status } = selectCurrentUser(store.getState());
-  if (isSettled(status)) return data ?? null;
+  if (checkIsSettled(status)) return data ?? null;
 
   // Left subscribed, so the cached result does not expire after
   // keepUnusedDataFor. resetApiState() on logout clears it.

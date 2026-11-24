@@ -22,7 +22,7 @@ interface Props {
 // Edits the filters in a form and writes them to list-state on apply.
 export function EmployeesFilters({ isLoading = false }: Props) {
   const { t } = useTranslate();
-  const { state, setFilters, resetFilters, hasFilters } =
+  const { state, setFilters, resetFilters, isFiltered } =
     useListStateContext<EmployeesListFilters>();
 
   // The form resets whenever the applied filters change (e.g. Clear or the URL).
@@ -37,7 +37,7 @@ export function EmployeesFilters({ isLoading = false }: Props) {
   });
 
   // Typed but not applied yet counts too, so Clear can drop the draft.
-  const isClearable = hasFilters || isDirty;
+  const isClearable = isFiltered || isDirty;
 
   const clearFilters = () => {
     reset();
@@ -64,7 +64,7 @@ export function EmployeesFilters({ isLoading = false }: Props) {
             name="search"
             render={(renderProps) => (
               <Input
-                {...getInputProps(renderProps, { translateLabel: false })}
+                {...getInputProps(renderProps, { isLabelTranslated: false })}
                 readOnly={isLoading}
                 // The field name gives `search-placeholder`; this list has its own text.
                 placeholder={t('employees-search-placeholder')}

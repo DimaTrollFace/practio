@@ -6,7 +6,7 @@ import { yupResolver } from '@hookform/resolvers/yup';
 import { FormProvider, useForm } from 'react-hook-form';
 import { toast } from 'react-toastify';
 import type { Patient } from '@/entities/patient';
-import { useHasPermission } from '@/entities/session';
+import { useCheckPermission } from '@/entities/session';
 import { isRtkApiError } from '@/shared/api';
 import { InnerPageFooter } from '@/shared/components/inner-page';
 import { Loading } from '@/shared/components/loading';
@@ -86,12 +86,12 @@ function PatientEditFormLoaded({
   onDeleted,
 }: PatientEditFormLoadedProps) {
   const { t } = useTranslate();
-  const hasPermission = useHasPermission();
+  const checkIsPermitted = useCheckPermission();
   const [updatePatient] = useUpdatePatientMutation();
   // The footer renders outside the <form>; `form` links the submit button.
   const formId = useId();
-  const readOnly = !hasPermission(Permission.PatientsWrite);
-  const { canDelete, onDelete, dialog } = usePatientDelete({
+  const readOnly = !checkIsPermitted(Permission.PatientsWrite);
+  const { isDeleteAllowed, onDelete, dialog } = usePatientDelete({
     patient,
     onDeleted,
   });
@@ -113,14 +113,14 @@ function PatientEditFormLoaded({
       if (isRtkApiError(result)) {
         // A field error shows under its field; anything else gets a toast.
         const errors = toPatientFormErrors(result.error);
-        if (errors) return { ok: false, errors };
+        if (errors) return { isSaved: false, errors };
 
         toast.error(t('patient-save-failed'));
-        return { ok: false };
+        return { isSaved: false };
       }
 
       toast.success(t('patient-saved'));
-      return { ok: true };
+      return { isSaved: true };
     },
     [patient.id, t, updatePatient],
   );
@@ -136,7 +136,7 @@ function PatientEditFormLoaded({
                 variant="outlined"
                 color="error"
                 startIcon={<DeleteOutlined />}
-                disabled={!canDelete}
+                disabled={!isDeleteAllowed}
                 onClick={onDelete}
                 data-testid="patient-delete"
               >

@@ -9,8 +9,8 @@ import {
   filterByRoles,
   findBookingConflict,
   findDayEndIds,
-  isAppointmentLocked,
-  isPastInterval,
+  checkIsAppointmentLocked,
+  checkIsPastInterval,
   toCalendarEvents,
   toCalendarResources,
 } from './calendar-mapping';
@@ -141,7 +141,7 @@ describe('toCalendarEvents', () => {
         date: '2026-11-24',
         start: 10 * 60,
         end: 10 * 60 + 30,
-        freesTime: false,
+        isTimeFree: false,
         data: item,
       },
     ]);
@@ -166,11 +166,11 @@ describe('toCalendarEvents', () => {
 
     const events = toCalendarEvents({ appointments, resources });
 
-    expect(events.map(({ id, freesTime }) => ({ id, freesTime }))).toEqual([
-      { id: 'scheduled', freesTime: false },
-      { id: 'completed', freesTime: false },
-      { id: 'cancelled', freesTime: true },
-      { id: 'no-show', freesTime: true },
+    expect(events.map(({ id, isTimeFree }) => ({ id, isTimeFree }))).toEqual([
+      { id: 'scheduled', isTimeFree: false },
+      { id: 'completed', isTimeFree: false },
+      { id: 'cancelled', isTimeFree: true },
+      { id: 'no-show', isTimeFree: true },
     ]);
   });
 });
@@ -311,32 +311,32 @@ describe('findBookingConflict', () => {
   });
 });
 
-describe('isAppointmentLocked', () => {
+describe('checkIsAppointmentLocked', () => {
   const withStatus = (status: AppointmentStatus) => ({ status }) as Appointment;
 
   it('locks finished and called-off appointments', () => {
-    expect(isAppointmentLocked(withStatus(AppointmentStatus.Completed))).toBe(
-      true,
-    );
-    expect(isAppointmentLocked(withStatus(AppointmentStatus.Cancelled))).toBe(
-      true,
-    );
-    expect(isAppointmentLocked(withStatus(AppointmentStatus.NoShow))).toBe(
+    expect(
+      checkIsAppointmentLocked(withStatus(AppointmentStatus.Completed)),
+    ).toBe(true);
+    expect(
+      checkIsAppointmentLocked(withStatus(AppointmentStatus.Cancelled)),
+    ).toBe(true);
+    expect(checkIsAppointmentLocked(withStatus(AppointmentStatus.NoShow))).toBe(
       true,
     );
   });
 
   it('leaves upcoming appointments movable', () => {
-    expect(isAppointmentLocked(withStatus(AppointmentStatus.Scheduled))).toBe(
-      false,
-    );
-    expect(isAppointmentLocked(withStatus(AppointmentStatus.Arrived))).toBe(
-      false,
-    );
+    expect(
+      checkIsAppointmentLocked(withStatus(AppointmentStatus.Scheduled)),
+    ).toBe(false);
+    expect(
+      checkIsAppointmentLocked(withStatus(AppointmentStatus.Arrived)),
+    ).toBe(false);
   });
 });
 
-describe('isPastInterval', () => {
+describe('checkIsPastInterval', () => {
   const now = { date: '2026-11-24', minutes: parseTime('10:15') };
   const at = (date: string, start: string) => ({
     date,
@@ -345,23 +345,23 @@ describe('isPastInterval', () => {
   });
 
   it('is past on an earlier day, whatever the time', () => {
-    expect(isPastInterval({ interval: at('2026-11-23', '20:00'), now })).toBe(
-      true,
-    );
+    expect(
+      checkIsPastInterval({ interval: at('2026-11-23', '20:00'), now }),
+    ).toBe(true);
   });
 
   it('is not past on a later day, whatever the time', () => {
-    expect(isPastInterval({ interval: at('2026-11-25', '08:00'), now })).toBe(
-      false,
-    );
+    expect(
+      checkIsPastInterval({ interval: at('2026-11-25', '08:00'), now }),
+    ).toBe(false);
   });
 
   it('compares the start with the time today', () => {
-    expect(isPastInterval({ interval: at('2026-11-24', '10:00'), now })).toBe(
-      true,
-    );
-    expect(isPastInterval({ interval: at('2026-11-24', '10:15'), now })).toBe(
-      false,
-    );
+    expect(
+      checkIsPastInterval({ interval: at('2026-11-24', '10:00'), now }),
+    ).toBe(true);
+    expect(
+      checkIsPastInterval({ interval: at('2026-11-24', '10:15'), now }),
+    ).toBe(false);
   });
 });

@@ -20,7 +20,7 @@ type Layout = {
   scrollLeft?: number;
 };
 
-const isDisabled = (testId: string) =>
+const checkIsDisabled = (testId: string) =>
   screen.getByTestId(testId).hasAttribute('data-disabled');
 
 function getViewport() {
@@ -72,8 +72,8 @@ describe('ScrollRow', () => {
     setLayout({ scrollWidth: 300, clientWidth: 100 });
     act(() => resize());
 
-    expect(isDisabled('scroll-row-start')).toBe(true);
-    expect(isDisabled('scroll-row-end')).toBe(false);
+    expect(checkIsDisabled('scroll-row-start')).toBe(true);
+    expect(checkIsDisabled('scroll-row-end')).toBe(false);
   });
 
   it('disables the end arrow once scrolled to the end', () => {
@@ -88,8 +88,8 @@ describe('ScrollRow', () => {
     });
     fireEvent.scroll(viewport);
 
-    expect(isDisabled('scroll-row-start')).toBe(false);
-    expect(isDisabled('scroll-row-end')).toBe(true);
+    expect(checkIsDisabled('scroll-row-start')).toBe(false);
+    expect(checkIsDisabled('scroll-row-end')).toBe(true);
   });
 
   it('scrolls by one visible width when an arrow is clicked', () => {

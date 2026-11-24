@@ -63,7 +63,7 @@ function methodOf(input: Parameters<typeof fetch>[0]): string {
 // row and the given total, or with `listStatus` when it is an error. Once a
 // delete succeeds, the list comes back empty.
 function respondWith(total: number, { listStatus = 200 } = {}) {
-  let deleted = false;
+  let isDeleted = false;
   fetchMock.mockImplementation(async (input) => {
     const { pathname } = urlOf(input);
     if (pathname === '/api/auth/me') return jsonResponse(admin);
@@ -71,13 +71,13 @@ function respondWith(total: number, { listStatus = 200 } = {}) {
       return jsonResponse([{ id: FEMALE_ID, title: 'Female' }]);
     }
     if (methodOf(input) === 'DELETE') {
-      deleted = true;
+      isDeleted = true;
       return new Response(null, { status: 204 });
     }
     if (listStatus !== 200) {
       return jsonResponse({ statusCode: listStatus }, listStatus);
     }
-    const left = deleted ? 0 : total;
+    const left = isDeleted ? 0 : total;
     return jsonResponse({
       items: left ? [ada] : [],
       total: left,

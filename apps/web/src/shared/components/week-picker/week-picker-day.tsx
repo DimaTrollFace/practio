@@ -4,7 +4,7 @@ import clsx from 'clsx';
 import { useWeekPickerContext } from './week-picker-context';
 import styles from './week-picker-day.module.scss';
 
-const isSameWeek = (day: Dayjs, other: Dayjs | null) => {
+const checkIsSameWeek = (day: Dayjs, other: Dayjs | null) => {
   if (other === null) return false;
 
   return day.startOf('week').isSame(other.startOf('week'), 'day');
@@ -14,8 +14,8 @@ const isSameWeek = (day: Dayjs, other: Dayjs | null) => {
 export function WeekPickerDay({ day, className, ...rest }: PickerDayProps) {
   const { weekStart, hoveredDay, onHoverDay } = useWeekPickerContext();
   const date: Dayjs = day;
-  const isChosen = isSameWeek(date, weekStart);
-  const isHovered = !isChosen && isSameWeek(date, hoveredDay);
+  const isChosen = checkIsSameWeek(date, weekStart);
+  const isHovered = !isChosen && checkIsSameWeek(date, hoveredDay);
   const isInWeek = isChosen || isHovered;
   const weekday = date.diff(date.startOf('week'), 'day');
   const isFirstOfWeek = isInWeek && weekday === 0;

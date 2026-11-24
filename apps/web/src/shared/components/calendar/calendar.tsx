@@ -86,7 +86,7 @@ export type CalendarProps<
     /** Replace any of the default validators, which allow drops and resizes only inside working slots. */
     validators?: Partial<CalendarValidators<E, R, W>>;
     /** Lays the grid out right to left. */
-    rtl?: boolean;
+    isRtl?: boolean;
     /** Groups the columns under group headers; the key is the group's name. */
     groupResources?: (resource: CalendarResource<R, W>) => string;
     renderGroupHeader?: (
@@ -99,9 +99,9 @@ export type CalendarProps<
     adjustInterval?: (
       props: CalendarAdjustIntervalProps<R, W>,
     ) => CalendarInterval;
-    /** Called when an event is dropped where `validators.canDrop` allows. */
+    /** Called when an event is dropped where `validators.checkIsDropAllowed` allows. */
     onDragEnd?: (props: CalendarDragEndProps<E, R, W>) => void;
-    /** Called when a resize ends where `validators.validResize` allows. */
+    /** Called when a resize ends where `validators.checkIsResizeAllowed` allows. */
     onResizeEnd?: (props: CalendarResizeEndProps<E, R, W>) => void;
   };
 
@@ -127,7 +127,7 @@ export function Calendar<
   step = CALENDAR_CONSTANTS.DEFAULT_STEP,
   intervalDimensions,
   validators: customValidators,
-  rtl = false,
+  isRtl = false,
   groupResources,
   renderGroupHeader,
   adjustInterval = keepInterval,
@@ -161,27 +161,39 @@ export function Calendar<
       intervals,
       intervalWidth,
       intervalHeight,
-      rtl,
+      isRtl,
     }),
-    [step, date, start, end, intervals, intervalWidth, intervalHeight, rtl],
+    [step, date, start, end, intervals, intervalWidth, intervalHeight, isRtl],
   );
 
-  const canDrag = customValidators?.canDrag ?? DEFAULT_VALIDATORS.canDrag;
-  const canResize = customValidators?.canResize ?? DEFAULT_VALIDATORS.canResize;
-  const canDrop = customValidators?.canDrop ?? DEFAULT_VALIDATORS.canDrop;
-  const validResize =
-    customValidators?.validResize ?? DEFAULT_VALIDATORS.validResize;
-  const cellAvailable =
-    customValidators?.cellAvailable ?? DEFAULT_VALIDATORS.cellAvailable;
+  const checkIsDraggable =
+    customValidators?.checkIsDraggable ?? DEFAULT_VALIDATORS.checkIsDraggable;
+  const checkIsResizable =
+    customValidators?.checkIsResizable ?? DEFAULT_VALIDATORS.checkIsResizable;
+  const checkIsDropAllowed =
+    customValidators?.checkIsDropAllowed ??
+    DEFAULT_VALIDATORS.checkIsDropAllowed;
+  const checkIsResizeAllowed =
+    customValidators?.checkIsResizeAllowed ??
+    DEFAULT_VALIDATORS.checkIsResizeAllowed;
+  const checkIsCellAvailable =
+    customValidators?.checkIsCellAvailable ??
+    DEFAULT_VALIDATORS.checkIsCellAvailable;
   const validators = useMemo(
     (): CalendarValidators<E, R, W> => ({
-      canDrag,
-      canResize,
-      canDrop,
-      validResize,
-      cellAvailable,
+      checkIsDraggable,
+      checkIsResizable,
+      checkIsDropAllowed,
+      checkIsResizeAllowed,
+      checkIsCellAvailable,
     }),
-    [canDrag, canResize, canDrop, validResize, cellAvailable],
+    [
+      checkIsDraggable,
+      checkIsResizable,
+      checkIsDropAllowed,
+      checkIsResizeAllowed,
+      checkIsCellAvailable,
+    ],
   );
 
   // Groups in first-seen order; the columns follow them left to right.
@@ -218,7 +230,7 @@ export function Calendar<
     () => events.filter((event) => columns[event.resourceId]),
     [events, columns],
   );
-  // Overlapping events sit side by side; see `CalendarEvent.freesTime`.
+  // Overlapping events sit side by side; see `CalendarEvent.isTimeFree`.
   const eventLanes = useMemo(() => layoutEvents(shownEvents), [shownEvents]);
 
   const contextValue = useMemo(
@@ -235,7 +247,7 @@ export function Calendar<
           row: getCollisionRow(collisions),
         }),
       });
-      if (!target || !canDrop(target)) return;
+      if (!target || !checkIsDropAllowed(target)) return;
 
       onDragEnd?.({
         event: target.event,
@@ -243,7 +255,7 @@ export function Calendar<
         resource: target.toResource,
       });
     },
-    [onDragEnd, canDrop],
+    [onDragEnd, checkIsDropAllowed],
   );
 
   const collisionDetection = useMemo(
@@ -263,7 +275,7 @@ export function Calendar<
   });
   const keyboardSensor = useSensor(KeyboardSensor);
   const sensors = useSensors(mouseSensor, touchSensor, keyboardSensor);
-  const direction = rtl ? 'rtl' : undefined;
+  const direction = isRtl ? 'rtl' : undefined;
 
   return (
     <CalendarProvider value={contextValue}>

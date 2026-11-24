@@ -37,7 +37,7 @@ export const BaseWorkingSlotForm = ({
       onSubmit={handleSubmit}
       data-testid="base-working-slot-form"
     >
-      <BaseWorkingSlotCardContainer highlighted>
+      <BaseWorkingSlotCardContainer isHighlighted>
         <BaseWorkingSlotGeneralError />
         {children}
         <Stack direction="row" spacing={0.2}>

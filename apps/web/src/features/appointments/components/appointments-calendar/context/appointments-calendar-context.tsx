@@ -12,7 +12,7 @@ import { AppointmentFormDialog } from '../../appointment-form-dialog';
 /** What the calendar's cells and cards need beyond their render props. */
 export interface AppointmentsCalendarContextValue {
   /** The user may create, move, resize and delete appointments. */
-  canWrite: boolean;
+  isWriteAllowed: boolean;
   /** The clinic's today, `YYYY-MM-DD`: its columns are tinted. */
   today: string;
   /** The ids of the columns that close a day: a stronger line follows them. */
@@ -32,7 +32,7 @@ const AppointmentsCalendarContext =
 export interface AppointmentsCalendarProviderProps
   extends Pick<
     AppointmentsCalendarContextValue,
-    'canWrite' | 'today' | 'dayEndIds'
+    'isWriteAllowed' | 'today' | 'dayEndIds'
   > {
   children: ReactNode;
 }
@@ -42,7 +42,7 @@ export interface AppointmentsCalendarProviderProps
  * open it, so the render functions stay module constants.
  */
 export function AppointmentsCalendarProvider({
-  canWrite,
+  isWriteAllowed,
   today,
   dayEndIds,
   children,
@@ -61,13 +61,13 @@ export function AppointmentsCalendarProvider({
 
   const value = useMemo(
     (): AppointmentsCalendarContextValue => ({
-      canWrite,
+      isWriteAllowed,
       today,
       dayEndIds,
       openAppointment,
       createAppointment,
     }),
-    [canWrite, today, dayEndIds, openAppointment, createAppointment],
+    [isWriteAllowed, today, dayEndIds, openAppointment, createAppointment],
   );
 
   return (

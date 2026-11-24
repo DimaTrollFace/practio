@@ -65,7 +65,7 @@ export function EventItem<
   const { config, validators } = useCalendar<E, R, W>();
   const { cellWidth } = useCellSize();
   const { startResize, isResizing } = useResizeActions<E, R, W>();
-  const { canDrag, canResize } = validators;
+  const { checkIsDraggable, checkIsResizable } = validators;
   const { start, step, intervalHeight } = config;
 
   const rect = useMemo(
@@ -91,8 +91,14 @@ export function EventItem<
     }),
     [event, resource],
   );
-  const isCanDrag = useMemo(() => canDrag(inPlace), [canDrag, inPlace]);
-  const isCanResize = useMemo(() => canResize(inPlace), [canResize, inPlace]);
+  const isDraggable = useMemo(
+    () => checkIsDraggable(inPlace),
+    [checkIsDraggable, inPlace],
+  );
+  const isResizable = useMemo(
+    () => checkIsResizable(inPlace),
+    [checkIsResizable, inPlace],
+  );
 
   const handleResizeStart = useCallback(
     (direction: ResizeDirection, e: SyntheticEvent) => {
@@ -140,12 +146,12 @@ export function EventItem<
   } = useDraggable({
     id: event.id,
     data: dragSource,
-    disabled: isResizing || !isCanDrag,
+    disabled: isResizing || !isDraggable,
   });
   const ref = useMergeRef(elementRef, setNodeRef);
 
   const isSharingColumn = lane.count > 1;
-  const canExpand = isSharingColumn && !isDragging && !isResizing;
+  const isExpandable = isSharingColumn && !isDragging && !isResizing;
   const dragTransform = transform
     ? `translate3d(${transform.x}px, ${transform.y}px, 0)`
     : undefined;
@@ -166,12 +172,12 @@ export function EventItem<
       className={clsx(
         styles.root,
         isDragging && styles.dragging,
-        canExpand && styles.expandable,
+        isExpandable && styles.expandable,
       )}
       style={style}
       data-testid="calendar-event"
     >
-      {isCanResize && renderResizeHandler(top)}
+      {isResizable && renderResizeHandler(top)}
       {/* The focusable drag handle: key events start at the focused element and
           bubble up, so the keyboard sensor's listeners must sit on it too. */}
       <div
@@ -183,13 +189,13 @@ export function EventItem<
         <EventItemContent<E>
           event={event}
           rect={rect}
-          isCanResize={isCanResize}
-          isCanDrag={isCanDrag}
+          isResizable={isResizable}
+          isDraggable={isDraggable}
           isDragging={isDragging}
           renderEvent={renderEvent}
         />
       </div>
-      {isCanResize && renderResizeHandler(bottom)}
+      {isResizable && renderResizeHandler(bottom)}
     </div>
   );
 }

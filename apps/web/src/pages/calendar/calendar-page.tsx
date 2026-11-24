@@ -30,7 +30,7 @@ function CalendarView() {
         <DataGridSegment>
           <AppointmentsFilters />
         </DataGridSegment>
-        <DataGridSegment fill>
+        <DataGridSegment isFilling>
           <AppointmentsCalendar />
         </DataGridSegment>
       </DataGridContainer>

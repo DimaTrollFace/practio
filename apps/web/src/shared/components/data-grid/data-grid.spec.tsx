@@ -7,7 +7,7 @@ describe('DataGridSegment', () => {
     render(
       <>
         <DataGridSegment data-testid="plain" />
-        <DataGridSegment data-testid="fill" fill />
+        <DataGridSegment data-testid="fill" isFilling />
       </>,
     );
 

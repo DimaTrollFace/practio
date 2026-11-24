@@ -7,7 +7,7 @@ import type {
   CalendarResource,
 } from '../calendar-types';
 import { useCellSize } from '../cell-size-context';
-import { intervalsIntersect, isIntervalInside } from '../intervals';
+import { checkIsIntersecting, checkIsIntervalInside } from '../intervals';
 import styles from './resource-cell.module.scss';
 
 export interface ResourceCellProps<
@@ -39,24 +39,24 @@ export function ResourceCell<
 }: ResourceCellProps<E, R, W>) {
   const { config, validators } = useCalendar<E, R, W>();
   const { cellWidth } = useCellSize();
-  const { cellAvailable } = validators;
+  const { checkIsCellAvailable } = validators;
 
   const cellEvents = useMemo(
-    () => events.filter((event) => intervalsIntersect(interval, event)),
+    () => events.filter((event) => checkIsIntersecting(interval, event)),
     [events, interval],
   );
 
   const workingSlot = useMemo(
     () =>
       resource.workingSlots.find((slot) =>
-        isIntervalInside(interval, [slot]),
+        checkIsIntervalInside(interval, [slot]),
       ) ?? null,
     [resource.workingSlots, interval],
   );
 
   const isAvailable = useMemo(
-    () => cellAvailable({ interval, resource, events: cellEvents }),
-    [cellAvailable, interval, resource, cellEvents],
+    () => checkIsCellAvailable({ interval, resource, events: cellEvents }),
+    [checkIsCellAvailable, interval, resource, cellEvents],
   );
 
   return (

@@ -5,9 +5,9 @@ import { renderWithProviders } from '@/test/render';
 import { FilterPanel, type FilterPanelProps } from './filter-panel';
 
 /** Makes every media query match (small screen) or not (large screen). */
-function setSmallScreen(matches: boolean) {
+function setSmallScreen(isSmall: boolean) {
   vi.stubGlobal('matchMedia', (query: string) => ({
-    matches,
+    matches: isSmall,
     media: query,
     addEventListener: vi.fn(),
     removeEventListener: vi.fn(),
@@ -54,13 +54,13 @@ describe('FilterPanel', () => {
   });
 
   describe('isLoading prop', () => {
-    const isDisabled = (testId: string) =>
+    const checkIsDisabled = (testId: string) =>
       (screen.getByTestId(testId) as HTMLButtonElement).disabled;
 
     it('disables Clear on desktop', () => {
       renderPanel({ isLoading: true });
 
-      expect(isDisabled('filter-panel-clear')).toBe(true);
+      expect(checkIsDisabled('filter-panel-clear')).toBe(true);
     });
 
     it('disables only Clear in the drawer, which still opens', async () => {
@@ -69,9 +69,9 @@ describe('FilterPanel', () => {
 
       await user.click(screen.getByTestId('filter-panel-open'));
 
-      expect(isDisabled('filter-panel-clear')).toBe(true);
-      expect(isDisabled('filter-panel-apply')).toBe(false);
-      expect(isDisabled('filter-panel-close')).toBe(false);
+      expect(checkIsDisabled('filter-panel-clear')).toBe(true);
+      expect(checkIsDisabled('filter-panel-apply')).toBe(false);
+      expect(checkIsDisabled('filter-panel-close')).toBe(false);
     });
 
     // Leaving a field applies it, so the list is often loading by the time
@@ -89,19 +89,19 @@ describe('FilterPanel', () => {
   });
 
   describe('isClearable prop', () => {
-    const isDisabled = (testId: string) =>
+    const checkIsDisabled = (testId: string) =>
       (screen.getByTestId(testId) as HTMLButtonElement).disabled;
 
     it('enables Clear by default', () => {
       renderPanel();
 
-      expect(isDisabled('filter-panel-clear')).toBe(false);
+      expect(checkIsDisabled('filter-panel-clear')).toBe(false);
     });
 
     it('disables Clear on desktop when there is nothing to clear', () => {
       renderPanel({ isClearable: false });
 
-      expect(isDisabled('filter-panel-clear')).toBe(true);
+      expect(checkIsDisabled('filter-panel-clear')).toBe(true);
     });
 
     it('disables only Clear in the drawer when there is nothing to clear', async () => {
@@ -110,8 +110,8 @@ describe('FilterPanel', () => {
 
       await user.click(screen.getByTestId('filter-panel-open'));
 
-      expect(isDisabled('filter-panel-clear')).toBe(true);
-      expect(isDisabled('filter-panel-apply')).toBe(false);
+      expect(checkIsDisabled('filter-panel-clear')).toBe(true);
+      expect(checkIsDisabled('filter-panel-apply')).toBe(false);
     });
   });
 

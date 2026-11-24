@@ -24,7 +24,7 @@ export const useListState = <F extends object>(
     const keys = Object.keys(options.filters);
     // A full filter object: a key missing from `defaultFilters` defaults to
     // its starting value, and keys that are not filters are dropped, so
-    // `hasFilters` and `resetFilters` agree on every key.
+    // `isFiltered` and `resetFilters` agree on every key.
     const defaultFilters: F = {
       ...options.filters,
       ...pick(options.defaultFilters ?? {}, keys),
@@ -67,7 +67,7 @@ export const useListState = <F extends object>(
     [initial],
   );
 
-  const hasFilters = useMemo(
+  const isFiltered = useMemo(
     () => !isEqual(state.filters, initial.defaultFilters),
     [state.filters, initial],
   );
@@ -79,8 +79,8 @@ export const useListState = <F extends object>(
       resetFilters,
       setPagination,
       setOrder,
-      hasFilters,
+      isFiltered,
     }),
-    [state, setFilters, resetFilters, setPagination, setOrder, hasFilters],
+    [state, setFilters, resetFilters, setPagination, setOrder, isFiltered],
   );
 };

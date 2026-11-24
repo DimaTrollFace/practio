@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { toast } from 'react-toastify';
 import { isRtkApiError } from '@/shared/api';
 import { useTranslate } from '@/shared/i18n';
-import { useCurrentUserQuery, useHasPermission } from '@/entities/session';
+import { useCurrentUserQuery, useCheckPermission } from '@/entities/session';
 import { DialogConfirm } from '@/shared/components/confirm-dialog';
 import { useOpen } from '@/shared/hooks/use-open';
 import { useDeleteEmployeeMutation } from '../api/employees-api';
@@ -19,7 +19,7 @@ export interface UseEmployeeDeleteOptions {
 
 export interface UseEmployeeDeleteResult {
   /** False without the permission, and on the signed-in user's own account. */
-  canDelete: boolean;
+  isDeleteAllowed: boolean;
   /** Asks for confirmation; the delete runs on agree. */
   onDelete: () => void;
   /** The confirmation dialog; render it next to the button. */
@@ -33,14 +33,14 @@ export function useEmployeeDelete({
   onDeleted,
 }: UseEmployeeDeleteOptions): UseEmployeeDeleteResult {
   const { t } = useTranslate();
-  const hasPermission = useHasPermission();
+  const checkIsPermitted = useCheckPermission();
   const { data: currentUser } = useCurrentUserQuery();
   const { isOpen, onOpen, onClose } = useOpen();
   const [deleteEmployee, { isLoading }] = useDeleteEmployeeMutation();
 
   // The API refuses to delete your own account.
-  const canDelete =
-    hasPermission(Permission.EmployeesWrite) &&
+  const isDeleteAllowed =
+    checkIsPermitted(Permission.EmployeesWrite) &&
     currentUser !== undefined &&
     currentUser.id !== employee.id;
 
@@ -72,5 +72,5 @@ export function useEmployeeDelete({
     </DialogConfirm>
   ) : null;
 
-  return { canDelete, onDelete: onOpen, dialog };
+  return { isDeleteAllowed, onDelete: onOpen, dialog };
 }

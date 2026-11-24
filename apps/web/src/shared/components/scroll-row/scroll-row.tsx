@@ -24,10 +24,8 @@ export function ScrollRow({
 }: ScrollRowProps) {
   const viewportRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
-  const { overflow, canScrollStart, canScrollEnd } = useScrollEdges(
-    viewportRef,
-    contentRef,
-  );
+  const { isOverflowing, isScrollableToStart, isScrollableToEnd } =
+    useScrollEdges(viewportRef, contentRef);
 
   const scrollByPage = useCallback((sign: 1 | -1) => {
     const viewport = viewportRef.current;
@@ -42,19 +40,19 @@ export function ScrollRow({
 
   return (
     <div {...rest} className={clsx(styles.root, className)}>
-      {overflow ? (
+      {isOverflowing ? (
         <TabScrollButton
           className={styles.button}
           orientation="horizontal"
           direction="left"
-          disabled={!canScrollStart}
+          disabled={!isScrollableToStart}
           onClick={scrollStart}
           // Keyboard users tab through the children; the browser scrolls a
           // focused child into view on its own.
           tabIndex={-1}
           aria-hidden
           // TabScrollButton shows disabled only through a class.
-          data-disabled={!canScrollStart || undefined}
+          data-disabled={!isScrollableToStart || undefined}
           data-testid="scroll-row-start"
         />
       ) : null}
@@ -70,16 +68,16 @@ export function ScrollRow({
           {children}
         </div>
       </div>
-      {overflow ? (
+      {isOverflowing ? (
         <TabScrollButton
           className={styles.button}
           orientation="horizontal"
           direction="right"
-          disabled={!canScrollEnd}
+          disabled={!isScrollableToEnd}
           onClick={scrollEnd}
           tabIndex={-1}
           aria-hidden
-          data-disabled={!canScrollEnd || undefined}
+          data-disabled={!isScrollableToEnd || undefined}
           data-testid="scroll-row-end"
         />
       ) : null}

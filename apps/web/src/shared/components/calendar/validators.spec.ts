@@ -1,11 +1,7 @@
 import { parseTime } from '@practio/dates';
 import { describe, expect, it } from 'vitest';
 import type { CalendarResource } from './calendar-types';
-import {
-  defaultValidateCanDrop,
-  defaultValidateCellAvailable,
-  defaultValidResize,
-} from './validators';
+import { DEFAULT_VALIDATORS } from './validators';
 
 const interval = (start: string, end: string) => ({
   date: '2026-11-19',
@@ -35,8 +31,8 @@ describe('default validators', () => {
       toInterval: interval('10:00', '11:00'),
     };
 
-    expect(defaultValidateCanDrop(props)).toBe(true);
-    expect(defaultValidResize(props)).toBe(true);
+    expect(DEFAULT_VALIDATORS.checkIsDropAllowed(props)).toBe(true);
+    expect(DEFAULT_VALIDATORS.checkIsResizeAllowed(props)).toBe(true);
   });
 
   it('refuse a drop or resize past the working slots', () => {
@@ -47,15 +43,15 @@ describe('default validators', () => {
       toInterval: interval('11:30', '12:30'),
     };
 
-    expect(defaultValidateCanDrop(props)).toBe(false);
-    expect(defaultValidResize(props)).toBe(false);
+    expect(DEFAULT_VALIDATORS.checkIsDropAllowed(props)).toBe(false);
+    expect(DEFAULT_VALIDATORS.checkIsResizeAllowed(props)).toBe(false);
   });
 
   it('check the target resource, not the source one', () => {
     const closed = { ...resource, id: 'room-2', workingSlots: [] };
 
     expect(
-      defaultValidateCanDrop({
+      DEFAULT_VALIDATORS.checkIsDropAllowed({
         event,
         resource,
         toResource: closed,
@@ -66,14 +62,14 @@ describe('default validators', () => {
 
   it('mark a cell available only inside a working slot', () => {
     expect(
-      defaultValidateCellAvailable({
+      DEFAULT_VALIDATORS.checkIsCellAvailable({
         resource,
         events: [],
         interval: interval('11:30', '12:00'),
       }),
     ).toBe(true);
     expect(
-      defaultValidateCellAvailable({
+      DEFAULT_VALIDATORS.checkIsCellAvailable({
         resource,
         events: [],
         interval: interval('12:00', '12:30'),

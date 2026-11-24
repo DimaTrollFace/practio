@@ -17,7 +17,7 @@ export type FieldRenderProps<
 };
 
 export type UseFieldPropsOptions = {
-  translateLabel: boolean;
+  isLabelTranslated: boolean;
 };
 
 type FieldPropsMapper<Shared> = <
@@ -44,16 +44,16 @@ export const useFieldProps = <Shared>(
       renderProps: FieldRenderProps<FieldValues, FieldPath<FieldValues>>,
       options?: UseFieldPropsOptions,
     ) => {
-      const { translateLabel = true } = options || {};
+      const { isLabelTranslated = true } = options || {};
       const { field, fieldState } = renderProps;
       const error = fieldState.error;
       return {
         ...field,
         ...shared,
-        label: translateLabel
+        label: isLabelTranslated
           ? t(fieldToLabelKey(field.name) + '-label')
           : undefined,
-        placeholder: translateLabel
+        placeholder: isLabelTranslated
           ? t(fieldToLabelKey(field.name) + '-placeholder')
           : undefined,
         error: Boolean(error),

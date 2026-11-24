@@ -6,18 +6,18 @@ import { Input, type InputProps } from '@/shared/components/input';
 
 export function InputPassword(props: InputProps) {
   const { t } = useTranslate();
-  const [showPassword, setShowPassword] = useState(false);
+  const [isPasswordShown, setIsPasswordShown] = useState(false);
 
   const handleTogglePassword = () => {
-    setShowPassword((current) => !current);
+    setIsPasswordShown((isPreviouslyShown) => !isPreviouslyShown);
   };
 
-  const togglePasswordLabelKey = showPassword
+  const togglePasswordLabelKey = isPasswordShown
     ? 'login-hide-password'
     : 'login-show-password';
   const togglePasswordLabel = t(togglePasswordLabelKey);
-  const TogglePasswordIcon = showPassword ? VisibilityOff : Visibility;
-  const inputType = showPassword ? 'text' : 'password';
+  const TogglePasswordIcon = isPasswordShown ? VisibilityOff : Visibility;
+  const inputType = isPasswordShown ? 'text' : 'password';
 
   return (
     <Input

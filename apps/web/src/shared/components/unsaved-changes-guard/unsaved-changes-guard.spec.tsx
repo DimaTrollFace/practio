@@ -31,11 +31,11 @@ function GoTo({ to, options }: { to: string; options?: NavigateOptions }) {
 
 // A form page guarded by `when`, with one way out set by `to` and `options`.
 function renderGuard({
-  when,
+  isBlocking,
   to = '/elsewhere',
   options,
 }: {
-  when: boolean;
+  isBlocking: boolean;
   to?: string;
   options?: NavigateOptions;
 }) {
@@ -45,7 +45,7 @@ function renderGuard({
         path: '/form',
         element: (
           <>
-            <UnsavedChangesGuard when={when} />
+            <UnsavedChangesGuard isBlocking={isBlocking} />
             <GoTo to={to} options={options} />
           </>
         ),
@@ -68,7 +68,7 @@ describe('UnsavedChangesGuard', () => {
 
   it('asks before leaving, and stays on Keep editing', async () => {
     const user = userEvent.setup();
-    const router = renderGuard({ when: true });
+    const router = renderGuard({ isBlocking: true });
 
     await user.click(leave());
     expect(await screen.findByTestId('unsaved-changes-dialog')).toBeTruthy();
@@ -83,7 +83,7 @@ describe('UnsavedChangesGuard', () => {
 
   it('leaves on Discard and leave', async () => {
     const user = userEvent.setup();
-    const router = renderGuard({ when: true });
+    const router = renderGuard({ isBlocking: true });
 
     await user.click(leave());
     await user.click(await screen.findByTestId('unsaved-changes-leave'));
@@ -95,7 +95,7 @@ describe('UnsavedChangesGuard', () => {
 
   it('lets a navigation through when there is nothing to lose', async () => {
     const user = userEvent.setup();
-    const router = renderGuard({ when: false });
+    const router = renderGuard({ isBlocking: false });
 
     await user.click(leave());
 
@@ -108,7 +108,7 @@ describe('UnsavedChangesGuard', () => {
   it('lets a navigation marked LEAVE_WITHOUT_ASKING through', async () => {
     const user = userEvent.setup();
     const router = renderGuard({
-      when: true,
+      isBlocking: true,
       options: { state: LEAVE_WITHOUT_ASKING },
     });
 
@@ -122,7 +122,7 @@ describe('UnsavedChangesGuard', () => {
 
   it('ignores a change of the query string on the same page', async () => {
     const user = userEvent.setup();
-    const router = renderGuard({ when: true, to: '/form?tab=2' });
+    const router = renderGuard({ isBlocking: true, to: '/form?tab=2' });
 
     await user.click(leave());
 

@@ -4,15 +4,15 @@ import styles from './data-grid-segment.module.scss';
 
 export type DataGridSegmentProps = BoxProps & {
   /** Takes the container's free height; the child scrolls inside it. */
-  fill?: boolean;
+  isFilling?: boolean;
 };
 
 export const DataGridSegment = ({
   className,
-  fill = false,
+  isFilling = false,
   ...rest
 }: DataGridSegmentProps) => {
-  const fillAttribute = fill ? 'true' : undefined;
+  const fillAttribute = isFilling ? 'true' : undefined;
 
   return (
     <Box

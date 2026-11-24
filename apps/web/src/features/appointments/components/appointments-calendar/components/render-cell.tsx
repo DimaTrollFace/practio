@@ -12,7 +12,7 @@ import { CellEmpty } from './cell-empty';
 export const renderCell = (
   props: CalendarRenderCellProps<Appointment, CalendarColumnData>,
 ) => {
-  const isTaken = props.events.some((event) => !event.freesTime);
+  const isTaken = props.events.some((event) => !event.isTimeFree);
 
   if (isTaken) return <CellEmpty {...props} />;
   if (props.isAvailable) return <CellAvailable {...props} />;

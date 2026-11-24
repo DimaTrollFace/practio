@@ -4,7 +4,7 @@ import { useTypedParams } from 'react-router-typesafe-routes';
 import { isRtkApiError } from '@/shared/api';
 import { useTranslate } from '@/shared/i18n';
 import { routes } from '@/shared/config/routes';
-import { useHasPermission } from '@/entities/session';
+import { useCheckPermission } from '@/entities/session';
 import { useDeleteWorkingSlotOverrideMutation } from '../../api/working-slot-overrides';
 import type { WorkingSlotOverrideSchedule } from '../../utils/working-slot-override-schedule';
 import {
@@ -19,7 +19,7 @@ export function WorkingSlotOverrideViewContainer({
   onEdit,
 }: BaseWorkingSlotsViewProps<WorkingSlotOverrideSchedule>) {
   const { t } = useTranslate();
-  const hasPermission = useHasPermission();
+  const checkIsPermitted = useCheckPermission();
   const { id: employeeId } = useTypedParams(routes.employees.detail);
   const [deleteOverride] = useDeleteWorkingSlotOverrideMutation();
 
@@ -31,14 +31,14 @@ export function WorkingSlotOverrideViewContainer({
     }
   };
 
-  const canWrite = hasPermission(Permission.EmployeesWrite);
+  const isWriteAllowed = checkIsPermitted(Permission.EmployeesWrite);
 
   return (
     <BaseWorkingSlotView
       slot={slot}
       onEdit={onEdit}
       onDelete={onDelete}
-      disabled={!canWrite}
+      disabled={!isWriteAllowed}
     />
   );
 }

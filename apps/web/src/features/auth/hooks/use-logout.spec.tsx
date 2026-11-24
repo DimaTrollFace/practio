@@ -41,11 +41,11 @@ async function signIn() {
 
 async function logOut() {
   const { result } = renderHook(() => useLogout(), { wrapper: StoreWrapper });
-  let succeeded: boolean | undefined;
+  let isLoggedOut: boolean | undefined;
   await act(async () => {
-    succeeded = await result.current.logout();
+    isLoggedOut = await result.current.logout();
   });
-  return succeeded;
+  return isLoggedOut;
 }
 
 function expectSignedOut() {

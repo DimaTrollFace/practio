@@ -17,11 +17,11 @@ function EventItemContentInner<E = unknown>({
   renderEvent,
   event,
   rect,
-  isCanResize,
-  isCanDrag,
+  isResizable,
+  isDraggable,
   isDragging,
 }: EventItemContentProps<E>) {
-  return renderEvent({ event, rect, isCanResize, isCanDrag, isDragging });
+  return renderEvent({ event, rect, isResizable, isDraggable, isDragging });
 }
 
 export const EventItemContent = memo(

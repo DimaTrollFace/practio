@@ -6,7 +6,7 @@ import {
   type ListResultProps,
 } from '@/shared/components/list-result';
 import { useListStateContext } from '@/shared/hooks/list-state';
-import { useHasPermission } from '@/entities/session';
+import { useCheckPermission } from '@/entities/session';
 import {
   CALENDAR_GRID_END,
   CALENDAR_GRID_START,
@@ -62,8 +62,8 @@ export function AppointmentsCalendar(props: AppointmentsCalendarProps) {
   } = useListStateContext<CalendarFilters>();
   const { search, roles } = filters;
   const { week } = useCalendarWeek(filters.week);
-  const can = useHasPermission();
-  const canWrite = can(Permission.CalendarWrite);
+  const checkIsPermitted = useCheckPermission();
+  const isWriteAllowed = checkIsPermitted(Permission.CalendarWrite);
   const now = useCalendarNow(week.from);
   const query = useDeferredValue(search);
 
@@ -74,7 +74,11 @@ export function AppointmentsCalendar(props: AppointmentsCalendarProps) {
   const { schedules, appointments, isError, isLoading, isFetching, retry } =
     useCalendarData(range);
   const handleMove = useCalendarMove(range);
-  const validators = useCalendarValidators({ appointments, now, canWrite });
+  const validators = useCalendarValidators({
+    appointments,
+    now,
+    isWriteAllowed,
+  });
 
   const resources = useMemo(
     () => toCalendarResources(filterByRoles({ schedules, roles })),
@@ -90,15 +94,15 @@ export function AppointmentsCalendar(props: AppointmentsCalendarProps) {
     [appointments, query, resources],
   );
 
-  const hasColumns = resources.length > 0;
-  const isEmpty = !isLoading && !hasColumns;
+  const isAnyColumn = resources.length > 0;
+  const isEmpty = !isLoading && !isAnyColumn;
   const minWidth =
     CALENDAR_INTERVAL_DIMENSIONS.width +
     resources.length * CALENDAR_MIN_COLUMN_WIDTH;
 
   return (
     <AppointmentsCalendarProvider
-      canWrite={canWrite}
+      isWriteAllowed={isWriteAllowed}
       today={now.date}
       dayEndIds={dayEndIds}
     >
@@ -110,7 +114,7 @@ export function AppointmentsCalendar(props: AppointmentsCalendarProps) {
         isError={isError}
         onRetry={retry}
       >
-        {hasColumns && (
+        {isAnyColumn && (
           <Calendar<Appointment, CalendarColumnData>
             style={{ minWidth }}
             start={CALENDAR_GRID_START}

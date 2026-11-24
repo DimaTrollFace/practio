@@ -51,7 +51,7 @@ interface Answers {
   /** Status of DELETE. */
   deleteStatus?: number;
   /** PATCH finds the slot deleted by someone else: 404, and it's gone. */
-  goneOnEdit?: boolean;
+  isGoneOnEdit?: boolean;
 }
 
 // A small in-memory API, so refetches after a change show the change.
@@ -61,7 +61,7 @@ function respond({
   saveStatus,
   saveBody = null,
   deleteStatus = 204,
-  goneOnEdit = false,
+  isGoneOnEdit = false,
 }: Answers = {}) {
   let slots: WorkingSlotDto[] = [monday];
   let nextId = 2;
@@ -91,7 +91,7 @@ function respond({
         return jsonResponse(created, 201);
       }
       case 'PATCH': {
-        if (goneOnEdit) {
+        if (isGoneOnEdit) {
           slots = slots.filter((slot) => slot.id !== slotId);
           return jsonResponse(
             { statusCode: 404, code: 'WORKING_SLOT_NOT_FOUND' },
@@ -332,7 +332,7 @@ describe('EmployeeSchedulesTab', () => {
 
   it('reloads the week when the edited slot was deleted elsewhere', async () => {
     const user = setupUser();
-    respond({ goneOnEdit: true });
+    respond({ isGoneOnEdit: true });
     await loadCurrentUser();
     renderTab();
     await board();

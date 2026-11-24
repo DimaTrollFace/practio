@@ -25,9 +25,9 @@ export interface UseSchemaSearchParamsReturn<T> {
 const getField = (schema: AnyObjectSchema, key: string) =>
   schema.fields[key] as Schema;
 
-const isArrayField = (field: Schema) => field.type === 'array';
+const checkIsArrayField = (field: Schema) => field.type === 'array';
 
-const isEmpty = (value: unknown) =>
+const checkIsEmpty = (value: unknown) =>
   value === undefined ||
   value === null ||
   value === '' ||
@@ -45,11 +45,11 @@ const parseSearchParams = (
 
   for (const key of Object.keys(schema.fields)) {
     const field = getField(schema, key);
-    const raw = isArrayField(field)
+    const raw = checkIsArrayField(field)
       ? searchParams.getAll(key)
       : searchParams.get(key);
 
-    if (isEmpty(raw)) {
+    if (checkIsEmpty(raw)) {
       result[key] = defaultValues[key];
       continue;
     }
@@ -115,7 +115,7 @@ export const useSchemaSearchParams = <S extends AnyObjectSchema>(
 
         next.delete(key);
 
-        if (isEmpty(value)) continue;
+        if (checkIsEmpty(value)) continue;
         if (isEqual(value, defaultValues[key])) continue;
 
         if (!Array.isArray(value)) {
@@ -123,7 +123,7 @@ export const useSchemaSearchParams = <S extends AnyObjectSchema>(
           continue;
         }
         for (const item of value) {
-          if (isEmpty(item)) continue;
+          if (checkIsEmpty(item)) continue;
           next.append(key, serialize(item));
         }
       }

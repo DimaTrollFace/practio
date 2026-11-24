@@ -12,7 +12,7 @@ export interface EmployeeDeleteButtonProps {
 // The list row's delete: an icon button, disabled when deleting isn't allowed.
 export function EmployeeDeleteButton({ employee }: EmployeeDeleteButtonProps) {
   const { t } = useTranslate();
-  const { canDelete, onDelete, dialog } = useEmployeeDelete({ employee });
+  const { isDeleteAllowed, onDelete, dialog } = useEmployeeDelete({ employee });
 
   return (
     <>
@@ -21,7 +21,7 @@ export function EmployeeDeleteButton({ employee }: EmployeeDeleteButtonProps) {
         className={styles.root}
         aria-label={t('employees-action-delete', { name: employee.name })}
         data-testid="employee-delete"
-        disabled={!canDelete}
+        disabled={!isDeleteAllowed}
         onClick={onDelete}
       >
         <DeleteOutlined fontSize="small" />

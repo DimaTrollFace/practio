@@ -4,7 +4,7 @@ import { Permission } from '@practio/permissions';
 import { Link as RouterLink } from 'react-router';
 import { useTranslate } from '@/shared/i18n';
 import { routes } from '@/shared/config/routes';
-import { useHasPermission } from '@/entities/session';
+import { useCheckPermission } from '@/entities/session';
 import {
   DataGridContainer,
   DataGridSegment,
@@ -24,7 +24,7 @@ import {
 
 function EmployeesView() {
   const { t } = useTranslate();
-  const hasPermission = useHasPermission();
+  const checkIsPermitted = useCheckPermission();
   const {
     employees,
     total,
@@ -41,7 +41,7 @@ function EmployeesView() {
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const View = isMobile ? EmployeesMobileView : EmployeesDesktopView;
 
-  const add = hasPermission(Permission.EmployeesWrite) ? (
+  const add = checkIsPermitted(Permission.EmployeesWrite) ? (
     <Button
       component={RouterLink}
       to={routes.employees.new.$buildPath({})}
@@ -77,7 +77,7 @@ function EmployeesView() {
         <DataGridSegment>
           <EmployeesFilters isLoading={isFetching} />
         </DataGridSegment>
-        <DataGridSegment fill>
+        <DataGridSegment isFilling>
           <ListResult
             isEmpty={isEmpty}
             isLoading={isFetching}

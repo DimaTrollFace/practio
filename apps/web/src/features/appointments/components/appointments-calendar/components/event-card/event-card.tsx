@@ -30,7 +30,7 @@ export type EventCardProps = CalendarRenderEventProps<Appointment>;
  * Not a button itself: the calendar's drag handle around it already is one,
  * and the "⋯" button sits inside it.
  */
-export function EventCard({ event, isCanDrag, isDragging }: EventCardProps) {
+export function EventCard({ event, isDraggable, isDragging }: EventCardProps) {
   const { t } = useTranslate();
   const { openAppointment } = useAppointmentsCalendar();
   const pointerStart = useRef<{ x: number; y: number } | null>(null);
@@ -50,7 +50,7 @@ export function EventCard({ event, isCanDrag, isDragging }: EventCardProps) {
     pointerStart.current = { x: e.clientX, y: e.clientY };
   };
 
-  const hasPointerMoved = (e: MouseEvent): boolean => {
+  const checkIsPointerMoved = (e: MouseEvent): boolean => {
     const start = pointerStart.current;
     if (start === null) return false;
 
@@ -60,7 +60,7 @@ export function EventCard({ event, isCanDrag, isDragging }: EventCardProps) {
   };
 
   const handleClick = (e: MouseEvent) => {
-    const isDragEnd = hasPointerMoved(e);
+    const isDragEnd = checkIsPointerMoved(e);
     if (isDragEnd) return;
 
     openAppointment(appointment.id);
@@ -71,7 +71,7 @@ export function EventCard({ event, isCanDrag, isDragging }: EventCardProps) {
       className={clsx(
         styles.root,
         isFreed && styles.freed,
-        isCanDrag && styles.draggable,
+        isDraggable && styles.draggable,
         isDragging && styles.dragging,
       )}
       style={statusStyle}

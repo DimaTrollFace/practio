@@ -17,7 +17,7 @@ export interface UseMenuItemsResult {
 /** What the "⋯" on an appointment card offers: open it, and delete it with write access. */
 export function useMenuItems(appointment: Appointment): UseMenuItemsResult {
   const { t } = useTranslate();
-  const { canWrite, openAppointment } = useAppointmentsCalendar();
+  const { isWriteAllowed, openAppointment } = useAppointmentsCalendar();
   // Delete asks for confirmation first.
   const { onDelete, dialog } = useAppointmentDelete({ appointment });
 
@@ -36,7 +36,7 @@ export function useMenuItems(appointment: Appointment): UseMenuItemsResult {
     },
   ];
 
-  if (canWrite) {
+  if (isWriteAllowed) {
     items.push({
       label: (
         <>

@@ -62,7 +62,7 @@ function respond({
 }: Answers = {}) {
   // The stored patient, so a refetch after a save returns the saved values.
   let stored = ada;
-  let deleted = false;
+  let isDeleted = false;
 
   fetchMock.mockImplementation(async (input) => {
     const request = input as Request;
@@ -71,10 +71,10 @@ function respond({
     if (pathname === '/api/auth/me') return jsonResponse(admin);
     if (pathname === '/api/genders') return jsonResponse([]);
     if (request.method === 'DELETE') {
-      deleted = true;
+      isDeleted = true;
       return new Response(null, { status: 204 });
     }
-    if (deleted) return jsonResponse(null, 404);
+    if (isDeleted) return jsonResponse(null, 404);
     if (request.method === 'PATCH') {
       if (saveStatus !== 200) return jsonResponse(saveErrorBody, saveStatus);
       stored = { ...stored, ...(await request.clone().json()) };

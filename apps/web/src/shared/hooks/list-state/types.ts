@@ -31,5 +31,5 @@ export interface UseListStateReturn<F> {
   setPagination: (pagination: Partial<ListPagination>) => void;
   setOrder: (order: ListOrder) => void;
   /** True when the filters differ from the default filters. */
-  hasFilters: boolean;
+  isFiltered: boolean;
 }

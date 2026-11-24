@@ -3,6 +3,6 @@ export {
   useCurrentUserQuery,
   useLazyCurrentUserQuery,
 } from './api/session-api';
-export { useHasPermission } from './hooks/use-has-permission';
+export { useCheckPermission } from './hooks/use-check-permission';
 export type { CurrentUser } from './types/current-user';
-export { userHasPermission } from './utils/user-has-permission';
+export { checkIsUserPermitted } from './utils/check-is-user-permitted';

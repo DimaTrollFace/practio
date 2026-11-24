@@ -10,7 +10,7 @@ import styles from './private-layout.module.scss';
 export function PrivateLayout() {
   const theme = useTheme();
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
-  const [collapsed, setCollapsed] = useState(false);
+  const [isCollapsed, setIsCollapsed] = useState(false);
 
   return (
     <div className={styles.root}>
@@ -18,8 +18,10 @@ export function PrivateLayout() {
         <MobileNavigation />
       ) : (
         <NavigationRail
-          collapsed={collapsed}
-          onToggleCollapsed={() => setCollapsed((value) => !value)}
+          isCollapsed={isCollapsed}
+          onToggleCollapsed={() =>
+            setIsCollapsed((isPreviouslyCollapsed) => !isPreviouslyCollapsed)
+          }
         />
       )}
       <div className={styles.content}>

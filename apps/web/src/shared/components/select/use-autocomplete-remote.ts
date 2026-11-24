@@ -81,12 +81,12 @@ export function useAutocompleteRemote<
 }: UseAutocompleteRemoteProps<Option, Multiple, Value>): {
   autocompleteProps: AutocompleteRemoteProps<Option>;
 } {
-  const [open, setOpen] = useState(false);
+  const [isOpen, setIsOpen] = useState(false);
   const [inputValue, setInputValue] = useState('');
   const [searchOptions, setSearchOptions] = useState<Option[]>([]);
-  const [searchLoading, setSearchLoading] = useState(false);
+  const [isSearchLoading, setIsSearchLoading] = useState(false);
   const [valueOptions, setValueOptions] = useState<Option[]>([]);
-  const [valueLoading, setValueLoading] = useState(false);
+  const [isValueLoading, setIsValueLoading] = useState(false);
 
   const values = useMemo((): Value[] => {
     if (value === undefined || value === null) return [];
@@ -96,7 +96,7 @@ export function useAutocompleteRemote<
   }, [value]);
   // A new array with the same values is the same value.
   const valuesKey = values.join(KEY_SEPARATOR);
-  const hasValueLookup = getValueOptions !== undefined;
+  const isValueLookupAvailable = getValueOptions !== undefined;
 
   const search = useEffectEvent((input: string) => getSearchOptions(input));
 
@@ -119,49 +119,49 @@ export function useAutocompleteRemote<
   // Searches once typing pauses: a new keystroke, closing or unmounting
   // cancels the wait, and a late answer to an older search is dropped.
   useEffect(() => {
-    if (!open) return;
+    if (!isOpen) return;
 
-    let active = true;
-    setSearchLoading(true);
+    let isActive = true;
+    setIsSearchLoading(true);
 
     const timer = setTimeout(async () => {
       try {
         const options = await search(inputValue);
-        if (active) {
+        if (isActive) {
           setSearchOptions(options);
         }
       } catch {
-        if (active) {
+        if (isActive) {
           setSearchOptions([]);
         }
       } finally {
-        if (active) {
-          setSearchLoading(false);
+        if (isActive) {
+          setIsSearchLoading(false);
         }
       }
     }, delay);
 
     return () => {
-      active = false;
+      isActive = false;
       clearTimeout(timer);
-      setSearchLoading(false);
+      setIsSearchLoading(false);
     };
     // Effect events are not dependencies; react-hooks 5 doesn't know useEffectEvent yet.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, inputValue, delay]);
+  }, [isOpen, inputValue, delay]);
 
   // Keeps the value's options, so its label stays after the search changes.
   useEffect(() => {
     const { found, missing } = loadValueOptions();
     setValueOptions(found);
-    if (missing.length === 0 || !hasValueLookup) return;
+    if (missing.length === 0 || !isValueLookupAvailable) return;
 
-    let active = true;
-    setValueLoading(true);
+    let isActive = true;
+    setIsValueLoading(true);
 
     fetchValueOptions(missing)
       .then((fetched) => {
-        if (active) {
+        if (isActive) {
           setValueOptions([...found, ...fetched]);
         }
       })
@@ -169,23 +169,23 @@ export function useAutocompleteRemote<
         // The value shows without a label until the next change.
       })
       .finally(() => {
-        if (active) {
-          setValueLoading(false);
+        if (isActive) {
+          setIsValueLoading(false);
         }
       });
 
     return () => {
-      active = false;
-      setValueLoading(false);
+      isActive = false;
+      setIsValueLoading(false);
     };
     // Effect events are not dependencies; react-hooks 5 doesn't know useEffectEvent yet.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [valuesKey, hasValueLookup]);
+  }, [valuesKey, isValueLookupAvailable]);
 
-  const onOpen = useCallback(() => setOpen(true), []);
+  const onOpen = useCallback(() => setIsOpen(true), []);
   // The next opening searches from scratch, not for the last typed text.
   const onClose = useCallback(() => {
-    setOpen(false);
+    setIsOpen(false);
     setInputValue('');
   }, []);
   const onInputChange = useCallback(
@@ -210,20 +210,20 @@ export function useAutocompleteRemote<
     () => uniqBy([...valueOptions, ...searchOptions], getOptionValue),
     [valueOptions, searchOptions, getOptionValue],
   );
-  const loading = searchLoading || valueLoading;
+  const isLoading = isSearchLoading || isValueLoading;
 
   // Stable while nothing changes: `Select` is memoized.
   const autocompleteProps = useMemo(
     (): AutocompleteRemoteProps<Option> => ({
-      open,
+      open: isOpen,
       onOpen,
       onClose,
       onInputChange,
       options,
-      loading,
+      loading: isLoading,
       filterOptions: keepAll,
     }),
-    [open, onOpen, onClose, onInputChange, options, loading],
+    [isOpen, onOpen, onClose, onInputChange, options, isLoading],
   );
 
   return { autocompleteProps };

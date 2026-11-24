@@ -4,7 +4,7 @@ import { Permission } from '@practio/permissions';
 import { Link as RouterLink } from 'react-router';
 import { useTranslate } from '@/shared/i18n';
 import { routes } from '@/shared/config/routes';
-import { useHasPermission } from '@/entities/session';
+import { useCheckPermission } from '@/entities/session';
 import {
   DataGridContainer,
   DataGridSegment,
@@ -24,7 +24,7 @@ import {
 
 function PatientsView() {
   const { t } = useTranslate();
-  const hasPermission = useHasPermission();
+  const checkIsPermitted = useCheckPermission();
   const {
     patients,
     total,
@@ -41,7 +41,7 @@ function PatientsView() {
   const isMobile = useMediaQuery(theme.breakpoints.down('sm'));
   const View = isMobile ? PatientsMobileView : PatientsDesktopView;
 
-  const add = hasPermission(Permission.PatientsWrite) ? (
+  const add = checkIsPermitted(Permission.PatientsWrite) ? (
     <Button
       component={RouterLink}
       to={routes.patients.new.$buildPath({})}
@@ -77,7 +77,7 @@ function PatientsView() {
         <DataGridSegment>
           <PatientsFilters isLoading={isFetching} />
         </DataGridSegment>
-        <DataGridSegment fill>
+        <DataGridSegment isFilling>
           <ListResult
             isEmpty={isEmpty}
             isLoading={isFetching}

@@ -5,17 +5,17 @@ import { Navigation } from '../navigation';
 import styles from './navigation-rail.module.scss';
 
 type NavigationRailProps = {
-  collapsed: boolean;
+  isCollapsed: boolean;
   onToggleCollapsed: () => void;
 };
 
 export function NavigationRail({
-  collapsed,
+  isCollapsed,
   onToggleCollapsed,
 }: NavigationRailProps) {
   const { t } = useTranslate();
-  const collapsedAttribute = collapsed ? 'true' : undefined;
-  const toggleLabelKey = collapsed ? 'nav-expand' : 'nav-collapse';
+  const collapsedAttribute = isCollapsed ? 'true' : undefined;
+  const toggleLabelKey = isCollapsed ? 'nav-expand' : 'nav-collapse';
 
   return (
     <>
@@ -24,11 +24,11 @@ export function NavigationRail({
         data-collapsed={collapsedAttribute}
         data-testid="nav-rail"
       >
-        <Navigation collapsed={collapsed} />
+        <Navigation isCollapsed={isCollapsed} />
       </aside>
       {/* Outside the rail: its overflow clipping would cut the button in half. */}
       <IconButton
-        aria-expanded={!collapsed}
+        aria-expanded={!isCollapsed}
         aria-label={t(toggleLabelKey)}
         className={styles.toggle}
         data-testid="nav-rail-toggle"

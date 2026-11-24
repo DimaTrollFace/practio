@@ -15,34 +15,34 @@ import { useTranslate } from '@/shared/i18n';
  * redirect after a save. It doesn't depend on the form having re-rendered as
  * clean before the navigation starts.
  */
-export const LEAVE_WITHOUT_ASKING = { leaveWithoutAsking: true } as const;
+export const LEAVE_WITHOUT_ASKING = { isLeavingWithoutAsking: true } as const;
 
-function isLeaveWithoutAsking(state: unknown): boolean {
+function checkIsLeavingWithoutAsking(state: unknown): boolean {
   return (
     typeof state === 'object' &&
     state !== null &&
-    'leaveWithoutAsking' in state &&
-    state.leaveWithoutAsking === true
+    'isLeavingWithoutAsking' in state &&
+    state.isLeavingWithoutAsking === true
   );
 }
 
 export interface UnsavedChangesGuardProps {
   /** Ask before leaving while this is true. */
-  when: boolean;
+  isBlocking: boolean;
 }
 
 // Asks before an in-app navigation drops unsaved changes.
-export function UnsavedChangesGuard({ when }: UnsavedChangesGuardProps) {
+export function UnsavedChangesGuard({ isBlocking }: UnsavedChangesGuardProps) {
   const { t } = useTranslate();
 
-  const shouldBlock = useCallback<BlockerFunction>(
+  const checkIsBlocked = useCallback<BlockerFunction>(
     ({ currentLocation, nextLocation }) =>
-      when &&
+      isBlocking &&
       currentLocation.pathname !== nextLocation.pathname &&
-      !isLeaveWithoutAsking(nextLocation.state),
-    [when],
+      !checkIsLeavingWithoutAsking(nextLocation.state),
+    [isBlocking],
   );
-  const blocker = useBlocker(shouldBlock);
+  const blocker = useBlocker(checkIsBlocked);
 
   return (
     <Dialog

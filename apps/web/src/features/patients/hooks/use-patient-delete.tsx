@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { toast } from 'react-toastify';
 import { isRtkApiError } from '@/shared/api';
 import { useTranslate } from '@/shared/i18n';
-import { useHasPermission } from '@/entities/session';
+import { useCheckPermission } from '@/entities/session';
 import { DialogConfirm } from '@/shared/components/confirm-dialog';
 import { useOpen } from '@/shared/hooks/use-open';
 import { useDeletePatientMutation } from '../api/patients-api';
@@ -17,7 +17,7 @@ export interface UsePatientDeleteOptions {
 
 export interface UsePatientDeleteResult {
   /** False without the permission. */
-  canDelete: boolean;
+  isDeleteAllowed: boolean;
   /** Asks for confirmation; the delete runs on agree. */
   onDelete: () => void;
   /** The confirmation dialog; render it next to the button. */
@@ -31,11 +31,11 @@ export function usePatientDelete({
   onDeleted,
 }: UsePatientDeleteOptions): UsePatientDeleteResult {
   const { t } = useTranslate();
-  const hasPermission = useHasPermission();
+  const checkIsPermitted = useCheckPermission();
   const { isOpen, onOpen, onClose } = useOpen();
   const [deletePatient, { isLoading }] = useDeletePatientMutation();
 
-  const canDelete = hasPermission(Permission.PatientsWrite);
+  const isDeleteAllowed = checkIsPermitted(Permission.PatientsWrite);
 
   const handleAgree = async () => {
     const result = await deletePatient(patient.id);
@@ -62,5 +62,5 @@ export function usePatientDelete({
     </DialogConfirm>
   ) : null;
 
-  return { canDelete, onDelete: onOpen, dialog };
+  return { isDeleteAllowed, onDelete: onOpen, dialog };
 }

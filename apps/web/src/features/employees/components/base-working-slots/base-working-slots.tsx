@@ -26,7 +26,7 @@ export interface BaseWorkingSlotsProps<S extends WorkingSlotSchedule> {
   /** The days to show, one column each (see `useWeek`). */
   dates: Date[];
   /** Shows each column's date under its weekday, for date-bound slots. */
-  showDates?: boolean;
+  isDateShown?: boolean;
   schedules: S[];
   ComponentCreateContainer: ComponentType<BaseWorkingSlotsCreateProps>;
   ComponentViewContainer: ComponentType<BaseWorkingSlotsViewProps<S>>;
@@ -36,7 +36,7 @@ export interface BaseWorkingSlotsProps<S extends WorkingSlotSchedule> {
 export const BaseWorkingSlots = <S extends WorkingSlotSchedule>({
   schedules,
   dates,
-  showDates = false,
+  isDateShown = false,
   orientation = 'horizontal',
   readOnly = false,
   ComponentCreateContainer,
@@ -89,7 +89,7 @@ export const BaseWorkingSlots = <S extends WorkingSlotSchedule>({
           >
             <BaseWorkingSlotHead
               date={item.date}
-              showDate={showDates}
+              isDateShown={isDateShown}
               className={styles.header}
             />
             <div className={styles.group}>

@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { List, Typography } from '@mui/material';
 import { useTranslate } from '@/shared/i18n';
-import { useHasPermission } from '@/entities/session';
+import { useCheckPermission } from '@/entities/session';
 import {
   NavigationItem,
   NavigationItemOption,
@@ -20,30 +20,30 @@ import { filterByPermission } from './filter-by-permission';
 import styles from './navigation.module.scss';
 
 type NavigationProps = {
-  collapsed: boolean;
+  isCollapsed: boolean;
   onNavigate?: () => void;
 };
 
 type NavigationGroupProps = {
   title: string;
   navigations: Array<NavigationItemOption>;
-  collapsed: boolean;
+  isCollapsed: boolean;
   onNavigate?: () => void;
 };
 
 function NavigationGroup({
   title,
   navigations,
-  collapsed,
+  isCollapsed,
   onNavigate,
 }: NavigationGroupProps) {
-  const hiddenWhenCollapsed = collapsed ? true : undefined;
-  const collapsedAttribute = collapsed ? 'true' : undefined;
+  const isHiddenWhenCollapsed = isCollapsed ? true : undefined;
+  const collapsedAttribute = isCollapsed ? 'true' : undefined;
 
   return (
     <div className={styles.group}>
       <Typography
-        aria-hidden={hiddenWhenCollapsed}
+        aria-hidden={isHiddenWhenCollapsed}
         className={styles.groupTitle}
         component="p"
         data-collapsed={collapsedAttribute}
@@ -56,7 +56,7 @@ function NavigationGroup({
           <NavigationItem
             key={index}
             {...item}
-            collapsed={collapsed}
+            isCollapsed={isCollapsed}
             level={1}
             onNavigate={onNavigate}
           />
@@ -66,9 +66,9 @@ function NavigationGroup({
   );
 }
 
-export function Navigation({ collapsed, onNavigate }: NavigationProps) {
+export function Navigation({ isCollapsed, onNavigate }: NavigationProps) {
   const { t } = useTranslate();
-  const can = useHasPermission();
+  const checkIsPermitted = useCheckPermission();
 
   const groups = useMemo(() => {
     const main: Array<NavigationItemOption> = [
@@ -123,22 +123,28 @@ export function Navigation({ collapsed, onNavigate }: NavigationProps) {
       },
     ];
     return [
-      { title: t('nav-main'), navigations: filterByPermission(main, can) },
-      { title: t('nav-system'), navigations: filterByPermission(system, can) },
+      {
+        title: t('nav-main'),
+        navigations: filterByPermission(main, checkIsPermitted),
+      },
+      {
+        title: t('nav-system'),
+        navigations: filterByPermission(system, checkIsPermitted),
+      },
     ].filter((group) => {
       return group.navigations.length > 0;
     });
-  }, [t, can]);
+  }, [t, checkIsPermitted]);
 
   return (
     <nav aria-label={t('nav-label')} className={styles.nav}>
-      <NavigationHeader collapsed={collapsed} />
+      <NavigationHeader isCollapsed={isCollapsed} />
       <div className={styles.sections}>
         {groups.map((group) => (
           <NavigationGroup
             key={group.title}
             {...group}
-            collapsed={collapsed}
+            isCollapsed={isCollapsed}
             onNavigate={onNavigate}
           />
         ))}

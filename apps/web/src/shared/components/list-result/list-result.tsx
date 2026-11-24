@@ -36,7 +36,7 @@ export const ListResult = ({
   ...rest
 }: ListResultProps) => {
   // A retry in flight shows the loader over the last rows, not the error.
-  const showError = isError && !isLoading;
+  const isErrorShown = isError && !isLoading;
 
   return (
     <NativeScroll
@@ -45,7 +45,7 @@ export const ListResult = ({
       className={clsx(styles.root, className)}
       sx={mergeSx({ height: 'auto' }, sx)}
     >
-      {showError ? (
+      {isErrorShown ? (
         errorSlot
       ) : (
         <>

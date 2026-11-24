@@ -21,13 +21,13 @@ function MobileHeader() {
 }
 
 type LayoutProps = {
-  mobile?: boolean;
-  withOutlet?: boolean;
+  isMobile?: boolean;
+  isOutletShown?: boolean;
 };
 
-function Layout({ mobile = false, withOutlet = true }: LayoutProps) {
+function Layout({ isMobile = false, isOutletShown = true }: LayoutProps) {
   let header = null;
-  if (withOutlet) header = mobile ? <MobileHeader /> : <DesktopHeader />;
+  if (isOutletShown) header = isMobile ? <MobileHeader /> : <DesktopHeader />;
 
   return (
     <>
@@ -53,13 +53,13 @@ describe('HeaderSlotContent', () => {
   });
 
   it('renders nothing without an outlet', () => {
-    render(<Layout withOutlet={false} />);
+    render(<Layout isOutletShown={false} />);
 
     expect(screen.queryByText('Page title')).toBeNull();
   });
 
   it('moves into an outlet that mounts later', () => {
-    const { rerender } = render(<Layout withOutlet={false} />);
+    const { rerender } = render(<Layout isOutletShown={false} />);
 
     rerender(<Layout />);
 
@@ -71,7 +71,7 @@ describe('HeaderSlotContent', () => {
   it('follows the outlet when the layout swaps headers', () => {
     const { rerender } = render(<Layout />);
 
-    rerender(<Layout mobile />);
+    rerender(<Layout isMobile />);
 
     expect(
       within(screen.getByTestId('mobile')).getByText('Page title'),

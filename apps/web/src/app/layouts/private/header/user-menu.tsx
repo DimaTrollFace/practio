@@ -29,7 +29,7 @@ export function UserMenu() {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const buttonId = useId();
   const menuId = useId();
-  const open = Boolean(anchor);
+  const isOpen = Boolean(anchor);
 
   if (!user) return null;
 
@@ -47,21 +47,21 @@ export function UserMenu() {
   const signOut = async () => {
     close();
 
-    const succeeded = await logout();
-    if (!succeeded) {
+    const isLoggedOut = await logout();
+    if (!isLoggedOut) {
       toast.error(t('logout-failed'));
     }
 
     navigate(routes.login.$path(), { replace: true });
   };
 
-  const controlledMenuId = open ? menuId : undefined;
+  const controlledMenuId = isOpen ? menuId : undefined;
 
   return (
     <>
       <ButtonBase
         aria-controls={controlledMenuId}
-        aria-expanded={open}
+        aria-expanded={isOpen}
         aria-haspopup="menu"
         aria-label={t('user-menu-open')}
         className={styles.trigger}
@@ -76,7 +76,7 @@ export function UserMenu() {
         anchorEl={anchor}
         anchorOrigin={{ horizontal: 'right', vertical: 'bottom' }}
         id={menuId}
-        open={open}
+        open={isOpen}
         slotProps={{
           list: { 'aria-labelledby': buttonId },
           paper: { className: styles.paper },

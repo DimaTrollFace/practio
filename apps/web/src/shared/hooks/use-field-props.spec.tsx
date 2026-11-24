@@ -56,7 +56,7 @@ describe('useFieldProps', () => {
       wrapper: I18nWrapper,
     });
 
-    const props = result.current(renderProps(), { translateLabel: false });
+    const props = result.current(renderProps(), { isLabelTranslated: false });
 
     expect(props.label).toBeUndefined();
     expect(props.placeholder).toBeUndefined();

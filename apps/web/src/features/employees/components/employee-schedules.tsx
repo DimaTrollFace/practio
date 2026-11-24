@@ -2,7 +2,7 @@ import { Divider, Typography, useMediaQuery, useTheme } from '@mui/material';
 import { Permission } from '@practio/permissions';
 import { useState } from 'react';
 import { useToday, useTranslate } from '@/shared/i18n';
-import { useHasPermission } from '@/entities/session';
+import { useCheckPermission } from '@/entities/session';
 import { Loading } from '@/shared/components/loading';
 import { WeekPicker } from '@/shared/components/week-picker';
 import { useWorkingSlotsQuery } from '../api/working-slots';
@@ -36,8 +36,8 @@ export function EmployeeSchedules({ employeeId }: EmployeeSchedulesProps) {
   // Undefined until the user picks a week: then the clinic's current week.
   const [weekAnchor, setWeekAnchor] = useState<Date>(today);
   const week = useWeek(weekAnchor);
-  const hasPermission = useHasPermission();
-  const readOnly = !hasPermission(Permission.EmployeesWrite);
+  const checkIsPermitted = useCheckPermission();
+  const readOnly = !checkIsPermitted(Permission.EmployeesWrite);
   const theme = useTheme();
   // Seven columns don't fit a narrow screen: stack the days instead.
   const isNarrow = useMediaQuery(theme.breakpoints.down('md'));

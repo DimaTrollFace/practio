@@ -19,7 +19,7 @@ export const durationInMinutes = ({ start, end }: CalendarInterval): number =>
  * inside, and intervals that touch count as one: 09–13 and 13–18 hold 12–14,
  * the same rule the API books by.
  */
-export const isIntervalInside = (
+export const checkIsIntervalInside = (
   target: CalendarInterval,
   intervals: CalendarInterval[],
 ): boolean =>
@@ -32,7 +32,7 @@ export const isIntervalInside = (
  * True if `a` and `b` share some time on the same day. Intervals that only
  * touch (one ends when the other starts) do not intersect.
  */
-export const intervalsIntersect = (
+export const checkIsIntersecting = (
   a: CalendarInterval,
   b: CalendarInterval,
 ): boolean => a.date === b.date && timeRangesOverlap(a, b);

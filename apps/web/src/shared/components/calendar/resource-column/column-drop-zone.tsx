@@ -37,7 +37,7 @@ export function ColumnDropZone<
   W extends CalendarInterval = CalendarInterval,
 >({ resource, cells, renderDropIndicator }: ColumnDropZoneProps<E, R, W>) {
   const { config, validators } = useCalendar<E, R, W>();
-  const { canDrop } = validators;
+  const { checkIsDropAllowed } = validators;
 
   const data = useMemo(
     (): CalendarDropColumn<R, W> => ({ resource, cells }),
@@ -78,17 +78,17 @@ export function ColumnDropZone<
     });
 
     if (!target) return null;
-    const isAllowed = canDrop(target);
+    const isAllowed = checkIsDropAllowed(target);
 
     return isAllowed ? target : null;
-  }, [source, data, row, canDrop]);
+  }, [source, data, row, checkIsDropAllowed]);
 
-  const showHighlight =
+  const isHighlightShown =
     dropTarget !== null && source !== undefined && row !== null;
 
   return (
     <div ref={setNodeRef} className={styles.root}>
-      {showHighlight && (
+      {isHighlightShown && (
         <div
           className={styles.cell}
           style={{

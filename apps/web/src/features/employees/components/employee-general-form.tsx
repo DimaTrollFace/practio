@@ -14,10 +14,10 @@ import styles from './employee-general-form.module.scss';
 /** Translation keys of server-side errors, per field. */
 export type EmployeeFormErrors = Partial<Record<keyof EmployeeInput, string>>;
 
-/** `ok: false` keeps the form dirty; `errors` are shown under their fields. */
+/** `isSaved: false` keeps the form dirty; `errors` are shown under their fields. */
 export type EmployeeFormResult =
-  | { ok: true }
-  | { ok: false; errors?: EmployeeFormErrors };
+  | { isSaved: true }
+  | { isSaved: false; errors?: EmployeeFormErrors };
 
 export interface EmployeeGeneralFormProps
   extends Omit<ComponentProps<'form'>, 'onSubmit'> {
@@ -46,7 +46,7 @@ export function EmployeeGeneralForm({
   const submit = handleSubmit(async (values) => {
     const result = await onSubmit(values);
 
-    if (!result.ok) {
+    if (!result.isSaved) {
       setServerErrors(setError, result.errors);
       return;
     }
@@ -64,7 +64,7 @@ export function EmployeeGeneralForm({
       data-testid="employee-general-form"
       {...rest}
     >
-      <UnsavedChangesGuard when={formState.isDirty && !readOnly} />
+      <UnsavedChangesGuard isBlocking={formState.isDirty && !readOnly} />
       <div className={styles.heading}>
         <Typography variant="h6" component="h2">
           {t('employee-form-section')}

@@ -4,12 +4,12 @@ import { PractioLogo } from '@/shared/components/practio-logo';
 import styles from './header.module.scss';
 
 type NavigationHeaderProps = {
-  collapsed: boolean;
+  isCollapsed: boolean;
 };
 
-export function NavigationHeader({ collapsed }: NavigationHeaderProps) {
+export function NavigationHeader({ isCollapsed }: NavigationHeaderProps) {
   const { t } = useTranslate();
-  const collapsedAttribute = collapsed ? 'true' : undefined;
+  const collapsedAttribute = isCollapsed ? 'true' : undefined;
 
   return (
     <div className={styles.header} data-collapsed={collapsedAttribute}>
@@ -20,7 +20,7 @@ export function NavigationHeader({ collapsed }: NavigationHeaderProps) {
         >
           <PractioLogo aria-hidden className={styles.logo} />
         </div>
-        <div aria-hidden={collapsed || undefined} className={styles.wordmark}>
+        <div aria-hidden={isCollapsed || undefined} className={styles.wordmark}>
           <Typography
             className={styles.name}
             component="span"

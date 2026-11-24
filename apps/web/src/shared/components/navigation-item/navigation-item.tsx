@@ -22,7 +22,7 @@ import { useOpen } from '@/shared/hooks/use-open';
 
 // A section stays active on its inner pages (/employees/42/general). The root
 // would match every page, so it is exact.
-const matchesPath = (to: To, pathname: string): boolean => {
+const checkIsPathMatching = (to: To, pathname: string): boolean => {
   const path = resolvePath(to).pathname;
   return !!matchPath({ path, end: path === '/' }, pathname);
 };
@@ -34,7 +34,7 @@ const checkIsActive = (
   const { to, options, isActive } = option;
 
   if (isActive) return true;
-  if (to && matchesPath(to, pathname)) return true;
+  if (to && checkIsPathMatching(to, pathname)) return true;
   if (options) return options.some((op) => checkIsActive(op, pathname));
 
   return false;
@@ -72,7 +72,7 @@ export interface NavigationItemOption extends RowProps {
 interface Props extends NavigationItemOption {
   level: number;
   /** The narrow rail: labels hidden, groups become links to their first page. */
-  collapsed?: boolean;
+  isCollapsed?: boolean;
   /** Called after a link is clicked, e.g. to close the mobile drawer. */
   onNavigate?: () => void;
 }
@@ -84,7 +84,7 @@ export const NavigationItem: React.FC<Props> = ({
   to,
   level,
   isActive: isActiveProp,
-  collapsed = false,
+  isCollapsed = false,
   onNavigate,
   testId,
   className: classNameProp,
@@ -97,7 +97,7 @@ export const NavigationItem: React.FC<Props> = ({
   const subItems = useMemo(() => {
     return options ?? [];
   }, [options]);
-  const hasSubItems = subItems.length > 0;
+  const isAnySubItem = subItems.length > 0;
 
   const isActive = useMemo(() => {
     return checkIsActive({ to, options, isActive: isActiveProp }, pathname);
@@ -106,9 +106,9 @@ export const NavigationItem: React.FC<Props> = ({
   const { isOpen, onOpen, onToggle } = useOpen(isActive);
 
   // Entering the group from elsewhere (a link, a redirect, Back) opens it.
-  const [wasActive, setWasActive] = useState(isActive);
-  if (isActive !== wasActive) {
-    setWasActive(isActive);
+  const [isPreviouslyActive, setIsPreviouslyActive] = useState(isActive);
+  if (isActive !== isPreviouslyActive) {
+    setIsPreviouslyActive(isActive);
     if (isActive) {
       onOpen();
     }
@@ -116,7 +116,7 @@ export const NavigationItem: React.FC<Props> = ({
 
   // Expanded, a group header opens and closes its pages. Collapsed, there is
   // no room for the list, so it links to its first page instead.
-  const isGroupHeader = hasSubItems && !collapsed;
+  const isGroupHeader = isAnySubItem && !isCollapsed;
   const linkTo = isGroupHeader
     ? undefined
     : findFirstLink({ to, options: subItems });
@@ -146,12 +146,12 @@ export const NavigationItem: React.FC<Props> = ({
     isActive && style.itemActive,
   );
 
-  const hiddenWhenCollapsed = collapsed ? true : undefined;
+  const isHiddenWhenCollapsed = isCollapsed ? true : undefined;
   const currentPage = isActive ? 'page' : undefined;
-  const collapsedAttribute = collapsed ? 'true' : undefined;
-  const collapsedTitle = collapsed ? title : undefined;
+  const collapsedAttribute = isCollapsed ? 'true' : undefined;
+  const collapsedTitle = isCollapsed ? title : undefined;
   const controlledListId = isGroupHeader ? listId : undefined;
-  const expanded = isGroupHeader ? isOpen : undefined;
+  const isExpanded = isGroupHeader ? isOpen : undefined;
 
   const content = (
     <>
@@ -159,7 +159,7 @@ export const NavigationItem: React.FC<Props> = ({
       <ListItemText
         className={style.text}
         primary={title}
-        slotProps={{ primary: { 'aria-hidden': hiddenWhenCollapsed } }}
+        slotProps={{ primary: { 'aria-hidden': isHiddenWhenCollapsed } }}
       />
       {isGroupHeader && (
         <ExpandMore className={clsx(style.arrow, isOpen && style.arrowOpen)} />
@@ -191,7 +191,7 @@ export const NavigationItem: React.FC<Props> = ({
           disableGutters
           disableRipple
           aria-controls={controlledListId}
-          aria-expanded={expanded}
+          aria-expanded={isExpanded}
           className={className}
           data-testid={testId}
           onClick={handleHeaderClick}

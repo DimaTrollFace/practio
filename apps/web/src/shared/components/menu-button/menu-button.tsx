@@ -31,7 +31,7 @@ export interface MenuButtonProps {
   /** Renders the trigger: `(trigger) => <IconButton {...trigger} />`. */
   children: (trigger: MenuButtonTriggerProps) => ReactNode;
   /** Close the menu after an item is clicked. Defaults to `true`. */
-  closeOnClick?: boolean;
+  isClosingOnClick?: boolean;
   /** Extra props for the MUI `Menu`; it owns `open`, `anchorEl` and `onClose`. */
   menuProps?: Partial<Omit<MenuProps, 'open' | 'anchorEl' | 'onClose'>>;
 }
@@ -45,13 +45,13 @@ export interface MenuButtonProps {
 export function MenuButton({
   items,
   children,
-  closeOnClick = true,
+  isClosingOnClick = true,
   menuProps,
 }: MenuButtonProps) {
   const [anchor, setAnchor] = useState<HTMLElement | null>(null);
   const triggerId = useId();
   const menuId = useId();
-  const open = Boolean(anchor);
+  const isOpen = Boolean(anchor);
 
   const close = () => {
     setAnchor(null);
@@ -61,8 +61,8 @@ export function MenuButton({
     <>
       {children({
         id: triggerId,
-        'aria-controls': open ? menuId : undefined,
-        'aria-expanded': open,
+        'aria-controls': isOpen ? menuId : undefined,
+        'aria-expanded': isOpen,
         'aria-haspopup': 'menu',
         onClick: (event) => {
           event.stopPropagation();
@@ -75,7 +75,7 @@ export function MenuButton({
         {...menuProps}
         id={menuId}
         anchorEl={anchor}
-        open={open}
+        open={isOpen}
         onClose={close}
         onClick={stopPropagation}
         slotProps={{
@@ -92,7 +92,7 @@ export function MenuButton({
             className={clsx(styles.item, className)}
             onClick={(event) => {
               onClick?.(event);
-              if (closeOnClick) {
+              if (isClosingOnClick) {
                 close();
               }
             }}

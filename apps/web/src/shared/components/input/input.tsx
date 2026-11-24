@@ -85,11 +85,11 @@ const Component = ({
     [onClear],
   );
 
-  const showClearIcon = !disableClearable && !readOnly && !!value;
+  const isClearIconShown = !disableClearable && !readOnly && !!value;
 
   const { palette } = useTheme();
 
-  const clearIcon = showClearIcon ? (
+  const clearIcon = isClearIconShown ? (
     <InputAdornment position="end">
       <IconButton
         {...ClearIconProps}
@@ -111,7 +111,7 @@ const Component = ({
     ...props.slotProps,
     input: mergeSlotProps(
       props.slotProps?.input,
-      showClearIcon ? { readOnly, endAdornment: clearIcon } : { readOnly },
+      isClearIconShown ? { readOnly, endAdornment: clearIcon } : { readOnly },
     ),
   };
 

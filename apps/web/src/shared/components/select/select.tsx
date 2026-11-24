@@ -76,7 +76,7 @@ export type SelectProps<
 const getDefaultOptionValue = (option: unknown) => (option as SelectOption).id;
 const getDefaultOptionLabel = (option: unknown) =>
   (option as SelectOption).title;
-const isDefaultOptionDisabled = (option: unknown) =>
+const checkIsDefaultOptionDisabled = (option: unknown) =>
   (option as SelectOption).isActive === false;
 
 /**
@@ -103,7 +103,7 @@ const Component = <
   slotProps,
   getOptionValue = getDefaultOptionValue as (option: Option) => Value,
   getOptionLabel = getDefaultOptionLabel,
-  getOptionDisabled = isDefaultOptionDisabled,
+  getOptionDisabled = checkIsDefaultOptionDisabled,
   getOptionIcon,
   ...rest
 }: SelectProps<Option, Value, Multiple, DisableClearable>) => {
@@ -115,8 +115,8 @@ const Component = <
 
   // The selected option of a single select, to show its icon in the input.
   const isSingleWithValue = !rest.multiple && rest.value != null;
-  const showsSelectedIcon = Boolean(getOptionIcon) && isSingleWithValue;
-  const selectedOption = showsSelectedIcon
+  const isSelectedIconShown = Boolean(getOptionIcon) && isSingleWithValue;
+  const selectedOption = isSelectedIconShown
     ? rest.options.find((option) => getOptionValue(option) === rest.value)
     : undefined;
 

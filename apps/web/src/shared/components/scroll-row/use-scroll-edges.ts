@@ -1,15 +1,15 @@
 import { type RefObject, useEffect, useState } from 'react';
 
 export type ScrollEdges = {
-  overflow: boolean;
-  canScrollStart: boolean;
-  canScrollEnd: boolean;
+  isOverflowing: boolean;
+  isScrollableToStart: boolean;
+  isScrollableToEnd: boolean;
 };
 
 const INITIAL: ScrollEdges = {
-  overflow: false,
-  canScrollStart: false,
-  canScrollEnd: false,
+  isOverflowing: false,
+  isScrollableToStart: false,
+  isScrollableToEnd: false,
 };
 
 // Sub-pixel widths can leave a 1px remainder at either edge.
@@ -34,14 +34,14 @@ export function useScrollEdges(
     const update = () => {
       const { scrollLeft, scrollWidth, clientWidth } = viewport;
       const next: ScrollEdges = {
-        overflow: scrollWidth > clientWidth + TOLERANCE,
-        canScrollStart: scrollLeft > TOLERANCE,
-        canScrollEnd: scrollLeft + clientWidth < scrollWidth - TOLERANCE,
+        isOverflowing: scrollWidth > clientWidth + TOLERANCE,
+        isScrollableToStart: scrollLeft > TOLERANCE,
+        isScrollableToEnd: scrollLeft + clientWidth < scrollWidth - TOLERANCE,
       };
       setEdges((prev) =>
-        prev.overflow === next.overflow &&
-        prev.canScrollStart === next.canScrollStart &&
-        prev.canScrollEnd === next.canScrollEnd
+        prev.isOverflowing === next.isOverflowing &&
+        prev.isScrollableToStart === next.isScrollableToStart &&
+        prev.isScrollableToEnd === next.isScrollableToEnd
           ? prev
           : next,
       );

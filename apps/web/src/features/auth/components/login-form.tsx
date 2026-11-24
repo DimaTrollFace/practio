@@ -89,7 +89,7 @@ export function LoginForm({ onLoggedIn }: LoginFormProps) {
           render={(renderProps) => {
             return (
               <InputEmail
-                {...getFieldProps(renderProps, { translateLabel: false })}
+                {...getFieldProps(renderProps, { isLabelTranslated: false })}
                 disabled={formState.isSubmitting}
                 autoComplete="email"
                 data-testid="login-email"
@@ -105,7 +105,7 @@ export function LoginForm({ onLoggedIn }: LoginFormProps) {
           render={(renderProps) => {
             return (
               <InputPassword
-                {...getFieldProps(renderProps, { translateLabel: false })}
+                {...getFieldProps(renderProps, { isLabelTranslated: false })}
                 disabled={formState.isSubmitting}
                 autoComplete="current-password"
                 data-testid="login-password"

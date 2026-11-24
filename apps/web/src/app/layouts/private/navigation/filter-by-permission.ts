@@ -8,16 +8,16 @@ import { permissionForPath } from '@/app/router/route-permissions';
 // while it has an item left.
 export const filterByPermission = (
   items: Array<NavigationItemOption>,
-  can: (permission: Permission) => boolean,
+  checkIsPermitted: (permission: Permission) => boolean,
 ): Array<NavigationItemOption> =>
   items.flatMap((item) => {
     const permission = item.to
       ? permissionForPath(resolvePath(item.to).pathname)
       : undefined;
-    if (permission && !can(permission)) return [];
+    if (permission && !checkIsPermitted(permission)) return [];
 
     if (!item.options) return [item];
 
-    const options = filterByPermission(item.options, can);
+    const options = filterByPermission(item.options, checkIsPermitted);
     return options.length > 0 ? [{ ...item, options }] : [];
   });

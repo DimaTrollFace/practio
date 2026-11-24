@@ -24,8 +24,8 @@ export interface UseAutoScrollMouseParams {
   maxSpeed?: number;
   /** Pixels per frame at `DEFAULT_THRESHOLD` from the edge. */
   minSpeed?: number;
-  xAxis?: boolean;
-  yAxis?: boolean;
+  isXScrollEnabled?: boolean;
+  isYScrollEnabled?: boolean;
 }
 
 /** The page's own scroller: `<html>` in standards mode, not `<body>`. */
@@ -64,7 +64,7 @@ const getEdges = (container: HTMLElement): Edges =>
 /** Distance from the edge inside the box; 0 once the pointer is past it. */
 const getEdgeDistance = (value: number) => (value > 0 ? 0 : Math.abs(value));
 
-const isNearEdge = (distance: number) => distance < DEFAULT_THRESHOLD;
+const checkIsNearEdge = (distance: number) => distance < DEFAULT_THRESHOLD;
 
 const getMouseRelativeToEdges = (mouse: MousePosition, edges: Edges) => ({
   fromTop: edges.top - mouse.y,
@@ -122,8 +122,8 @@ export function useAutoScrollMouse({
   element,
   maxSpeed = DEFAULT_MAX_SPEED,
   minSpeed = DEFAULT_MIN_SPEED,
-  xAxis = true,
-  yAxis = true,
+  isXScrollEnabled = true,
+  isYScrollEnabled = true,
 }: UseAutoScrollMouseParams): void {
   const scrollableParentRef = useRef<HTMLElement | null>(null);
   const mouseRef = useRef<MousePosition | null>(null);
@@ -150,20 +150,20 @@ export function useAutoScrollMouse({
 
     const options = { container, minSpeed, maxSpeed };
 
-    if (xAxis) {
-      if (isNearEdge(leftDistance)) {
+    if (isXScrollEnabled) {
+      if (checkIsNearEdge(leftDistance)) {
         scroll({ ...options, axis: 'x', sign: -1, distance: leftDistance });
       }
-      if (isNearEdge(rightDistance)) {
+      if (checkIsNearEdge(rightDistance)) {
         scroll({ ...options, axis: 'x', sign: 1, distance: rightDistance });
       }
     }
 
-    if (yAxis) {
-      if (isNearEdge(topDistance)) {
+    if (isYScrollEnabled) {
+      if (checkIsNearEdge(topDistance)) {
         scroll({ ...options, axis: 'y', sign: -1, distance: topDistance });
       }
-      if (isNearEdge(bottomDistance)) {
+      if (checkIsNearEdge(bottomDistance)) {
         scroll({ ...options, axis: 'y', sign: 1, distance: bottomDistance });
       }
     }

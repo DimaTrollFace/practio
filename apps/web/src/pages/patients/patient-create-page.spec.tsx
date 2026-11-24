@@ -39,7 +39,7 @@ const created = {
   updatedAt: '2026-11-18T10:00:00.000Z',
 };
 
-function isCreateRequest(input: Parameters<typeof fetch>[0]): boolean {
+function checkIsCreateRequest(input: Parameters<typeof fetch>[0]): boolean {
   return (
     input instanceof Request &&
     input.method === 'POST' &&
@@ -51,7 +51,7 @@ function isCreateRequest(input: Parameters<typeof fetch>[0]): boolean {
 // when it fails, `errorBody`.
 function respondToCreate(status: number, errorBody: unknown = null) {
   fetchMock.mockImplementation(async (input) => {
-    if (!isCreateRequest(input)) {
+    if (!checkIsCreateRequest(input)) {
       return jsonResponse([{ id: FEMALE_ID, title: 'Female' }]);
     }
     return status === 201
@@ -61,7 +61,7 @@ function respondToCreate(status: number, errorBody: unknown = null) {
 }
 
 const createRequests = () =>
-  fetchMock.mock.calls.map(([input]) => input).filter(isCreateRequest);
+  fetchMock.mock.calls.map(([input]) => input).filter(checkIsCreateRequest);
 
 const openRouters: ReturnType<typeof createMemoryRouter>[] = [];
 

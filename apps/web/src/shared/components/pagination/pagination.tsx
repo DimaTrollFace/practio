@@ -46,12 +46,12 @@ export const Pagination = ({
 
   const pageCount = getPageCount({ count, take });
   const { from, to } = getPageRange({ page, take, count });
-  const canChangeTake = count > Math.min(...pageSizeOptions);
+  const isTakeChangeable = count > Math.min(...pageSizeOptions);
 
   return (
     <div {...rest} className={clsx(styles.root, className)}>
       <div className={styles.summary}>
-        {canChangeTake && (
+        {isTakeChangeable && (
           <div className={styles.pageSize}>
             <span id={labelId}>{t('pagination-page-size')}</span>
             <Select

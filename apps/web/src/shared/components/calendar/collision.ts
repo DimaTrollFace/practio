@@ -1,6 +1,6 @@
 import type { ClientRect, Collision, CollisionDetection } from '@dnd-kit/core';
 
-const contains = (rect: ClientRect, x: number, y: number): boolean => {
+const checkIsInside = (rect: ClientRect, x: number, y: number): boolean => {
   const isInsideX = x >= rect.left && x < rect.right;
   const isInsideY = y >= rect.top && y < rect.bottom;
 
@@ -26,7 +26,7 @@ export const createColumnCollisionDetection =
     for (const container of droppableContainers) {
       const rect = droppableRects.get(container.id);
       if (!rect) continue;
-      if (!contains(rect, x, y)) continue;
+      if (!checkIsInside(rect, x, y)) continue;
 
       const row = Math.floor((y - rect.top) / rowHeight);
 

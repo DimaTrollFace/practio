@@ -8,13 +8,13 @@ import styles from './base-working-slot-head.module.scss';
 type BaseWorkingSlotHeadProps = ComponentProps<'div'> & {
   date: Date;
   /** Adds the day and month under the weekday. */
-  showDate?: boolean;
+  isDateShown?: boolean;
 };
 
 /** A day column's heading: the weekday name over a primary line. */
 export const BaseWorkingSlotHead = ({
   date,
-  showDate = false,
+  isDateShown = false,
   className,
   ...rest
 }: BaseWorkingSlotHeadProps) => {
@@ -23,7 +23,7 @@ export const BaseWorkingSlotHead = ({
   return (
     <div {...rest} className={clsx(styles.root, className)}>
       <Typography variant="h6">{formatDate(date, 'dddd')}</Typography>
-      {showDate && (
+      {isDateShown && (
         <Typography variant="body2" color="text.secondary">
           {formatDate(date, 'D MMM')}
         </Typography>

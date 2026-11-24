@@ -4,7 +4,7 @@ import { useTypedParams } from 'react-router-typesafe-routes';
 import { isRtkApiError } from '@/shared/api';
 import { useTranslate } from '@/shared/i18n';
 import { routes } from '@/shared/config/routes';
-import { useHasPermission } from '@/entities/session';
+import { useCheckPermission } from '@/entities/session';
 import {
   useDeleteWorkingSlotMutation,
   type WorkingSlotDto,
@@ -20,7 +20,7 @@ export function WorkingSlotViewContainer({
   onEdit,
 }: BaseWorkingSlotsViewProps<WorkingSlotDto>) {
   const { t } = useTranslate();
-  const hasPermission = useHasPermission();
+  const checkIsPermitted = useCheckPermission();
   const { id: employeeId } = useTypedParams(routes.employees.detail);
   const [deleteWorkingSlot] = useDeleteWorkingSlotMutation();
 
@@ -32,14 +32,14 @@ export function WorkingSlotViewContainer({
     }
   };
 
-  const canWrite = hasPermission(Permission.EmployeesWrite);
+  const isWriteAllowed = checkIsPermitted(Permission.EmployeesWrite);
 
   return (
     <BaseWorkingSlotView
       slot={slot}
       onEdit={onEdit}
       onDelete={onDelete}
-      disabled={!canWrite}
+      disabled={!isWriteAllowed}
     />
   );
 }

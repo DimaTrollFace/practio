@@ -22,18 +22,18 @@ describe('useListState', () => {
       pagination: { page: 1, take: 10 },
       orderBy: { field: 'name', order: 'asc' },
     });
-    expect(result.current.hasFilters).toBe(false);
+    expect(result.current.isFiltered).toBe(false);
   });
 
   it('reports filters and resets every one of them', () => {
     const { result } = renderHook(() => useListState(options));
 
     act(() => result.current.setFilters({ search: 'ann', status: 'closed' }));
-    expect(result.current.hasFilters).toBe(true);
+    expect(result.current.isFiltered).toBe(true);
 
     act(() => result.current.resetFilters());
     expect(result.current.state.filters).toEqual({ search: '', status: 'all' });
-    expect(result.current.hasFilters).toBe(false);
+    expect(result.current.isFiltered).toBe(false);
   });
 
   // A page opened from a filtered link starts filtered; the defaults say
@@ -47,13 +47,13 @@ describe('useListState', () => {
       }),
     );
 
-    expect(result.current.hasFilters).toBe(true);
+    expect(result.current.isFiltered).toBe(true);
 
     act(() => result.current.setFilters({ search: 'ann' }));
     act(() => result.current.resetFilters());
 
     expect(result.current.state.filters).toEqual({ search: '', status: 'all' });
-    expect(result.current.hasFilters).toBe(false);
+    expect(result.current.isFiltered).toBe(false);
   });
 
   it('ignores default filter keys that are not in filters', () => {
@@ -64,7 +64,7 @@ describe('useListState', () => {
       }),
     );
 
-    expect(result.current.hasFilters).toBe(false);
+    expect(result.current.isFiltered).toBe(false);
   });
 
   it('falls back to the default order when another column is cleared', () => {

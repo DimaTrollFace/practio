@@ -75,7 +75,7 @@ export function ResizeProvider<
 >({ children, onResizeEnd }: ResizeProviderProps<E, R, W>) {
   const { config, validators } = useCalendar<E, R, W>();
   const { step, intervalHeight, intervals } = config;
-  const { validResize } = validators;
+  const { checkIsResizeAllowed } = validators;
 
   const [session, setSession] = useState<ResizeStart<E, R, W> | null>(null);
   const [overlayRect, setOverlayRect] = useState<CalendarRect | null>(null);
@@ -86,8 +86,8 @@ export function ResizeProvider<
   useAutoScrollMouse({
     isActive: isResizing,
     element: session?.element ?? null,
-    xAxis: false,
-    yAxis: true,
+    isXScrollEnabled: false,
+    isYScrollEnabled: true,
   });
 
   const startResize = useCallback((start: ResizeStart<E, R, W>) => {
@@ -110,13 +110,13 @@ export function ResizeProvider<
   const isValid = useMemo(() => {
     if (!session || !interval) return false;
 
-    return validResize({
+    return checkIsResizeAllowed({
       event: session.event,
       resource: session.resource,
       toInterval: interval,
       toResource: session.resource,
     });
-  }, [session, interval, validResize]);
+  }, [session, interval, checkIsResizeAllowed]);
 
   // Measures against the event's current screen box, so it is right after the
   // container scrolls too (auto-scroll moves the event under a still pointer).

@@ -18,7 +18,7 @@ import { SelectPatient } from '@/entities/patient';
 import { isRtkApiError } from '@/shared/api';
 import { useFieldProps } from '@/shared/hooks/use-field-props';
 import { useTranslate } from '@/shared/i18n';
-import { useHasPermission } from '@/entities/session';
+import { useCheckPermission } from '@/entities/session';
 import {
   type AppointmentStatusOption,
   useSourceAppointmentStatuses,
@@ -69,8 +69,8 @@ export function AppointmentFormDialog({
   const { t } = useTranslate();
   const getFieldProps = useFieldProps();
   const titleId = useId();
-  const can = useHasPermission();
-  const canWrite = can(Permission.CalendarWrite);
+  const checkIsPermitted = useCheckPermission();
+  const isWriteAllowed = checkIsPermitted(Permission.CalendarWrite);
   const [createAppointment] = useCreateAppointmentMutation();
   const [updateAppointment] = useUpdateAppointmentMutation();
   const isEdit = appointmentId !== undefined;
@@ -107,9 +107,9 @@ export function AppointmentFormDialog({
   const status = useWatch({ control, name: 'status' });
   // Editing waits for the appointment; a failed load leaves only Cancel.
   const isReady = !isEdit || appointment !== undefined;
-  const showError = isEdit && isError && !appointment;
-  const isLocked = isSubmitting || !isReady || !canWrite;
-  const canDelete = appointment !== undefined && canWrite;
+  const isErrorShown = isEdit && isError && !appointment;
+  const isLocked = isSubmitting || !isReady || !isWriteAllowed;
+  const isDeleteAllowed = appointment !== undefined && isWriteAllowed;
 
   const { data: employees, isLoading: isEmployeesLoading } =
     useSourceEmployees();
@@ -158,7 +158,7 @@ export function AppointmentFormDialog({
           {t(isEdit ? 'appointment-edit-title' : 'appointment-create-title')}
         </DialogTitle>
         <DialogContent className={styles.content}>
-          {showError ? (
+          {isErrorShown ? (
             <ListResultError onRetry={refetch} />
           ) : (
             <div className={styles.fields}>
@@ -338,7 +338,7 @@ export function AppointmentFormDialog({
           {isLoading && <Loading data-testid="appointment-form-loading" />}
         </DialogContent>
         <DialogActions>
-          {canDelete && (
+          {isDeleteAllowed && (
             <AppointmentDeleteButton
               appointment={appointment}
               // The appointment is gone, so its edit dialog closes too.
@@ -351,9 +351,9 @@ export function AppointmentFormDialog({
             disabled={isSubmitting}
             data-testid="appointment-form-cancel"
           >
-            {t(canWrite ? 'action-cancel' : 'action-close')}
+            {t(isWriteAllowed ? 'action-cancel' : 'action-close')}
           </Button>
-          {canWrite && (
+          {isWriteAllowed && (
             <Button
               type="submit"
               variant="contained"

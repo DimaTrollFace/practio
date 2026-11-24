@@ -33,7 +33,7 @@ describe('EmployeesDataProvider', () => {
       pagination: { page: 1, take: 10 },
       orderBy: null,
     });
-    expect(result.current.hasFilters).toBe(false);
+    expect(result.current.isFiltered).toBe(false);
   });
 
   it('seeds the list state from the URL', () => {
@@ -46,7 +46,7 @@ describe('EmployeesDataProvider', () => {
       pagination: { page: 2, take: 25 },
       orderBy: { field: 'email', order: 'desc' },
     });
-    expect(result.current.hasFilters).toBe(true);
+    expect(result.current.isFiltered).toBe(true);
   });
 
   it('keeps a sorted field without a direction as unsorted', () => {

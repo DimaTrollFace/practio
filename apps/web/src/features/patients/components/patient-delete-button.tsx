@@ -12,7 +12,7 @@ export interface PatientDeleteButtonProps {
 // The list row's delete: an icon button, disabled when deleting isn't allowed.
 export function PatientDeleteButton({ patient }: PatientDeleteButtonProps) {
   const { t } = useTranslate();
-  const { canDelete, onDelete, dialog } = usePatientDelete({ patient });
+  const { isDeleteAllowed, onDelete, dialog } = usePatientDelete({ patient });
 
   return (
     <>
@@ -21,7 +21,7 @@ export function PatientDeleteButton({ patient }: PatientDeleteButtonProps) {
         className={styles.root}
         aria-label={t('patients-action-delete', { name: patient.name })}
         data-testid="patient-delete"
-        disabled={!canDelete}
+        disabled={!isDeleteAllowed}
         onClick={onDelete}
       >
         <DeleteOutlined fontSize="small" />

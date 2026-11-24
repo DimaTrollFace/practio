@@ -24,7 +24,7 @@ export function PermissionsPage() {
         </Typography>
       </HeaderSlotContent>
       <DataGridContainer>
-        <DataGridSegment fill>
+        <DataGridSegment isFilling>
           <PermissionsMatrix />
         </DataGridSegment>
       </DataGridContainer>

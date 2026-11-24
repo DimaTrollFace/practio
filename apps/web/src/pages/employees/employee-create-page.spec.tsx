@@ -39,7 +39,7 @@ function respondToCreate(status: number) {
   );
 }
 
-function isCreateRequest(input: Parameters<typeof fetch>[0]): boolean {
+function checkIsCreateRequest(input: Parameters<typeof fetch>[0]): boolean {
   return (
     input instanceof Request &&
     input.method === 'POST' &&
@@ -48,7 +48,7 @@ function isCreateRequest(input: Parameters<typeof fetch>[0]): boolean {
 }
 
 const createRequests = () =>
-  fetchMock.mock.calls.map(([input]) => input).filter(isCreateRequest);
+  fetchMock.mock.calls.map(([input]) => input).filter(checkIsCreateRequest);
 
 const openRouters: ReturnType<typeof createMemoryRouter>[] = [];
 

@@ -25,7 +25,7 @@ export interface CalendarEvent<E = unknown> extends CalendarInterval {
    * True for an event that doesn't occupy its time, such as a cancelled visit.
    * It never takes the first lane, so the time under it stays reachable.
    */
-  freesTime?: boolean;
+  isTimeFree?: boolean;
   data: E;
 }
 
@@ -102,8 +102,8 @@ export interface CalendarRenderIntervalProps {
 export interface CalendarRenderEventProps<E = unknown> {
   event: CalendarEvent<E>;
   rect: CalendarRect;
-  isCanResize: boolean;
-  isCanDrag: boolean;
+  isResizable: boolean;
+  isDraggable: boolean;
   isDragging: boolean;
 }
 
@@ -218,11 +218,16 @@ export interface CalendarValidators<
   R = unknown,
   W extends CalendarInterval = CalendarInterval,
 > {
-  canDrag: (props: CalendarValidatorProps<E, R, W>) => boolean;
-  canResize: (props: CalendarValidatorProps<E, R, W>) => boolean;
-  canDrop: (props: CalendarValidatorProps<E, R, W>) => boolean;
-  validResize: (props: CalendarValidatorProps<E, R, W>) => boolean;
-  cellAvailable: (props: CalendarValidatorCellProps<E, R, W>) => boolean;
+  /** May the event be picked up? Asked in place, before any drag. */
+  checkIsDraggable: (props: CalendarValidatorProps<E, R, W>) => boolean;
+  /** May the event's edges be dragged? Asked in place, before any resize. */
+  checkIsResizable: (props: CalendarValidatorProps<E, R, W>) => boolean;
+  /** May the dragged event land on `toResource` at `toInterval`? */
+  checkIsDropAllowed: (props: CalendarValidatorProps<E, R, W>) => boolean;
+  /** May the resized event end up at `toInterval`? */
+  checkIsResizeAllowed: (props: CalendarValidatorProps<E, R, W>) => boolean;
+  /** Is the cell free to use? Decides `isAvailable` in `renderCell`. */
+  checkIsCellAvailable: (props: CalendarValidatorCellProps<E, R, W>) => boolean;
 }
 
 /** The grid settings every part of the calendar reads. */
@@ -241,5 +246,5 @@ export interface CalendarConfig {
   intervalWidth: number;
   /** Height of one row in pixels. */
   intervalHeight: number;
-  rtl: boolean;
+  isRtl: boolean;
 }

@@ -44,8 +44,8 @@ export function usePagedResult<T>({
   useEffect(() => {
     // The total is only known once a page has loaded; after a failure, `data`
     // is an older page, so its total can't be trusted.
-    const hasFreshTotal = !isFetching && !isError && data !== undefined;
-    if (!hasFreshTotal) return;
+    const isTotalFresh = !isFetching && !isError && data !== undefined;
+    if (!isTotalFresh) return;
     if (page <= lastPage) return;
 
     setPagination({ page: lastPage });

@@ -108,7 +108,7 @@ export function findDayEndIds(
 
 // An unknown status holds its time, so the calendar never offers a slot the
 // API might refuse.
-const holdsTime = (appointment: Appointment): boolean => {
+const checkIsHoldingTime = (appointment: Appointment): boolean => {
   const { status } = appointment;
   const isKnownStatus = isAppointmentStatus(status);
   if (!isKnownStatus) return true;
@@ -136,7 +136,7 @@ export function toCalendarEvents({
       return [];
     }
 
-    const freesTime = !holdsTime(appointment);
+    const isTimeFree = !checkIsHoldingTime(appointment);
 
     return [
       {
@@ -145,7 +145,7 @@ export function toCalendarEvents({
         date: appointment.date,
         start: parseTime(appointment.startTime),
         end: parseTime(appointment.endTime),
-        freesTime,
+        isTimeFree,
         data: appointment,
       },
     ];
@@ -217,7 +217,7 @@ export function findBookingConflict({
     const isSameDay = other.date === target.date;
     if (!isSameDay) return false;
 
-    const isHoldingTime = holdsTime(other);
+    const isHoldingTime = checkIsHoldingTime(other);
     if (!isHoldingTime) return false;
 
     const otherTime = {
@@ -242,7 +242,7 @@ export function findBookingConflict({
 }
 
 /** True when the appointment is done or called off: it can't be moved or resized. */
-export function isAppointmentLocked(appointment: Appointment): boolean {
+export function checkIsAppointmentLocked(appointment: Appointment): boolean {
   const { status } = appointment;
   const isKnownStatus = isAppointmentStatus(status);
   if (!isKnownStatus) return false;
@@ -251,7 +251,7 @@ export function isAppointmentLocked(appointment: Appointment): boolean {
 }
 
 /** True when `interval` starts before `now`: that time can't be booked or moved to. */
-export function isPastInterval({
+export function checkIsPastInterval({
   interval,
   now,
 }: {

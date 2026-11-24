@@ -5,12 +5,12 @@ import styles from './base-working-slot-card-container.module.scss';
 /** Any `Paper` props. */
 export type BaseWorkingSlotCardContainerProps = PaperProps & {
   /** Keeps the primary border on, as while the slot is being edited. */
-  highlighted?: boolean;
+  isHighlighted?: boolean;
 };
 
 export const BaseWorkingSlotCardContainer = ({
   className,
-  highlighted = false,
+  isHighlighted = false,
   ...rest
 }: BaseWorkingSlotCardContainerProps) => {
   return (
@@ -18,7 +18,7 @@ export const BaseWorkingSlotCardContainer = ({
       {...rest}
       className={clsx(
         styles.root,
-        highlighted && styles.highlighted,
+        isHighlighted && styles.highlighted,
         className,
       )}
     />

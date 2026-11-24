@@ -5,16 +5,14 @@ import {
   type CalendarValidatorCellProps,
   type CalendarValidatorProps,
   type CalendarValidators,
-  defaultValidateCanDrop,
-  defaultValidateCellAvailable,
-  defaultValidResize,
+  DEFAULT_VALIDATORS,
 } from '@/shared/components/calendar';
 import type { Appointment } from '../../../types/appointment';
 import {
   type CalendarColumnData,
   findBookingConflict,
-  isAppointmentLocked,
-  isPastInterval,
+  checkIsAppointmentLocked,
+  checkIsPastInterval,
 } from '../../../utils/calendar-mapping';
 
 type Validator = CalendarValidatorProps<Appointment, CalendarColumnData>;
@@ -27,7 +25,7 @@ export interface UseCalendarValidatorsArgs {
   /** Every loaded appointment, also those the search hides. */
   appointments: Appointment[];
   now: ClinicMoment;
-  canWrite: boolean;
+  isWriteAllowed: boolean;
 }
 
 /**
@@ -37,20 +35,20 @@ export interface UseCalendarValidatorsArgs {
 export function useCalendarValidators({
   appointments,
   now,
-  canWrite,
+  isWriteAllowed,
 }: UseCalendarValidatorsArgs): Partial<
   CalendarValidators<Appointment, CalendarColumnData>
 > {
   return useMemo(() => {
-    const isFuture = (interval: CalendarInterval) => {
-      const isPast = isPastInterval({ interval, now });
+    const checkIsFuture = (interval: CalendarInterval) => {
+      const isPast = checkIsPastInterval({ interval, now });
 
       return !isPast;
     };
 
     // Clashes count every appointment, also those the search hides or that
     // have no column, as the API does.
-    const isFree = ({ event, toInterval, toResource }: Validator) => {
+    const checkIsFree = ({ event, toInterval, toResource }: Validator) => {
       const conflict = findBookingConflict({
         appointments,
         moved: event.data,
@@ -64,48 +62,48 @@ export function useCalendarValidators({
       return conflict === null;
     };
 
-    const canChange = ({ event }: Validator) => {
-      if (!canWrite) return false;
+    const checkIsChangeable = ({ event }: Validator) => {
+      if (!isWriteAllowed) return false;
 
-      const isLocked = isAppointmentLocked(event.data);
-      const hasStarted = !isFuture(event);
+      const isLocked = checkIsAppointmentLocked(event.data);
+      const isStarted = !checkIsFuture(event);
 
-      return !isLocked && !hasStarted;
+      return !isLocked && !isStarted;
     };
 
     // A drop and a resize end the same way: the new time must be ahead and free.
-    const canPlace = (props: Validator) => {
-      const isTargetFuture = isFuture(props.toInterval);
-      const isTargetFree = isFree(props);
+    const checkIsPlaceable = (props: Validator) => {
+      const isTargetFuture = checkIsFuture(props.toInterval);
+      const isTargetFree = checkIsFree(props);
 
       return isTargetFuture && isTargetFree;
     };
 
-    const canDrop = (props: Validator) => {
-      const fitsGrid = defaultValidateCanDrop(props);
+    const checkIsDropAllowed = (props: Validator) => {
+      const isInWorkingSlots = DEFAULT_VALIDATORS.checkIsDropAllowed(props);
 
-      return fitsGrid && canPlace(props);
+      return isInWorkingSlots && checkIsPlaceable(props);
     };
 
-    const validResize = (props: Validator) => {
-      const fitsGrid = defaultValidResize(props);
+    const checkIsResizeAllowed = (props: Validator) => {
+      const isInWorkingSlots = DEFAULT_VALIDATORS.checkIsResizeAllowed(props);
 
-      return fitsGrid && canPlace(props);
+      return isInWorkingSlots && checkIsPlaceable(props);
     };
 
-    const cellAvailable = (props: CellValidator) => {
-      const isWorkingTime = defaultValidateCellAvailable(props);
-      const isCellFuture = isFuture(props.interval);
+    const checkIsCellAvailable = (props: CellValidator) => {
+      const isWorkingTime = DEFAULT_VALIDATORS.checkIsCellAvailable(props);
+      const isCellFuture = checkIsFuture(props.interval);
 
       return isWorkingTime && isCellFuture;
     };
 
     return {
-      canDrag: canChange,
-      canResize: canChange,
-      canDrop,
-      validResize,
-      cellAvailable,
+      checkIsDraggable: checkIsChangeable,
+      checkIsResizable: checkIsChangeable,
+      checkIsDropAllowed,
+      checkIsResizeAllowed,
+      checkIsCellAvailable,
     };
-  }, [appointments, now, canWrite]);
+  }, [appointments, now, isWriteAllowed]);
 }

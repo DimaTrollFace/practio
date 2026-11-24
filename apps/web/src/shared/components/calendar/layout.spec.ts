@@ -8,7 +8,7 @@ interface EventOptions {
   from: string;
   to: string;
   resourceId?: string;
-  freesTime?: boolean;
+  isTimeFree?: boolean;
 }
 
 const makeEvent = ({
@@ -16,14 +16,14 @@ const makeEvent = ({
   from,
   to,
   resourceId = 'r1',
-  freesTime = false,
+  isTimeFree = false,
 }: EventOptions): CalendarEvent<null> => ({
   id,
   resourceId,
   date: '2026-11-24',
   start: parseTime(from),
   end: parseTime(to),
-  freesTime,
+  isTimeFree,
   data: null,
 });
 
@@ -80,7 +80,7 @@ describe('layoutEvents', () => {
 
   it('puts an event that frees its time after the one holding it', () => {
     const lanes = layoutEvents([
-      makeEvent({ id: 'freed', from: '09:00', to: '10:00', freesTime: true }),
+      makeEvent({ id: 'freed', from: '09:00', to: '10:00', isTimeFree: true }),
       makeEvent({ id: 'booked', from: '09:00', to: '10:00' }),
     ]);
 
@@ -90,7 +90,7 @@ describe('layoutEvents', () => {
 
   it('leaves the first lane empty under an event that frees its time', () => {
     const lanes = layoutEvents([
-      makeEvent({ id: 'freed', from: '09:00', to: '10:00', freesTime: true }),
+      makeEvent({ id: 'freed', from: '09:00', to: '10:00', isTimeFree: true }),
     ]);
 
     expect(lanes.get('freed')).toEqual({ index: 1, count: 2 });

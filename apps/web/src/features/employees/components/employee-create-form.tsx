@@ -50,16 +50,16 @@ export function EmployeeCreateForm({
         const isEmailTaken =
           'code' in result.error && result.error.code === CONFLICT;
         if (isEmailTaken) {
-          return { ok: false, errors: { email: 'employee-email-taken' } };
+          return { isSaved: false, errors: { email: 'employee-email-taken' } };
         }
 
         toast.error(t('employee-create-failed'));
-        return { ok: false };
+        return { isSaved: false };
       }
 
       toast.success(t('employee-created'));
       onCreated(result.data);
-      return { ok: true };
+      return { isSaved: true };
     },
     [createEmployee, onCreated, t],
   );

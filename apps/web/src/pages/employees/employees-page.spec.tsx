@@ -62,7 +62,7 @@ function respondWith(
   total: number,
   { deleteStatus = 204, listStatus = 200 } = {},
 ) {
-  let deleted = false;
+  let isDeleted = false;
   fetchMock.mockImplementation(async (input) => {
     if (urlOf(input).pathname === '/api/auth/me') {
       return jsonResponse(currentUser);
@@ -71,13 +71,13 @@ function respondWith(
       if (deleteStatus !== 204) {
         return jsonResponse({ statusCode: deleteStatus }, deleteStatus);
       }
-      deleted = true;
+      isDeleted = true;
       return new Response(null, { status: 204 });
     }
     if (listStatus !== 200) {
       return jsonResponse({ statusCode: listStatus }, listStatus);
     }
-    const left = deleted ? 0 : total;
+    const left = isDeleted ? 0 : total;
     return jsonResponse({
       items: left ? [ada] : [],
       total: left,
@@ -320,14 +320,14 @@ describe('EmployeesPage', () => {
   });
 
   describe('delete', () => {
-    const isDeleteDisabled = () =>
+    const checkIsDeleteDisabled = () =>
       within(bodyRows()[0])
         .getByTestId<HTMLButtonElement>('employee-delete')
         .hasAttribute('disabled');
 
     async function openDeleteDialog(user: ReturnType<typeof setupUser>) {
       // Enabled once the current user has loaded.
-      await waitFor(() => expect(isDeleteDisabled()).toBe(false));
+      await waitFor(() => expect(checkIsDeleteDisabled()).toBe(false));
       await user.click(within(bodyRows()[0]).getByTestId('employee-delete'));
       return screen.findByTestId('confirm-dialog');
     }
@@ -339,7 +339,7 @@ describe('EmployeesPage', () => {
       renderPage();
 
       await waitFor(() => expect(bodyRows()).toHaveLength(1));
-      expect(isDeleteDisabled()).toBe(true);
+      expect(checkIsDeleteDisabled()).toBe(true);
     });
 
     it('deletes on agree, refreshes the list and confirms', async () => {
