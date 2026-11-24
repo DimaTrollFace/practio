@@ -33,7 +33,7 @@ import {
 } from '@/app/layouts';
 import { clearAccessToken } from '@/shared/api';
 import { sessionApi, type CurrentUser } from '@/shared/session';
-import { store } from '@/shared/store';
+import { store } from '@/app/store';
 import { createRouteConfig } from './route-config';
 
 const { fetchMock } = vi.hoisted(() => {

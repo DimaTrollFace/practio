@@ -1,7 +1,8 @@
 import {
+  baseApi,
   fetchApi,
   networkError,
-  rtkApi,
+  RTK_TAGS,
   type ApiError,
   type components,
 } from '@/shared/api';
@@ -11,9 +12,6 @@ export type CreateWorkingSlotInput =
   components['schemas']['CreateWorkingSlotRequestDto'];
 export type UpdateWorkingSlotInput =
   components['schemas']['UpdateWorkingSlotRequestDto'];
-
-// The slots of one employee, by employee id: any change refetches the week.
-const WORKING_SLOTS_TAG = 'WorkingSlots';
 
 /** The stable `code` the schedules API puts in its error bodies. */
 export type ScheduleErrorCode =
@@ -39,111 +37,109 @@ export function scheduleErrorCode(error: ApiError): ScheduleErrorCode | null {
   return null;
 }
 
-export const workingSlotsApi = rtkApi
-  .enhanceEndpoints({ addTagTypes: [WORKING_SLOTS_TAG] })
-  .injectEndpoints({
-    endpoints: (build) => ({
-      workingSlots: build.query<WorkingSlotDto[], string>({
-        async queryFn(userId) {
-          try {
-            const { data, error, response } = await fetchApi.GET(
-              '/api/users/{userId}/working-slots',
-              { params: { path: { userId } } },
-            );
+export const workingSlotsApi = baseApi.injectEndpoints({
+  endpoints: (build) => ({
+    workingSlots: build.query<WorkingSlotDto[], string>({
+      async queryFn(userId) {
+        try {
+          const { data, error, response } = await fetchApi.GET(
+            '/api/users/{userId}/working-slots',
+            { params: { path: { userId } } },
+          );
 
-            if (!response.ok || !data) {
-              return { error: { code: response.status, data: error } };
-            }
-
-            return { data };
-          } catch (cause) {
-            return { error: networkError(cause) };
+          if (!response.ok || !data) {
+            return { error: { code: response.status, data: error } };
           }
-        },
-        providesTags: (_result, _error, userId) => [
-          { type: WORKING_SLOTS_TAG, id: userId },
-        ],
-      }),
-      createWorkingSlot: build.mutation<
-        WorkingSlotDto,
-        { employeeId: string; body: CreateWorkingSlotInput }
-      >({
-        async queryFn({ employeeId, body }) {
-          try {
-            const { data, error, response } = await fetchApi.POST(
-              '/api/users/{userId}/working-slots',
-              { params: { path: { userId: employeeId } }, body },
-            );
 
-            if (!response.ok || !data) {
-              return { error: { code: response.status, data: error } };
-            }
-
-            return { data };
-          } catch (cause) {
-            return { error: networkError(cause) };
-          }
-        },
-        invalidatesTags: (_result, _error, { employeeId }) => [
-          { type: WORKING_SLOTS_TAG, id: employeeId },
-        ],
-      }),
-      updateWorkingSlot: build.mutation<
-        WorkingSlotDto,
-        { employeeId: string; slotId: string; body: UpdateWorkingSlotInput }
-      >({
-        async queryFn({ employeeId, slotId, body }) {
-          try {
-            const { data, error, response } = await fetchApi.PATCH(
-              '/api/users/{userId}/working-slots/{slotId}',
-              { params: { path: { userId: employeeId, slotId } }, body },
-            );
-
-            if (!response.ok || !data) {
-              return { error: { code: response.status, data: error } };
-            }
-
-            return { data };
-          } catch (cause) {
-            return { error: networkError(cause) };
-          }
-        },
-        invalidatesTags: (_result, _error, { employeeId }) => [
-          { type: WORKING_SLOTS_TAG, id: employeeId },
-        ],
-      }),
-      deleteWorkingSlot: build.mutation<
-        void,
-        { employeeId: string; slotId: string }
-      >({
-        async queryFn({ employeeId, slotId }) {
-          try {
-            // 204: success carries no body, so only the status matters.
-            const { error, response } = await fetchApi.DELETE(
-              '/api/users/{userId}/working-slots/{slotId}',
-              { params: { path: { userId: employeeId, slotId } } },
-            );
-
-            if (!response.ok) {
-              return { error: { code: response.status, data: error } };
-            }
-
-            return { data: undefined };
-          } catch (cause) {
-            return { error: networkError(cause) };
-          }
-        },
-        invalidatesTags: (_result, _error, { employeeId }) => [
-          { type: WORKING_SLOTS_TAG, id: employeeId },
-        ],
-      }),
+          return { data };
+        } catch (cause) {
+          return { error: networkError(cause) };
+        }
+      },
+      providesTags: (_result, _error, userId) => [
+        { type: RTK_TAGS.WorkingSlots, id: userId },
+      ],
     }),
-  });
+    createWorkingSlot: build.mutation<
+      WorkingSlotDto,
+      { employeeId: string; body: CreateWorkingSlotInput }
+    >({
+      async queryFn({ employeeId, body }) {
+        try {
+          const { data, error, response } = await fetchApi.POST(
+            '/api/users/{userId}/working-slots',
+            { params: { path: { userId: employeeId } }, body },
+          );
+
+          if (!response.ok || !data) {
+            return { error: { code: response.status, data: error } };
+          }
+
+          return { data };
+        } catch (cause) {
+          return { error: networkError(cause) };
+        }
+      },
+      invalidatesTags: (_result, _error, { employeeId }) => [
+        { type: RTK_TAGS.WorkingSlots, id: employeeId },
+      ],
+    }),
+    updateWorkingSlot: build.mutation<
+      WorkingSlotDto,
+      { employeeId: string; slotId: string; body: UpdateWorkingSlotInput }
+    >({
+      async queryFn({ employeeId, slotId, body }) {
+        try {
+          const { data, error, response } = await fetchApi.PATCH(
+            '/api/users/{userId}/working-slots/{slotId}',
+            { params: { path: { userId: employeeId, slotId } }, body },
+          );
+
+          if (!response.ok || !data) {
+            return { error: { code: response.status, data: error } };
+          }
+
+          return { data };
+        } catch (cause) {
+          return { error: networkError(cause) };
+        }
+      },
+      invalidatesTags: (_result, _error, { employeeId }) => [
+        { type: RTK_TAGS.WorkingSlots, id: employeeId },
+      ],
+    }),
+    deleteWorkingSlot: build.mutation<
+      void,
+      { employeeId: string; slotId: string }
+    >({
+      async queryFn({ employeeId, slotId }) {
+        try {
+          // 204: success carries no body, so only the status matters.
+          const { error, response } = await fetchApi.DELETE(
+            '/api/users/{userId}/working-slots/{slotId}',
+            { params: { path: { userId: employeeId, slotId } } },
+          );
+
+          if (!response.ok) {
+            return { error: { code: response.status, data: error } };
+          }
+
+          return { data: undefined };
+        } catch (cause) {
+          return { error: networkError(cause) };
+        }
+      },
+      invalidatesTags: (_result, _error, { employeeId }) => [
+        { type: RTK_TAGS.WorkingSlots, id: employeeId },
+      ],
+    }),
+  }),
+});
 
 /** The action that marks an employee's slots stale, so the board refetches. */
 export function invalidateWorkingSlots(employeeId: string) {
   return workingSlotsApi.util.invalidateTags([
-    { type: WORKING_SLOTS_TAG, id: employeeId },
+    { type: RTK_TAGS.WorkingSlots, id: employeeId },
   ]);
 }
 

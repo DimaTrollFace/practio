@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { sessionApi, type CurrentUser } from '@/shared/session';
-import { store } from '@/shared/store';
+import { store } from '@/app/store';
 import { permissionMiddleware } from './permission-middleware';
 
 function user(role: CurrentUser['role']): CurrentUser {

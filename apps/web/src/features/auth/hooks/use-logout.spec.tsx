@@ -8,7 +8,7 @@ import {
   setAccessToken,
 } from '@/shared/api';
 import { sessionApi } from '@/shared/session';
-import { store } from '@/shared/store';
+import { store } from '@/app/store';
 import { useLogout } from './use-logout';
 
 const { fetchMock } = vi.hoisted(() => {

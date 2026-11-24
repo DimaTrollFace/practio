@@ -3,7 +3,7 @@ import { waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearAccessToken } from '@/shared/api';
 import { sessionApi } from '@/shared/session';
-import { store } from '@/shared/store';
+import { store } from '@/app/store';
 import { employeesApi, type EmployeesQuery } from './employees';
 
 const { fetchMock } = vi.hoisted(() => {

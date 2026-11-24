@@ -2,9 +2,9 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { clearAccessToken, rtkApi } from '@/shared/api';
+import { baseApi, clearAccessToken } from '@/shared/api';
 import type { CurrentUser } from '@/shared/session';
-import { store } from '@/shared/store';
+import { store } from '@/app/store';
 import { HeaderSlotOutlet } from '@/shared/ui';
 import { setScreen, stubResizeObserver } from '@/test/media';
 import { pageButton } from '@/test/pagination';
@@ -120,7 +120,7 @@ describe('PatientsPage', () => {
   beforeEach(() => {
     fetchMock.mockReset();
     clearAccessToken();
-    store.dispatch(rtkApi.util.resetApiState());
+    store.dispatch(baseApi.util.resetApiState());
   });
 
   afterEach(() => {

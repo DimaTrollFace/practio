@@ -5,5 +5,4 @@ export {
 } from './api';
 export { formatFullName } from './full-name';
 export { useHasPermission, userHasPermission } from './permissions';
-export { readCurrentUser } from './read-current-user';
 export type { CurrentUser } from './types';

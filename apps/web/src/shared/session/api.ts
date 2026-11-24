@@ -1,7 +1,7 @@
-import { fetchApi, networkError, RTK_TAGS, rtkApi } from '@/shared/api';
+import { baseApi, fetchApi, networkError, RTK_TAGS } from '@/shared/api';
 import type { CurrentUser } from './types';
 
-export const sessionApi = rtkApi.injectEndpoints({
+export const sessionApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
     currentUser: build.query<CurrentUser, void>({
       async queryFn() {

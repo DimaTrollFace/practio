@@ -1,5 +1,5 @@
 import { useCallback } from 'react';
-import { clearAccessToken, isRtkApiError, rtkApi } from '@/shared/api';
+import { baseApi, clearAccessToken, isRtkApiError } from '@/shared/api';
 import { useAppDispatch } from '@/shared/store';
 import { useLogoutMutation } from '../api/auth';
 
@@ -15,7 +15,7 @@ export function useLogout() {
     // Cleared before the caller navigates, so the guest middleware
     // no longer finds a cached user.
     clearAccessToken();
-    dispatch(rtkApi.util.resetApiState());
+    dispatch(baseApi.util.resetApiState());
 
     return !isRtkApiError(result);
   }, [dispatch, performLogout]);

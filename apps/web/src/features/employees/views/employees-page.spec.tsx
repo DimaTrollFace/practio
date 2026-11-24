@@ -4,7 +4,7 @@ import { MemoryRouter } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearAccessToken } from '@/shared/api';
 import { sessionApi, type CurrentUser } from '@/shared/session';
-import { store } from '@/shared/store';
+import { store } from '@/app/store';
 import { HeaderSlotOutlet } from '@/shared/ui';
 import { setScreen, stubResizeObserver } from '@/test/media';
 import { pageButton } from '@/test/pagination';

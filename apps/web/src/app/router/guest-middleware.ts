@@ -1,5 +1,5 @@
 import { redirect, type MiddlewareFunction } from 'react-router';
-import { readCurrentUser } from '@/shared/session';
+import { readCurrentUser } from './read-current-user';
 import { routes } from '@/shared/router';
 
 export const guestMiddleware: MiddlewareFunction = async (_, next) => {

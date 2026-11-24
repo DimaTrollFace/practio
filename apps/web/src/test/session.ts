@@ -1,5 +1,5 @@
 import { sessionApi } from '@/shared/session';
-import { store } from '@/shared/store';
+import { store } from '@/app/store';
 
 // The app loads the signed-in user before any private page renders. Doing
 // the same in a test means permission checks see the user from the first

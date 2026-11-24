@@ -2,8 +2,8 @@ import { screen, waitFor, within } from '@testing-library/react';
 import type { UserEvent } from '@testing-library/user-event';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { clearAccessToken, rtkApi } from '@/shared/api';
-import { store } from '@/shared/store';
+import { baseApi, clearAccessToken } from '@/shared/api';
+import { store } from '@/app/store';
 import { HeaderSlotOutlet } from '@/shared/ui';
 import { renderWithProviders } from '@/test/render';
 import { setupUser } from '@/test/user';
@@ -103,7 +103,7 @@ describe('PatientCreatePage', () => {
   beforeEach(() => {
     fetchMock.mockReset();
     clearAccessToken();
-    store.dispatch(rtkApi.util.resetApiState());
+    store.dispatch(baseApi.util.resetApiState());
   });
 
   afterEach(() => {

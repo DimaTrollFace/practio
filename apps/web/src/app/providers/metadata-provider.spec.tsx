@@ -1,7 +1,7 @@
 import { waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { clearAccessToken, rtkApi } from '@/shared/api';
-import { store } from '@/shared/store';
+import { baseApi, clearAccessToken } from '@/shared/api';
+import { store } from '@/app/store';
 import { renderWithProviders } from '@/test/render';
 import { MetadataProvider } from './metadata-provider';
 
@@ -42,7 +42,7 @@ describe('MetadataProvider', () => {
   beforeEach(() => {
     fetchMock.mockReset();
     clearAccessToken();
-    store.dispatch(rtkApi.util.resetApiState());
+    store.dispatch(baseApi.util.resetApiState());
   });
 
   it('shows the clinic title and description without a signed-in user', async () => {

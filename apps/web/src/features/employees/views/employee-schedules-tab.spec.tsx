@@ -3,7 +3,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearAccessToken } from '@/shared/api';
 import { sessionApi, type CurrentUser } from '@/shared/session';
-import { store } from '@/shared/store';
+import { store } from '@/app/store';
 import { setScreen } from '@/test/media';
 import { renderWithProviders } from '@/test/render';
 import { loadCurrentUser } from '@/test/session';

@@ -105,9 +105,16 @@ const boundariesConfig = {
             from: layer('test'),
             allow: { to: [...LAYERS, 'test'].map(publicApi) },
           },
+          // Specs use the test helpers and the real store, to seed or reset
+          // the RTK Query cache.
           {
             from: { file: { categories: 'spec' } },
-            allow: { to: layer('test') },
+            allow: {
+              to: [
+                layer('test'),
+                { element: { type: 'app', fileInternalPath: 'store/**' } },
+              ],
+            },
           },
         ],
       },
@@ -121,7 +128,9 @@ const boundariesConfig = {
 const featureInternalImport =
   'features\\/[^\\/\'"]+\\/(?!index(?:\\.tsx?)?$).+';
 // Imports that reach a top-level src folder, via the @/ alias or a relative path.
-const appImport = '^(@\\/|(\\.{1,2}\\/)+)app(\\/|$)';
+// app/store is left to boundaries/dependencies, which allows it only for type
+// imports from shared/store and for specs.
+const appImport = '^(@\\/|(\\.{1,2}\\/)+)app(\\/(?!store(\\/|$))|$)';
 const featuresImport = '^(@\\/|(\\.{1,2}\\/)+)features(\\/|$)';
 // Relative paths that climb into a top-level src folder, e.g. ../../shared/router.
 const relativeTopLevelImport = '^(\\.\\.\\/)+(app|features|shared|test)(\\/|$)';
@@ -207,7 +216,7 @@ export default [
     ]),
   },
   {
-    files: ['src/shared/api/base-api.ts', 'src/shared/api/rtk-api.ts'],
+    files: ['src/shared/api/base-api.ts'],
     rules: restrictImports(
       [
         featureInternalPattern,

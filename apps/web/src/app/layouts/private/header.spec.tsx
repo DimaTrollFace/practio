@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
 import { sessionApi, type CurrentUser } from '@/shared/session';
 import { readAccessToken, setAccessToken } from '@/shared/api';
-import { store } from '@/shared/store';
+import { store } from '@/app/store';
 import { setScreen } from '@/test/media';
 import { renderWithProviders } from '@/test/render';
 import { PrivateLayout } from './private-layout';

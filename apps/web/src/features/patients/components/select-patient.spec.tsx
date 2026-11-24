@@ -1,8 +1,8 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { clearAccessToken, rtkApi } from '@/shared/api';
-import { store } from '@/shared/store';
+import { baseApi, clearAccessToken } from '@/shared/api';
+import { store } from '@/app/store';
 import { renderWithProviders } from '@/test/render';
 import { setupUser } from '@/test/user';
 import { SelectPatient } from './select-patient';
@@ -92,7 +92,7 @@ describe('SelectPatient', () => {
     fetchMock.mockReset();
     onChange.mockReset();
     clearAccessToken();
-    store.dispatch(rtkApi.util.resetApiState());
+    store.dispatch(baseApi.util.resetApiState());
     respond();
   });
 

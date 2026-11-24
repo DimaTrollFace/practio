@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Provider } from 'react-redux';
 import { clearAccessToken } from '@/shared/api';
-import { store } from '@/shared/store';
+import { store } from '@/app/store';
 import { gendersApi } from '../api/genders';
 import type { Gender } from '../types/gender';
 import { useSourceGenders } from './use-source-genders';

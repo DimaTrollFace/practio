@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearAccessToken } from '@/shared/api';
-import { store } from '@/shared/store';
+import { store } from '@/app/store';
 import { scheduleErrorCode, workingSlotsApi } from './working-slots';
 
 const { fetchMock } = vi.hoisted(() => {

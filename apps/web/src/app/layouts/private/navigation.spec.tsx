@@ -5,7 +5,7 @@ import { MemoryRouter, Route, Routes } from 'react-router';
 import { setScreen } from '@/test/media';
 import { renderWithProviders } from '@/test/render';
 import { sessionApi, type CurrentUser } from '@/shared/session';
-import { store } from '@/shared/store';
+import { store } from '@/app/store';
 import { PrivateLayout } from './private-layout';
 
 const links = [

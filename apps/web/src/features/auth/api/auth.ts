@@ -1,4 +1,4 @@
-import { fetchApi, networkError, rtkApi, type components } from '@/shared/api';
+import { baseApi, fetchApi, networkError, type components } from '@/shared/api';
 import type { ForgotPasswordInput } from '../model/forgot-password-input';
 import type { LoginInput } from '../model/login-input';
 import type { AccessToken } from '../types/access-token';
@@ -6,7 +6,7 @@ import type { AccessToken } from '../types/access-token';
 type ForgotPasswordResult = components['schemas']['ForgotPasswordResponseDto'];
 type ResetPasswordRequest = components['schemas']['ResetPasswordRequestDto'];
 
-export const authApi = rtkApi.injectEndpoints({
+export const authApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
     login: build.mutation<AccessToken, LoginInput>({
       async queryFn(input) {
