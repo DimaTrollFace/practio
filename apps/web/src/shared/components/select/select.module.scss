@@ -16,3 +16,14 @@
 .popupIndicator {
   color: var(--mui-palette-text-disabled);
 }
+
+// The option's icon, before its label and before the selected value.
+.optionIcon {
+  display: inline-flex;
+  flex-shrink: 0;
+  margin-right: 0.8rem;
+
+  svg {
+    font-size: 2rem;
+  }
+}

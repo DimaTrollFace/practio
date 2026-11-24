@@ -19,12 +19,15 @@ import { isRtkApiError } from '@/shared/api';
 import { useFieldProps } from '@/shared/hooks/use-field-props';
 import { useTranslate } from '@/shared/i18n';
 import { useHasPermission } from '@/entities/session';
-import { useSourceAppointmentStatuses } from '../hooks/use-source-appointment-statuses';
+import {
+  type AppointmentStatusOption,
+  useSourceAppointmentStatuses,
+} from '../hooks/use-source-appointment-statuses';
 import { DatePicker } from '@/shared/components/date-picker';
 import { Input } from '@/shared/components/input';
 import { ListResultError } from '@/shared/components/list-result';
 import { Loading } from '@/shared/components/loading';
-import { Select, type SelectOption } from '@/shared/components/select';
+import { Select } from '@/shared/components/select';
 import { TimePicker } from '@/shared/components/time-picker';
 import {
   useAppointmentQuery,
@@ -42,6 +45,10 @@ import styles from './appointment-form-dialog.module.scss';
 
 // Built once: a new resolver each render is wasted work.
 const resolver = yupResolver(appointmentInputSchema);
+
+const getStatusIcon = ({ Icon, mainColor }: AppointmentStatusOption) => (
+  <Icon fontSize="small" sx={{ color: mainColor }} />
+);
 
 export interface AppointmentFormDialogProps {
   /** The appointment to edit, loaded by the dialog; without it the dialog creates one. */
@@ -267,10 +274,11 @@ export function AppointmentFormDialog({
                     getFieldProps(renderProps);
 
                   return (
-                    <Select<SelectOption<AppointmentStatus>, AppointmentStatus>
+                    <Select<AppointmentStatusOption, AppointmentStatus>
                       {...fieldProps}
                       onChange={(_event, value) => onChange(value)}
                       options={statusOptions}
+                      getOptionIcon={getStatusIcon}
                       className={styles.wide}
                       readOnly={isLocked}
                       required

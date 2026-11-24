@@ -3,6 +3,7 @@ import type { ReactNode } from 'react';
 import { I18nextProvider } from 'react-i18next';
 import { describe, expect, it } from 'vitest';
 import { i18n } from '@/shared/i18n';
+import { getAppointmentStatusConfig } from '../utils/appointment-status-config';
 import { useSourceAppointmentStatuses } from './use-source-appointment-statuses';
 
 function I18nWrapper({ children }: { children: ReactNode }) {
@@ -16,14 +17,26 @@ describe('useSourceAppointmentStatuses', () => {
       wrapper: I18nWrapper,
     });
 
-    expect(result.current.data).toEqual([
-      { id: 'scheduled', title: 'appointment-status-scheduled' },
-      { id: 'confirmed', title: 'appointment-status-confirmed' },
-      { id: 'arrived', title: 'appointment-status-arrived' },
-      { id: 'completed', title: 'appointment-status-completed' },
-      { id: 'cancelled', title: 'appointment-status-cancelled' },
-      { id: 'no-show', title: 'appointment-status-no-show' },
-    ]);
+    expect(result.current.data.map(({ id, title }) => ({ id, title }))).toEqual(
+      [
+        { id: 'scheduled', title: 'appointment-status-scheduled' },
+        { id: 'confirmed', title: 'appointment-status-confirmed' },
+        { id: 'arrived', title: 'appointment-status-arrived' },
+        { id: 'completed', title: 'appointment-status-completed' },
+        { id: 'cancelled', title: 'appointment-status-cancelled' },
+        { id: 'no-show', title: 'appointment-status-no-show' },
+      ],
+    );
+  });
+
+  it('gives every option the icon and colors of its status', () => {
+    const { result } = renderHook(() => useSourceAppointmentStatuses(), {
+      wrapper: I18nWrapper,
+    });
+
+    for (const option of result.current.data) {
+      expect(option).toMatchObject(getAppointmentStatusConfig(option.id));
+    }
   });
 
   it('keeps the same array across renders', () => {

@@ -10,18 +10,19 @@ $margin: 2px;
   padding: 0.2rem 0.6rem;
   box-sizing: border-box;
   overflow: hidden;
+  border-left: 3px solid var(--status-main);
   border-radius: 4px;
   font-size: 1.2rem;
   line-height: 1.3;
-  color: var(--mui-palette-primary-contrastText);
-  background-color: var(--mui-palette-primary-main);
+  color: var(--mui-palette-text-primary);
+  // --status-main and --status-light are set inline from the status.
+  background-color: var(--status-light);
   cursor: pointer;
 }
 
 // Cancelled or no-show: the time is free again.
 .freed {
   color: var(--mui-palette-text-secondary);
-  background-color: var(--mui-palette-action-selected);
   text-decoration: line-through;
 }
 
@@ -31,8 +32,22 @@ $margin: 2px;
   cursor: grabbing;
 }
 
-// The patient on the first line.
+// The first line: the status icon and the patient.
+.header {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.icon {
+  flex-shrink: 0;
+  font-size: 1.4rem;
+  color: var(--status-main);
+}
+
 .patient {
+  min-width: 0;
   overflow: hidden;
   font-weight: 500;
   white-space: nowrap;

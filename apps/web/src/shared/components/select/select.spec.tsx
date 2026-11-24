@@ -56,4 +56,26 @@ describe('Select', () => {
         .getAttribute('aria-disabled'),
     ).toBe('true');
   });
+
+  it('draws the option icon in the list and before the selected value', async () => {
+    const user = userEvent.setup();
+    renderWithProviders(
+      <Select
+        options={OPTIONS}
+        value={2}
+        onChange={vi.fn()}
+        getOptionIcon={(option) => <span data-testid={`icon-${option.id}`} />}
+      />,
+    );
+
+    expect(screen.getByTestId('icon-2')).toBeTruthy();
+
+    const list = await openList(user);
+
+    expect(
+      within(list.getByRole('option', { name: 'Cardiology' })).getByTestId(
+        'icon-1',
+      ),
+    ).toBeTruthy();
+  });
 });

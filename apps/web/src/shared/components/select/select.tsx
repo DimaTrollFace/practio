@@ -68,6 +68,8 @@ export type SelectProps<
   required?: boolean;
   error?: boolean;
   helperText?: ReactNode;
+  /** Drawn before the option's label, and before the selected value in a single select. */
+  getOptionIcon?: (option: Option) => ReactNode;
 };
 
 // The defaults assume the SelectOption shape; any other shape must pass its own getters.
@@ -102,13 +104,40 @@ const Component = <
   getOptionValue = getDefaultOptionValue as (option: Option) => Value,
   getOptionLabel = getDefaultOptionLabel,
   getOptionDisabled = isDefaultOptionDisabled,
+  getOptionIcon,
   ...rest
 }: SelectProps<Option, Value, Multiple, DisableClearable>) => {
   const { t } = useTranslate();
 
+  const renderIcon = (option: Option) => (
+    <span className={styles.optionIcon}>{getOptionIcon?.(option)}</span>
+  );
+
+  // The selected option of a single select, to show its icon in the input.
+  const selectedOption =
+    getOptionIcon && !rest.multiple && rest.value != null
+      ? rest.options.find((option) => getOptionValue(option) === rest.value)
+      : undefined;
+
   const renderDefaultInput = (params: AutocompleteRenderInputParams) => (
     <Input
       {...params}
+      slotProps={
+        selectedOption === undefined
+          ? params.slotProps
+          : {
+              ...params.slotProps,
+              input: {
+                ...params.slotProps.input,
+                startAdornment: (
+                  <>
+                    {renderIcon(selectedOption)}
+                    {params.slotProps.input.startAdornment}
+                  </>
+                ),
+              },
+            }
+      }
       inputRef={ref}
       label={label}
       placeholder={placeholder}
@@ -127,6 +156,7 @@ const Component = <
     option: Option,
   ) => (
     <li key={key} {...props} data-option={String(getOptionValue(option))}>
+      {getOptionIcon && renderIcon(option)}
       {getOptionLabel(option)}
     </li>
   );
