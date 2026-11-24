@@ -5,7 +5,8 @@ import type {
   FieldPath,
   FieldValues,
 } from 'react-hook-form';
-import { type InputProps, onKey } from '@/shared/ui';
+import type { InputProps } from '@/shared/components/input';
+import { onKey } from '@/shared/utils/event-handlers';
 import {
   type FieldRenderProps,
   useFieldProps,

@@ -1,6 +1,6 @@
 import { dayjs } from '@practio/dates';
 import { Typography } from '@mui/material';
-import { TemplateDate } from '@/shared/ui';
+import { TemplateDate } from '@/shared/components/templates';
 
 export interface TemplateBirthDateProps {
   /** `YYYY-MM-DD`, or null when unknown. */

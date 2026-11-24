@@ -8,7 +8,9 @@ import {
 import { useTranslate } from '@/shared/i18n';
 import { useListStateContext } from '@/shared/list-state';
 import { useSourceRoles } from '@/shared/sources';
-import { FilterPanel, Input, Select } from '@/shared/ui';
+import { FilterPanel } from '@/shared/components/filter-panel';
+import { Input } from '@/shared/components/input';
+import { Select } from '@/shared/components/select';
 import type { EmployeesListFilters } from '../model/employees-list-params';
 import { Grid } from '@mui/material';
 

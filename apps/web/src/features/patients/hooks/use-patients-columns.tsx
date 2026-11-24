@@ -3,7 +3,11 @@ import { createColumnHelper } from '@tanstack/react-table';
 import { useMemo } from 'react';
 import { useSourceGenders } from '@/features/genders';
 import { useTranslate } from '@/shared/i18n';
-import { TemplateDate, TemplateEmail, TemplateUser } from '@/shared/ui';
+import {
+  TemplateDate,
+  TemplateEmail,
+  TemplateUser,
+} from '@/shared/components/templates';
 import { PatientActions } from '../components/patient-actions';
 import { TemplateBirthDate } from '../components/template-birth-date';
 import { patientsTableFeatures } from '../model/patients-table-features';

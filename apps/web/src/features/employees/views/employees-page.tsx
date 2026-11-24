@@ -9,12 +9,12 @@ import { useHasPermission } from '@/shared/session';
 import {
   DataGridContainer,
   DataGridSegment,
-  HeaderActions,
-  HeaderSlotContent,
-  ListResult,
-  Pagination,
-  RefreshButton,
-} from '@/shared/ui';
+} from '@/shared/components/data-grid';
+import { HeaderActions } from '@/shared/components/header-actions';
+import { HeaderSlotContent } from '@/shared/components/header-slot';
+import { ListResult } from '@/shared/components/list-result';
+import { Pagination } from '@/shared/components/pagination';
+import { RefreshButton } from '@/shared/components/refresh-button';
 import { useEmployeesQuery } from '../api/employees';
 import { EmployeesDataProvider } from '../components/employees-data-provider';
 import { EmployeesFilters } from '../components/employees-filters';

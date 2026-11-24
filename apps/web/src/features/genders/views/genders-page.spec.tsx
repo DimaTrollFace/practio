@@ -3,7 +3,7 @@ import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearAccessToken } from '@/shared/api';
 import { store } from '@/app/store';
-import { HeaderSlotOutlet } from '@/shared/ui';
+import { HeaderSlotOutlet } from '@/shared/components/header-slot';
 import { renderWithProviders } from '@/test/render';
 import { setupUser } from '@/test/user';
 import { gendersApi } from '../api/genders';

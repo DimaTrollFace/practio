@@ -1,6 +1,6 @@
 import { resolvePath } from 'react-router';
 import type { Permission } from '@practio/permissions';
-import type { NavigationItemOption } from '@/shared/ui';
+import type { NavigationItemOption } from '@/shared/components/navigation-item';
 import { permissionForPath } from '@/shared/router';
 
 // Keeps the items the role may open. The route guard reads the same map

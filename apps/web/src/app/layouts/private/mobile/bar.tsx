@@ -1,7 +1,7 @@
 import { Menu } from '@mui/icons-material';
 import { IconButton } from '@mui/material';
 import { useTranslate } from '@/shared/i18n';
-import { HeaderSlotOutlet } from '@/shared/ui';
+import { HeaderSlotOutlet } from '@/shared/components/header-slot';
 import { UserMenu } from '../header/user-menu';
 import styles from './bar.module.scss';
 

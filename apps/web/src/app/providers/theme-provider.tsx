@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import CssBaseline from '@mui/material/CssBaseline';
 import { ThemeProvider as MuiThemeProvider } from '@mui/material/styles';
-import { theme } from '@/shared/ui';
+import { theme } from '@/shared/config/theme';
 import { CacheProvider } from '@emotion/react';
 import createCache from '@emotion/cache';
 

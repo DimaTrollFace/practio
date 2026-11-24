@@ -4,12 +4,12 @@ import { useTranslate } from '@/shared/i18n';
 import {
   DataGridContainer,
   DataGridSegment,
-  HeaderActions,
-  HeaderSlotContent,
-  ListResult,
-  RefreshButton,
-  useOpen,
-} from '@/shared/ui';
+} from '@/shared/components/data-grid';
+import { HeaderActions } from '@/shared/components/header-actions';
+import { HeaderSlotContent } from '@/shared/components/header-slot';
+import { ListResult } from '@/shared/components/list-result';
+import { RefreshButton } from '@/shared/components/refresh-button';
+import { useOpen } from '@/shared/hooks/use-open';
 import { useGendersQuery } from '../api/genders';
 import { GenderFormDialog } from '../components/gender-form-dialog';
 import { GendersTable } from '../components/genders-table';

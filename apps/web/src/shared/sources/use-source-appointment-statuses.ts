@@ -4,7 +4,7 @@ import {
 } from '@practio/appointments';
 import { useMemo } from 'react';
 import { useTranslate } from '@/shared/i18n';
-import type { SelectOption } from '@/shared/ui';
+import type { SelectOption } from '@/shared/components/select';
 
 /** Every appointment status as a select option with its translated name. */
 export function useSourceAppointmentStatuses(): {

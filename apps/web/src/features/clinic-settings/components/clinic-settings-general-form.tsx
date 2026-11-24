@@ -4,7 +4,8 @@ import { Controller, useFormContext } from 'react-hook-form';
 import { UnsavedChangesGuard, useFieldProps } from '@/shared/form';
 import { useTranslate } from '@/shared/i18n';
 import { useSourceTimezones } from '@/shared/sources';
-import { Input, Select } from '@/shared/ui';
+import { Input } from '@/shared/components/input';
+import { Select } from '@/shared/components/select';
 import type { ClinicSettingsInput } from '../model/clinic-settings-input';
 import styles from './clinic-settings-general-form.module.scss';
 

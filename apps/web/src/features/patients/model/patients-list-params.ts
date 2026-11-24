@@ -6,7 +6,7 @@ import {
   SORT_ORDERS,
   toApiSort,
 } from '@/shared/list-state';
-import { DEFAULT_PAGE_SIZE_OPTIONS } from '@/shared/ui';
+import { DEFAULT_PAGE_SIZE_OPTIONS } from '@/shared/components/pagination';
 
 type ApiSortField = NonNullable<
   NonNullable<

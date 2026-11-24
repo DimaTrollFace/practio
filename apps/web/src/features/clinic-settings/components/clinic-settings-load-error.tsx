@@ -1,7 +1,7 @@
 import { CloudOffOutlined, RefreshOutlined } from '@mui/icons-material';
 import { Button } from '@mui/material';
 import { useTranslate } from '@/shared/i18n';
-import { PageState } from '@/shared/ui';
+import { PageState } from '@/shared/components/page-state';
 
 export interface ClinicSettingsLoadErrorProps {
   /** Loads again. */

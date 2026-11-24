@@ -1,4 +1,4 @@
-import { useOpen } from '@/shared/ui';
+import { useOpen } from '@/shared/hooks/use-open';
 import { MobileBar } from './bar';
 import { NavigationDrawer } from './drawer';
 

@@ -1,4 +1,4 @@
-import { DataTable } from '@/shared/ui';
+import { DataTable } from '@/shared/components/table';
 import { usePermissionsTable } from '../hooks/use-permissions-table';
 import styles from './permissions-matrix.module.scss';
 

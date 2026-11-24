@@ -1,7 +1,7 @@
 import { useMediaQuery, useTheme } from '@mui/material';
 import { useState } from 'react';
 import { Outlet } from 'react-router';
-import { NativeScroll } from '@/shared/ui';
+import { NativeScroll } from '@/shared/components/native-scroll';
 import { PrivateHeader } from './header';
 import { MobileNavigation } from './mobile';
 import { NavigationRail } from './rail';

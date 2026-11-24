@@ -4,12 +4,12 @@ import MoreHorizRoundedIcon from '@mui/icons-material/MoreHorizRounded';
 import { IconButton, Typography } from '@mui/material';
 import { type KeyboardEvent, useMemo, useState } from 'react';
 import { useFormatDate, useTranslate } from '@/shared/i18n';
+import { DialogConfirm } from '@/shared/components/confirm-dialog';
 import {
-  DialogConfirm,
   MenuButton,
   type MenuButtonItem,
-  useOpen,
-} from '@/shared/ui';
+} from '@/shared/components/menu-button';
+import { useOpen } from '@/shared/hooks/use-open';
 import type { WorkingSlot } from './types';
 import { BaseWorkingSlotCardContainer } from './base-working-slot-card-container';
 import styles from './base-working-slot-view.module.scss';

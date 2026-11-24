@@ -14,7 +14,9 @@ import { toast } from 'react-toastify';
 import { isRtkApiError } from '@/shared/api';
 import { useFieldProps } from '@/shared/form';
 import { useTranslate } from '@/shared/i18n';
-import { Input, ListResultError, Loading } from '@/shared/ui';
+import { Input } from '@/shared/components/input';
+import { ListResultError } from '@/shared/components/list-result';
+import { Loading } from '@/shared/components/loading';
 import {
   useCreateGenderMutation,
   useGenderQuery,

@@ -1,6 +1,6 @@
 import clsx from 'clsx';
 import { type ComponentProps, useMemo } from 'react';
-import { Loading } from '@/shared/ui';
+import { Loading } from '@/shared/components/loading';
 import { useWorkingSlotOverridesQuery } from '../../api/working-slot-overrides';
 import type { Week } from '../../hooks/use-week';
 import { toWorkingSlotOverrideSchedule } from '../../model/working-slot-override-schedule';

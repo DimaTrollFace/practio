@@ -7,7 +7,7 @@ import {
 import { Button } from '@mui/material';
 import { useTranslate } from '@/shared/i18n';
 import { routes, useGoBack } from '@/shared/router';
-import { PageState } from '@/shared/ui';
+import { PageState } from '@/shared/components/page-state';
 
 // The API answers 400 for an id that is not a UUID (a hand-edited URL) and
 // 404 for one it doesn't know. Neither changes on retry.

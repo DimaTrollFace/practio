@@ -1,7 +1,11 @@
 import { CalendarTodayOutlined, MailOutlined } from '@mui/icons-material';
 import { Chip } from '@mui/material';
 import { useTranslate } from '@/shared/i18n';
-import { TemplateDate, TemplateEmail, TemplateUser } from '@/shared/ui';
+import {
+  TemplateDate,
+  TemplateEmail,
+  TemplateUser,
+} from '@/shared/components/templates';
 import type { Employee } from '../types/employee';
 import { EmployeeActions } from './employee-actions';
 import styles from './employee-card.module.scss';

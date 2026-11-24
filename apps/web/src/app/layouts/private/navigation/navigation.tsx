@@ -2,7 +2,10 @@ import { useMemo } from 'react';
 import { List, Typography } from '@mui/material';
 import { useTranslate } from '@/shared/i18n';
 import { useHasPermission } from '@/shared/session';
-import { NavigationItem, NavigationItemOption } from '@/shared/ui';
+import {
+  NavigationItem,
+  NavigationItemOption,
+} from '@/shared/components/navigation-item';
 import { routes } from '@/shared/router';
 import {
   BadgeOutlined,

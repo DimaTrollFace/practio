@@ -7,7 +7,7 @@ import {
 import { Button } from '@mui/material';
 import { useTranslate } from '@/shared/i18n';
 import { routes, useGoBack } from '@/shared/router';
-import { PageState } from '@/shared/ui';
+import { PageState } from '@/shared/components/page-state';
 
 const NOT_FOUND = 404;
 

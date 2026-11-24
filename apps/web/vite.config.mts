@@ -3,7 +3,7 @@ import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import { nxReadySignal } from '@nx/vite/plugins/nx-ready-signal.plugin';
-import { breakpointsToSassMap } from './src/shared/ui/breakpoints';
+import { breakpointsToSassMap } from './src/shared/config/breakpoints';
 
 const apiProxy = {
   '/api': {
@@ -37,11 +37,11 @@ export default defineConfig(() => ({
   css: {
     preprocessorOptions: {
       scss: {
-        // Breakpoints live in src/shared/ui/breakpoints.ts; every SCSS file
+        // Breakpoints live in src/shared/config/breakpoints.ts; every SCSS file
         // gets them as `media.up(sm)` / `media.down(sm)`.
         additionalData: `@use "${resolve(
           import.meta.dirname,
-          'src/shared/ui/styles/media',
+          'src/shared/config/media',
         )}" as media with ($breakpoints: ${breakpointsToSassMap()});\n`,
       },
     },

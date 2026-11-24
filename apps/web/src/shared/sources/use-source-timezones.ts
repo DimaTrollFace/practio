@@ -1,4 +1,4 @@
-import type { SelectOption } from '@/shared/ui';
+import type { SelectOption } from '@/shared/components/select';
 
 /**
  * Every IANA time zone the browser knows, sorted. Some browsers leave UTC out

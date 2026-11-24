@@ -1,6 +1,6 @@
 import { Mail } from '@mui/icons-material';
 import { InputAdornment } from '@mui/material';
-import { Input, type InputProps } from '@/shared/ui';
+import { Input, type InputProps } from '@/shared/components/input';
 
 export function InputEmail(props: InputProps) {
   return (

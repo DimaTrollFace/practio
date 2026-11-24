@@ -3,8 +3,8 @@ import { useTranslate } from '@/shared/i18n';
 import {
   DataGridContainer,
   DataGridSegment,
-  HeaderSlotContent,
-} from '@/shared/ui';
+} from '@/shared/components/data-grid';
+import { HeaderSlotContent } from '@/shared/components/header-slot';
 import { PermissionsMatrix } from '../components/permissions-matrix';
 
 // Read-only: roles and their permissions are fixed in @practio/permissions.

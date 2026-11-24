@@ -12,7 +12,8 @@ import { LEAVE_WITHOUT_ASKING } from '@/shared/form';
 import { useTranslate } from '@/shared/i18n';
 import { routes, useGoBack } from '@/shared/router';
 import { useHasPermission } from '@/shared/session';
-import { InnerPageFooter, Loading } from '@/shared/ui';
+import { InnerPageFooter } from '@/shared/components/inner-page';
+import { Loading } from '@/shared/components/loading';
 import { usePatientQuery, useUpdatePatientMutation } from '../api/patients';
 import {
   PatientGeneralForm,

@@ -1,4 +1,8 @@
-import { Select, type SelectProps, useAutocompleteRemote } from '@/shared/ui';
+import {
+  Select,
+  useAutocompleteRemote,
+  type SelectProps,
+} from '@/shared/components/select';
 import {
   useLazyPatientsSourceByIdsQuery,
   useLazyPatientsSourceQuery,

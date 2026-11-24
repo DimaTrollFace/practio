@@ -8,7 +8,9 @@ import {
   useFieldProps,
 } from '@/shared/form';
 import { useTranslate } from '@/shared/i18n';
-import { DatePicker, Input, Select } from '@/shared/ui';
+import { DatePicker } from '@/shared/components/date-picker';
+import { Input } from '@/shared/components/input';
+import { Select } from '@/shared/components/select';
 import type { PatientInput } from '../model/patient-input';
 import type { PatientFormErrors } from '../model/patient-server-errors';
 import styles from './patient-general-form.module.scss';

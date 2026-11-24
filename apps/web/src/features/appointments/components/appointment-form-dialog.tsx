@@ -20,14 +20,11 @@ import { useFieldProps } from '@/shared/form';
 import { useTranslate } from '@/shared/i18n';
 import { useHasPermission } from '@/shared/session';
 import { useSourceAppointmentStatuses } from '@/shared/sources';
-import {
-  DatePicker,
-  Input,
-  ListResultError,
-  Loading,
-  Select,
-  type SelectOption,
-} from '@/shared/ui';
+import { DatePicker } from '@/shared/components/date-picker';
+import { Input } from '@/shared/components/input';
+import { ListResultError } from '@/shared/components/list-result';
+import { Loading } from '@/shared/components/loading';
+import { Select, type SelectOption } from '@/shared/components/select';
 import {
   useAppointmentQuery,
   useCreateAppointmentMutation,

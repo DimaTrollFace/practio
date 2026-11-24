@@ -1,7 +1,7 @@
 import { DeleteOutlined, EditOutlined } from '@mui/icons-material';
 import { IconButton } from '@mui/material';
 import { useTranslate } from '@/shared/i18n';
-import { useOpen } from '@/shared/ui';
+import { useOpen } from '@/shared/hooks/use-open';
 import { useGenderDelete } from '../hooks/use-gender-delete';
 import type { Gender } from '../types/gender';
 import { GenderFormDialog } from './gender-form-dialog';

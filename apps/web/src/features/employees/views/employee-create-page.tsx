@@ -8,7 +8,7 @@ import { isRtkApiError } from '@/shared/api';
 import { LEAVE_WITHOUT_ASKING } from '@/shared/form';
 import { useTranslate } from '@/shared/i18n';
 import { routes, useGoBack } from '@/shared/router';
-import { InnerPageFooter } from '@/shared/ui';
+import { InnerPageFooter } from '@/shared/components/inner-page';
 import { useCreateEmployeeMutation } from '../api/employees';
 import {
   EmployeeGeneralForm,

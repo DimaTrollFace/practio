@@ -1,4 +1,4 @@
-import { DataTable } from '@/shared/ui';
+import { DataTable } from '@/shared/components/table';
 import { useEmployeesTable } from '../hooks/use-employees-table';
 import type { Employee } from '../types/employee';
 

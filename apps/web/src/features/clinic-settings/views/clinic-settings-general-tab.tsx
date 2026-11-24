@@ -7,7 +7,8 @@ import { toast } from 'react-toastify';
 import { isRtkApiError } from '@/shared/api';
 import { useTranslate } from '@/shared/i18n';
 import { useHasPermission } from '@/shared/session';
-import { InnerPageFooter, Loading } from '@/shared/ui';
+import { InnerPageFooter } from '@/shared/components/inner-page';
+import { Loading } from '@/shared/components/loading';
 import {
   useClinicSettingsQuery,
   useUpdateClinicSettingsMutation,

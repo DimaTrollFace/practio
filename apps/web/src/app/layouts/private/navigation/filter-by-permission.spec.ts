@@ -1,7 +1,7 @@
 import { Permission } from '@practio/permissions';
 import { describe, expect, it } from 'vitest';
 import { routes } from '@/shared/router';
-import type { NavigationItemOption } from '@/shared/ui';
+import type { NavigationItemOption } from '@/shared/components/navigation-item';
 import { filterByPermission } from './filter-by-permission';
 
 // An item shows as its title; a group as [title, [page titles]].

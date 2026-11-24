@@ -4,7 +4,8 @@ import { toast } from 'react-toastify';
 import { isRtkApiError } from '@/shared/api';
 import { useTranslate } from '@/shared/i18n';
 import { useCurrentUserQuery, useHasPermission } from '@/shared/session';
-import { DialogConfirm, useOpen } from '@/shared/ui';
+import { DialogConfirm } from '@/shared/components/confirm-dialog';
+import { useOpen } from '@/shared/hooks/use-open';
 import { useDeleteEmployeeMutation } from '../api/employees';
 import type { Employee } from '../types/employee';
 

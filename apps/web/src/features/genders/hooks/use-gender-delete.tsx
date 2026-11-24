@@ -2,7 +2,8 @@ import type { ReactNode } from 'react';
 import { toast } from 'react-toastify';
 import { isRtkApiError } from '@/shared/api';
 import { useTranslate } from '@/shared/i18n';
-import { DialogConfirm, useOpen } from '@/shared/ui';
+import { DialogConfirm } from '@/shared/components/confirm-dialog';
+import { useOpen } from '@/shared/hooks/use-open';
 import { useDeleteGenderMutation } from '../api/genders';
 import type { Gender } from '../types/gender';
 

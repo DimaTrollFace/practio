@@ -8,7 +8,8 @@ import {
 } from '@/shared/form';
 import { useTranslate } from '@/shared/i18n';
 import { useSourceRoles } from '@/shared/sources';
-import { Input, Select } from '@/shared/ui';
+import { Input } from '@/shared/components/input';
+import { Select } from '@/shared/components/select';
 import type { EmployeeInput } from '../model/employee-input';
 import styles from './employee-general-form.module.scss';
 

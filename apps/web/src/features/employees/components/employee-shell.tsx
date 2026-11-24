@@ -3,7 +3,8 @@ import { Button, Typography } from '@mui/material';
 import type { ReactNode } from 'react';
 import { useTranslate } from '@/shared/i18n';
 import { routes, useGoBack } from '@/shared/router';
-import { HeaderActions, InnerPage } from '@/shared/ui';
+import { HeaderActions } from '@/shared/components/header-actions';
+import { InnerPage } from '@/shared/components/inner-page';
 import { EmployeeTabs } from './employee-tabs';
 
 export interface EmployeeShellProps {

@@ -1,7 +1,7 @@
 import { Typography } from '@mui/material';
 import type { ReactNode } from 'react';
 import { useTranslate } from '@/shared/i18n';
-import { InnerPage } from '@/shared/ui';
+import { InnerPage } from '@/shared/components/inner-page';
 import { ClinicSettingsTabs } from './clinic-settings-tabs';
 
 export interface ClinicSettingsShellProps {

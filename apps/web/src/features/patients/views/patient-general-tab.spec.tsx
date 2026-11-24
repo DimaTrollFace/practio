@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { baseApi, clearAccessToken } from '@/shared/api';
 import type { CurrentUser } from '@/shared/session';
 import { store } from '@/app/store';
-import { HeaderSlotOutlet } from '@/shared/ui';
+import { HeaderSlotOutlet } from '@/shared/components/header-slot';
 import { renderWithProviders } from '@/test/render';
 import { setupUser } from '@/test/user';
 import { PatientGeneralTab } from './patient-general-tab';

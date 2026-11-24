@@ -1,7 +1,7 @@
 import { type Role, ROLES } from '@practio/permissions';
 import { useMemo } from 'react';
 import { useTranslate } from '@/shared/i18n';
-import type { SelectOption } from '@/shared/ui';
+import type { SelectOption } from '@/shared/components/select';
 
 /** Every role as a select option with its translated name. */
 export function useSourceRoles(): { data: SelectOption<Role>[] } {

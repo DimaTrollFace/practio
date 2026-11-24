@@ -1,4 +1,4 @@
-import { DataTable } from '@/shared/ui';
+import { DataTable } from '@/shared/components/table';
 import { usePatientsTable } from '../hooks/use-patients-table';
 import type { Patient } from '../types/patient';
 

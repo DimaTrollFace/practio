@@ -1,4 +1,4 @@
-import { DataTable } from '@/shared/ui';
+import { DataTable } from '@/shared/components/table';
 import { useGendersTable } from '../hooks/use-genders-table';
 import type { Gender } from '../types/gender';
 

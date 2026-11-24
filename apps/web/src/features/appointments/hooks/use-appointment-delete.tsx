@@ -4,7 +4,8 @@ import { toast } from 'react-toastify';
 import { formatPatientName } from '@/features/patients';
 import { isRtkApiError } from '@/shared/api';
 import { useTranslate } from '@/shared/i18n';
-import { DialogConfirm, useOpen } from '@/shared/ui';
+import { DialogConfirm } from '@/shared/components/confirm-dialog';
+import { useOpen } from '@/shared/hooks/use-open';
 import { useDeleteAppointmentMutation } from '../api/appointments';
 import type { Appointment } from '../types/appointment';
 
