@@ -128,9 +128,7 @@ void i18n.use(initReactI18next).init({
         'employee-schedule-override-delete-failed':
           "Couldn't delete the override. Try again.",
         'start-time-label': 'Start',
-        'start-time-placeholder': '09:00',
         'end-time-label': 'End',
-        'end-time-placeholder': '18:00',
         'first-name-label': 'First name',
         'first-name-placeholder': 'Ada',
         'last-name-label': 'Last name',

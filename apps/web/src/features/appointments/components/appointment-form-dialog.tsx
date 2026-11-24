@@ -25,6 +25,7 @@ import { Input } from '@/shared/components/input';
 import { ListResultError } from '@/shared/components/list-result';
 import { Loading } from '@/shared/components/loading';
 import { Select, type SelectOption } from '@/shared/components/select';
+import { TimePicker } from '@/shared/components/time-picker';
 import {
   useAppointmentQuery,
   useCreateAppointmentMutation,
@@ -225,30 +226,38 @@ export function AppointmentFormDialog({
               <Controller
                 control={control}
                 name="startTime"
-                render={(renderProps) => (
-                  <Input
-                    {...getFieldProps(renderProps)}
-                    type="time"
-                    required
-                    disableClearable
-                    readOnly={isLocked}
-                    data-testid="appointment-start-time"
-                  />
-                )}
+                render={(renderProps) => {
+                  const { ref, placeholder, ...fieldProps } =
+                    getFieldProps(renderProps);
+
+                  return (
+                    <TimePicker
+                      {...fieldProps}
+                      inputRef={ref}
+                      required
+                      readOnly={isLocked}
+                      data-testid="appointment-start-time"
+                    />
+                  );
+                }}
               />
               <Controller
                 control={control}
                 name="endTime"
-                render={(renderProps) => (
-                  <Input
-                    {...getFieldProps(renderProps)}
-                    type="time"
-                    required
-                    disableClearable
-                    readOnly={isLocked}
-                    data-testid="appointment-end-time"
-                  />
-                )}
+                render={(renderProps) => {
+                  const { ref, placeholder, ...fieldProps } =
+                    getFieldProps(renderProps);
+
+                  return (
+                    <TimePicker
+                      {...fieldProps}
+                      inputRef={ref}
+                      required
+                      readOnly={isLocked}
+                      data-testid="appointment-end-time"
+                    />
+                  );
+                }}
               />
               <Controller
                 control={control}

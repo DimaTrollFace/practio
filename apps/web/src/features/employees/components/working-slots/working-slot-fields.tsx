@@ -1,6 +1,6 @@
 import { Controller, useFormContext } from 'react-hook-form';
 import { useFieldProps } from '@/shared/hooks/use-field-props';
-import { Input } from '@/shared/components/input';
+import { TimePicker } from '@/shared/components/time-picker';
 import type { WorkingSlotInput } from '../../utils/working-slot-input';
 import styles from './working-slot-fields.module.scss';
 
@@ -18,32 +18,41 @@ export function WorkingSlotFields({ disabled }: WorkingSlotFieldsProps) {
       <Controller
         control={control}
         name="startTime"
-        render={(renderProps) => (
-          <Input
-            {...getFieldProps(renderProps)}
-            type="time"
-            size="small"
-            required
-            disableClearable
-            disabled={disabled}
-            data-testid="working-slot-start-time"
-          />
-        )}
+        render={(renderProps) => {
+          const { ref, placeholder, ...fieldProps } =
+            getFieldProps(renderProps);
+
+          return (
+            <TimePicker
+              {...fieldProps}
+              // RHF focuses the first invalid field through this ref.
+              inputRef={ref}
+              size="small"
+              required
+              disabled={disabled}
+              data-testid="working-slot-start-time"
+            />
+          );
+        }}
       />
       <Controller
         control={control}
         name="endTime"
-        render={(renderProps) => (
-          <Input
-            {...getFieldProps(renderProps)}
-            type="time"
-            size="small"
-            required
-            disableClearable
-            disabled={disabled}
-            data-testid="working-slot-end-time"
-          />
-        )}
+        render={(renderProps) => {
+          const { ref, placeholder, ...fieldProps } =
+            getFieldProps(renderProps);
+
+          return (
+            <TimePicker
+              {...fieldProps}
+              inputRef={ref}
+              size="small"
+              required
+              disabled={disabled}
+              data-testid="working-slot-end-time"
+            />
+          );
+        }}
       />
     </div>
   );
