@@ -18,8 +18,9 @@ const {
   useLazyCurrentUserQuery: vi.fn(),
 }));
 
-vi.mock('@/features/auth', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/features/auth')>()),
+// The forms take their mutations from here, not from the feature's index.
+vi.mock('@/features/auth/api/auth-api', async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   useLoginMutation,
 }));
 
