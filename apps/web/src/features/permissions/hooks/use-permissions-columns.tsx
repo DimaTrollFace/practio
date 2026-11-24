@@ -4,8 +4,8 @@ import { createColumnHelper } from '@tanstack/react-table';
 import { useMemo } from 'react';
 import { useTranslate } from '@/shared/i18n';
 import { GrantCell } from '../components/grant-cell';
-import type { PermissionRow } from '../model/permission-rows';
-import { permissionsTableFeatures } from '../model/permissions-table-features';
+import type { PermissionRow } from '../utils/permission-rows';
+import { permissionsTableFeatures } from '../constants/permissions-table-features';
 
 export const PERMISSION_COLUMN = 'permission';
 

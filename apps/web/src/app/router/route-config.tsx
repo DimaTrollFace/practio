@@ -3,11 +3,11 @@ import {
   loadForgotPasswordPage,
   loadLoginPage,
   loadResetPasswordPage,
-} from '@/features/auth';
+} from '@/pages/auth';
 import {
   loadClinicSettingsGeneralTab,
   loadClinicSettingsLayout,
-} from '@/features/clinic-settings';
+} from '@/pages/clinic-settings';
 import { loadGendersPage } from '@/pages/genders';
 import {
   loadEmployeeCreatePage,
@@ -22,7 +22,7 @@ import {
   loadPatientLayout,
   loadPatientsPage,
 } from '@/pages/patients';
-import { loadPermissionsPage } from '@/features/permissions';
+import { loadPermissionsPage } from '@/pages/permissions';
 import { App } from '@/app/app';
 import {
   loadLoginLayout,

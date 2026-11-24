@@ -9,14 +9,14 @@ import { toast } from 'react-toastify';
 import { routes } from '@/shared/config/routes';
 import { useFieldProps } from '@/shared/hooks/use-field-props';
 import { useTranslate } from '@/shared/i18n';
-import { apiErrorCode } from '../api/api-error-code';
 import { isRtkApiError } from '@/shared/api';
-import { useResetPasswordMutation } from '../api/auth';
-import { InputPassword } from '../components/input-password';
 import {
+  apiErrorCode,
+  InputPassword,
   resetPasswordInputDefaults,
   resetPasswordInputSchema,
-} from '../model/reset-password-input';
+  useResetPasswordMutation,
+} from '@/features/auth';
 
 // Built once: a new resolver each render is wasted work.
 const resolver = yupResolver(resetPasswordInputSchema);

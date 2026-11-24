@@ -1,5 +1,5 @@
 import { Outlet } from 'react-router';
-import { ClinicSettingsShell } from '../components/clinic-settings-shell';
+import { ClinicSettingsShell } from '@/features/clinic-settings';
 
 // The frame of the clinic settings. Each tab loads its own data and shows its
 // own loading and error states.

@@ -1,7 +1,7 @@
 import { APPOINTMENT_STATUSES, AppointmentStatus } from '@practio/appointments';
 import { type Dayjs, dayjs, TIME_PATTERN } from '@practio/dates';
 import { type InferType, mixed, object, string } from 'yup';
-import type { CreateAppointmentInput } from '../api/appointments';
+import type { CreateAppointmentInput } from '../api/appointments-api';
 
 // A blank optional field: the API sends it as null, the form holds '', and
 // toAppointmentBody sends '' back as null.

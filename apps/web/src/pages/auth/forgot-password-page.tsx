@@ -10,13 +10,13 @@ import { routes } from '@/shared/config/routes';
 import { useFieldProps } from '@/shared/hooks/use-field-props';
 import { useTranslate } from '@/shared/i18n';
 import { isRtkApiError } from '@/shared/api';
-import { useForgotPasswordMutation } from '../api/auth';
-import { ForgotPasswordSentAlert } from '../components/forgot-password-sent-alert';
-import { InputEmail } from '../components/input-email';
 import {
   forgotPasswordInputDefaults,
   forgotPasswordInputSchema,
-} from '../model/forgot-password-input';
+  ForgotPasswordSentAlert,
+  InputEmail,
+  useForgotPasswordMutation,
+} from '@/features/auth';
 
 // Built once: a new resolver each render is wasted work.
 const resolver = yupResolver(forgotPasswordInputSchema);

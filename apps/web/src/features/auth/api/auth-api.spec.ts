@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearAccessToken } from '@/shared/api';
 import { store } from '@/app/store';
-import { authApi } from './auth';
+import { authApi } from './auth-api';
 
 const { fetchMock } = vi.hoisted(() => {
   const fetchMock = vi.fn<typeof fetch>();

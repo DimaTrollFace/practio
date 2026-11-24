@@ -6,7 +6,7 @@ import { isRtkApiError } from '@/shared/api';
 import { useTranslate } from '@/shared/i18n';
 import { DialogConfirm } from '@/shared/components/confirm-dialog';
 import { useOpen } from '@/shared/hooks/use-open';
-import { useDeleteAppointmentMutation } from '../api/appointments';
+import { useDeleteAppointmentMutation } from '../api/appointments-api';
 import type { Appointment } from '../types/appointment';
 
 export interface UseAppointmentDeleteOptions {

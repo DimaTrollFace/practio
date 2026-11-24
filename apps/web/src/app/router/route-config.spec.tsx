@@ -13,11 +13,11 @@ import {
   loadForgotPasswordPage,
   loadLoginPage,
   loadResetPasswordPage,
-} from '@/features/auth';
+} from '@/pages/auth';
 import {
   loadClinicSettingsGeneralTab,
   loadClinicSettingsLayout,
-} from '@/features/clinic-settings';
+} from '@/pages/clinic-settings';
 import {
   loadEmployeeCreatePage,
   loadEmployeeGeneralTab,
@@ -25,7 +25,7 @@ import {
   loadEmployeeSchedulesTab,
   loadEmployeesPage,
 } from '@/pages/employees';
-import { loadPermissionsPage } from '@/features/permissions';
+import { loadPermissionsPage } from '@/pages/permissions';
 import {
   loadLoginLayout,
   loadPrivateLayout,

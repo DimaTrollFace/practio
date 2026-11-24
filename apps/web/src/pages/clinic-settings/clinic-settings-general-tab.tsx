@@ -10,16 +10,14 @@ import { useHasPermission } from '@/shared/session';
 import { InnerPageFooter } from '@/shared/components/inner-page';
 import { Loading } from '@/shared/components/loading';
 import {
+  ClinicSettingsGeneralForm,
+  clinicSettingsInputSchema,
+  ClinicSettingsLoadError,
   useClinicSettingsQuery,
   useUpdateClinicSettingsMutation,
-} from '../api/clinic-settings';
-import { ClinicSettingsGeneralForm } from '../components/clinic-settings-general-form';
-import { ClinicSettingsLoadError } from '../components/clinic-settings-load-error';
-import {
+  type ClinicSettings,
   type ClinicSettingsInput,
-  clinicSettingsInputSchema,
-} from '../model/clinic-settings-input';
-import type { ClinicSettings } from '../types/clinic-settings';
+} from '@/features/clinic-settings';
 import styles from './clinic-settings-general-tab.module.scss';
 
 // Built once: a new resolver each render is wasted work.

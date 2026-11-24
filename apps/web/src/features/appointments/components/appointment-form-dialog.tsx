@@ -29,13 +29,13 @@ import {
   useAppointmentQuery,
   useCreateAppointmentMutation,
   useUpdateAppointmentMutation,
-} from '../api/appointments';
+} from '../api/appointments-api';
 import {
   type AppointmentInput,
   appointmentInputSchema,
   type AppointmentPrefill,
   toAppointmentBody,
-} from '../model/appointment-input';
+} from '../utils/appointment-input';
 import { AppointmentDeleteButton } from './appointment-delete-button';
 import styles from './appointment-form-dialog.module.scss';
 

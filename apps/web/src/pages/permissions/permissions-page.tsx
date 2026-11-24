@@ -5,7 +5,7 @@ import {
   DataGridSegment,
 } from '@/shared/components/data-grid';
 import { HeaderSlotContent } from '@/shared/components/header-slot';
-import { PermissionsMatrix } from '../components/permissions-matrix';
+import { PermissionsMatrix } from '@/features/permissions';
 
 // Read-only: roles and their permissions are fixed in @practio/permissions.
 export function PermissionsPage() {

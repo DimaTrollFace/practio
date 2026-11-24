@@ -8,10 +8,13 @@ import { isRtkApiError, setAccessToken } from '@/shared/api';
 import { useFieldProps } from '@/shared/hooks/use-field-props';
 import { useTranslate } from '@/shared/i18n';
 import { useLazyCurrentUserQuery } from '@/shared/session';
-import { useLoginMutation } from '../api/auth';
-import { InputEmail } from '../components/input-email';
-import { InputPassword } from '../components/input-password';
-import { loginInputDefaults, loginInputSchema } from '../model/login-input';
+import {
+  InputEmail,
+  InputPassword,
+  loginInputDefaults,
+  loginInputSchema,
+  useLoginMutation,
+} from '@/features/auth';
 
 // Built once: a new resolver each render is wasted work.
 const resolver = yupResolver(loginInputSchema);

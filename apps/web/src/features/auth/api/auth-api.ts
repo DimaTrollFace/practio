@@ -1,6 +1,6 @@
 import { baseApi, fetchApi, networkError, type components } from '@/shared/api';
-import type { ForgotPasswordInput } from '../model/forgot-password-input';
-import type { LoginInput } from '../model/login-input';
+import type { ForgotPasswordInput } from '../utils/forgot-password-input';
+import type { LoginInput } from '../utils/login-input';
 import type { AccessToken } from '../types/access-token';
 
 type ForgotPasswordResult = components['schemas']['ForgotPasswordResponseDto'];

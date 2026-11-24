@@ -1,6 +1,6 @@
 import { useTable } from '@tanstack/react-table';
-import { PERMISSION_ROWS } from '../model/permission-rows';
-import { permissionsTableFeatures } from '../model/permissions-table-features';
+import { PERMISSION_ROWS } from '../utils/permission-rows';
+import { permissionsTableFeatures } from '../constants/permissions-table-features';
 import {
   PERMISSION_COLUMN,
   usePermissionsColumns,

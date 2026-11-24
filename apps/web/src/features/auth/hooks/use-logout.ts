@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { baseApi, clearAccessToken, isRtkApiError } from '@/shared/api';
 import { useAppDispatch } from '@/shared/store';
-import { useLogoutMutation } from '../api/auth';
+import { useLogoutMutation } from '../api/auth-api';
 
 // Resolves to false when the server call failed. Local sign-out happens
 // either way, so a dead session cannot keep the user in the app.
