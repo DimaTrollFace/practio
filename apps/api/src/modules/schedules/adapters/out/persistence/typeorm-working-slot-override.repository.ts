@@ -93,7 +93,9 @@ export class TypeOrmWorkingSlotOverrideRepository
   }: WorkingSlotOverrideKey): Promise<boolean> {
     const result = await this.overrides.delete({ id: overrideId, employeeId });
 
-    return (result.affected ?? 0) > 0;
+    const affected = result.affected ?? 0;
+
+    return affected > 0;
   }
 }
 

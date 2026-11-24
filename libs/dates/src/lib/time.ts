@@ -27,7 +27,9 @@ export function parseTime(value: string): number {
 
 /** `570` → `'09:30'`. Throws outside 0–1439. */
 export function formatTime(minutes: number): string {
-  if (!Number.isInteger(minutes) || minutes < 0 || minutes >= MINUTES_PER_DAY) {
+  const isWholeMinute = Number.isInteger(minutes);
+  const isInDay = minutes >= 0 && minutes < MINUTES_PER_DAY;
+  if (!isWholeMinute || !isInDay) {
     throw new RangeError(`Invalid minutes of day ${minutes}`);
   }
   const hours = Math.floor(minutes / 60);

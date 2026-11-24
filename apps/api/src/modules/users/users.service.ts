@@ -76,20 +76,32 @@ export class UsersService {
   }
 
   async getSummary(id: string): Promise<UserSummary> {
-    return toUserSummary(await this.findRowOrThrow(id));
+    const row = await this.findRowOrThrow(id);
+
+    return toUserSummary(row);
   }
 
   async update(id: string, input: UpdateUserInput): Promise<UserSummary> {
     const row = await this.findRowOrThrow(id);
     const { email, firstName, lastName, role } = input;
 
-    if (email !== undefined) row.email = normalizeEmail(email);
-    if (firstName !== undefined) row.firstName = firstName;
-    if (lastName !== undefined) row.lastName = lastName;
-    if (role !== undefined) row.role = role;
+    if (email !== undefined) {
+      row.email = normalizeEmail(email);
+    }
+    if (firstName !== undefined) {
+      row.firstName = firstName;
+    }
+    if (lastName !== undefined) {
+      row.lastName = lastName;
+    }
+    if (role !== undefined) {
+      row.role = role;
+    }
 
     try {
-      return toUserSummary(await this.users.save(row));
+      const saved = await this.users.save(row);
+
+      return toUserSummary(saved);
     } catch (error) {
       throw toConflict(error);
     }
@@ -141,11 +153,16 @@ export class UsersService {
       );
     }
 
-    if (role) builder.andWhere('account.role = :role', { role });
+    if (role) {
+      builder.andWhere('account.role = :role', { role });
+    }
 
     SORT_COLUMNS[orderBy].forEach((column, index) => {
-      if (index === 0) builder.orderBy(column, direction);
-      else builder.addOrderBy(column, direction);
+      if (index === 0) {
+        builder.orderBy(column, direction);
+      } else {
+        builder.addOrderBy(column, direction);
+      }
     });
     // Rows with equal sort values keep a fixed order across pages.
     builder.addOrderBy('account.id', direction);

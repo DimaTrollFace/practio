@@ -11,7 +11,9 @@ export class UsersModuleEmployeeLookup implements EmployeeLookup {
   constructor(private readonly usersService: UsersService) {}
 
   async exists(employeeId: string): Promise<boolean> {
-    return (await this.usersService.findById(employeeId)) !== null;
+    const user = await this.usersService.findById(employeeId);
+
+    return user !== null;
   }
 
   async listAll(): Promise<Employee[]> {

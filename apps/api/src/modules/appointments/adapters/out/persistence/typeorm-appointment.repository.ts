@@ -46,8 +46,10 @@ export class TypeOrmAppointmentRepository implements AppointmentRepository {
     const common: FindOptionsWhere<AppointmentOrmEntity> = {
       date,
       status: In([...BLOCKING_STATUSES]),
-      ...(excludeId ? { id: Not(excludeId) } : {}),
     };
+    if (excludeId) {
+      common.id = Not(excludeId);
+    }
     const rows = await this.appointments.find({
       where: [
         { ...common, employeeId },
@@ -85,7 +87,9 @@ export class TypeOrmAppointmentRepository implements AppointmentRepository {
   async delete(id: string): Promise<boolean> {
     const result = await this.appointments.delete({ id });
 
-    return (result.affected ?? 0) > 0;
+    const affected = result.affected ?? 0;
+
+    return affected > 0;
   }
 }
 

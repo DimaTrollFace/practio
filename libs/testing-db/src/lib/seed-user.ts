@@ -136,6 +136,8 @@ async function countRows(
   return withTestDatabase(databaseName, async (client) => {
     const result = await client.query<{ count: number }>(sql, [value]);
 
-    return Number(result.rows[0]?.count ?? 0);
+    const count = result.rows[0]?.count ?? 0;
+
+    return Number(count);
   });
 }

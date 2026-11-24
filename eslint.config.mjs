@@ -43,6 +43,10 @@ export default [
       '**/*.mjs',
     ],
     // Override or add rules here
-    rules: {},
+    rules: {
+      // Code style: no compact shortcuts (see AGENTS.md).
+      'no-nested-ternary': 'error',
+      'no-unneeded-ternary': 'error',
+    },
   },
 ];

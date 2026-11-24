@@ -35,6 +35,19 @@ When changing TanStack Table code in `apps/web`, read the matching skill before 
 
 <!-- nx configuration end-->
 
+# Code style (all apps and libs)
+
+Write code that reads plainly. No compact "shortcuts":
+
+- Name a condition before you use it: `const isToday = …`, then `if (isToday)`, `clsx(isToday && styles.today)` or `return isToday`. Do not write a condition with several parts inline in JSX, `clsx`, props or `return`.
+- Do not add a comparison or operator to a call's result inline (`(await find(id)) !== null`, `(result.affected ?? 0) > 0`). Assign the result to a const, then test it. Never `await` inside a condition.
+- No curried calls (`useX()(arg)`): assign the result first.
+- No nested ternaries (lint enforces this), and no ternary inside a longer expression (`(a ? b : c).method()`, a template literal, a JSX prop). Compute a named const.
+- A guard clause (`if (…) return …;`, `throw`, `continue`, `break`) may stay on one line. Any other `if` body (an assignment, a call, a state update) goes in braces.
+- `{flag && <X />}` is fine when `flag` is a single name. Otherwise name the condition first.
+- Build return objects from named consts, not from expressions written inline in the object.
+- Two or more parameters of the same type become one named object argument.
+
 # API (apps/api)
 
 Follow the `hexagonal-architecture` skill. Project specifics:

@@ -28,10 +28,12 @@ export class InMemoryWorkingSlotOverrideRepository
     to,
   }: WorkingSlotOverridePeriod): Promise<WorkingSlotOverride[]> {
     return this.rows
-      .filter(
-        (row) =>
-          row.employeeId === employeeId && row.date >= from && row.date <= to,
-      )
+      .filter((row) => {
+        const isEmployee = row.employeeId === employeeId;
+        const isInPeriod = row.date >= from && row.date <= to;
+
+        return isEmployee && isInPeriod;
+      })
       .sort((a, b) => a.date.localeCompare(b.date) || a.start - b.start)
       .map((row) => ({ ...row }));
   }

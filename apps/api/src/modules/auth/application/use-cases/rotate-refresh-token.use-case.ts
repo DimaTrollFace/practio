@@ -58,7 +58,9 @@ export class RotateRefreshTokenUseCase {
     const withinGrace = Date.now() - revokedAt <= REUSE_GRACE_MS;
     const head = await this.sessions.findFamilyHead(session.familyId);
     const active = head.active;
-    if (!withinGrace || head.previousId !== session.id || !active) {
+    const isLatestRotation = head.previousId === session.id;
+    const canReuse = withinGrace && isLatestRotation && active;
+    if (!canReuse) {
       await this.sessions.revokeFamily(session.familyId);
       throw new InvalidRefreshTokenError();
     }

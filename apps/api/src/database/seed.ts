@@ -240,6 +240,15 @@ function createRandom(seed: number): () => number {
   };
 }
 
+// About 45% female, 45% male, 5% other, 5% not stated.
+function toDemoGender(roll: number): string | null {
+  if (roll < 0.45) return 'Female';
+  if (roll < 0.9) return 'Male';
+  if (roll < 0.95) return 'Other';
+
+  return null;
+}
+
 function generateDemoPatients(count: number): DemoPatient[] {
   const random = createRandom(20261121);
   const pick = <T>(items: readonly T[]): T =>
@@ -256,17 +265,11 @@ function generateDemoPatients(count: number): DemoPatient[] {
 
   while (result.length < count) {
     const roll = random();
-    // About 45% female, 45% male, 5% other, 5% not stated.
-    const gender =
-      roll < 0.45
-        ? 'Female'
-        : roll < 0.9
-          ? 'Male'
-          : roll < 0.95
-            ? 'Other'
-            : null;
+    const gender = toDemoGender(roll);
     const isFemale = gender === 'Female' || (gender !== 'Male' && chance(0.5));
-    const firstName = pick(isFemale ? FEMALE_FIRST_NAMES : MALE_FIRST_NAMES);
+    const firstNames = isFemale ? FEMALE_FIRST_NAMES : MALE_FIRST_NAMES;
+    const middleNames = isFemale ? FEMALE_MIDDLE_NAMES : MALE_MIDDLE_NAMES;
+    const firstName = pick(firstNames);
     const lastName = pick(LAST_NAMES);
     const key = `${firstName} ${lastName}`;
     if (taken.has(key)) continue;
@@ -277,24 +280,32 @@ function generateDemoPatients(count: number): DemoPatient[] {
     // Up to the 28th, so every month has the day.
     const day = 1 + Math.floor(random() * 28);
 
+    const middleName = chance(0.7) ? pick(middleNames) : null;
+    const dateOfBirth = chance(0.95)
+      ? `${year}-${pad(month)}-${pad(day)}`
+      : null;
+    const phone = chance(0.9)
+      ? `+380 ${pick(PHONE_CODES)} ${digits(3)} ${digits(4)}`
+      : null;
+    const email = chance(0.6)
+      ? `${firstName}.${lastName}@example.com`.toLowerCase()
+      : null;
+    const house = 1 + Math.floor(random() * 120);
+    const address = chance(0.5)
+      ? `${house} ${pick(STREETS)}, ${pick(CITIES)}`
+      : null;
+    const notes = chance(0.15) ? pick(NOTES) : null;
+
     result.push({
       firstName,
       lastName,
-      middleName: chance(0.7)
-        ? pick(isFemale ? FEMALE_MIDDLE_NAMES : MALE_MIDDLE_NAMES)
-        : null,
-      dateOfBirth: chance(0.95) ? `${year}-${pad(month)}-${pad(day)}` : null,
+      middleName,
+      dateOfBirth,
       gender,
-      phone: chance(0.9)
-        ? `+380 ${pick(PHONE_CODES)} ${digits(3)} ${digits(4)}`
-        : null,
-      email: chance(0.6)
-        ? `${firstName}.${lastName}@example.com`.toLowerCase()
-        : null,
-      address: chance(0.5)
-        ? `${1 + Math.floor(random() * 120)} ${pick(STREETS)}, ${pick(CITIES)}`
-        : null,
-      notes: chance(0.15) ? pick(NOTES) : null,
+      phone,
+      email,
+      address,
+      notes,
     });
   }
 
@@ -307,7 +318,9 @@ const GENERATED_PATIENTS_COUNT = 120;
 const BCRYPT_COST = 10;
 
 for (const path of ['apps/api/.env', '.env']) {
-  if (existsSync(path)) process.loadEnvFile(path);
+  if (existsSync(path)) {
+    process.loadEnvFile(path);
+  }
 }
 
 async function seed(): Promise<void> {

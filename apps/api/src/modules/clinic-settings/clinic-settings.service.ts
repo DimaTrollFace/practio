@@ -22,18 +22,27 @@ export class ClinicSettingsService {
   }
 
   async get(): Promise<ClinicSettings> {
-    return toClinicSettings(await this.findOrCreateRow());
+    const row = await this.findOrCreateRow();
+
+    return toClinicSettings(row);
   }
 
   async update(input: UpdateClinicSettingsInput): Promise<ClinicSettings> {
     const row = await this.findOrCreateRow();
     const { timeZone, title, description } = input;
 
-    if (timeZone !== undefined) row.timeZone = timeZone;
-    if (title !== undefined) row.title = title;
-    if (description !== undefined) row.description = description;
+    if (timeZone !== undefined) {
+      row.timeZone = timeZone;
+    }
+    if (title !== undefined) {
+      row.title = title;
+    }
+    if (description !== undefined) {
+      row.description = description;
+    }
+    const saved = await this.settings.save(row);
 
-    return toClinicSettings(await this.settings.save(row));
+    return toClinicSettings(saved);
   }
 
   // The row is created with column defaults the first time it is needed, so

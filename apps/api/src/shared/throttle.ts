@@ -26,5 +26,7 @@ export function userOrIpTracker(req: Record<string, any>): string {
   const userId = req.user?.userId;
   if (typeof userId === 'string' && userId) return `user:${userId}`;
 
-  return `ip:${typeof req.ip === 'string' ? req.ip : ''}`;
+  const ip = typeof req.ip === 'string' ? req.ip : '';
+
+  return `ip:${ip}`;
 }

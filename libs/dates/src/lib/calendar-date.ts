@@ -20,18 +20,25 @@ export function isCalendarDate(value: unknown): value is string {
   }
   const [year, month, day] = value.split('-').map(Number);
 
-  return year >= 1 && day <= daysInMonth({ year, month });
+  const isValidYear = year >= 1;
+  const fitsMonth = day <= daysInMonth({ year, month });
+
+  return isValidYear && fitsMonth;
 }
 
 // Counted by hand: date libraries read years below 100 as 19xx.
 function daysInMonth({ year, month }: { year: number; month: number }): number {
   if (month === 2) {
-    const isLeap = (year % 4 === 0 && year % 100 !== 0) || year % 400 === 0;
+    const isCommonLeap = year % 4 === 0 && year % 100 !== 0;
+    const isCenturyLeap = year % 400 === 0;
+    const isLeap = isCommonLeap || isCenturyLeap;
 
     return isLeap ? 29 : 28;
   }
 
-  return [4, 6, 9, 11].includes(month) ? 30 : 31;
+  const isShortMonth = [4, 6, 9, 11].includes(month);
+
+  return isShortMonth ? 30 : 31;
 }
 
 // Calendar days from `from` to `to`, both included.

@@ -95,7 +95,9 @@ export class AppointmentsController {
   async get(
     @Param('id', ParseUUIDPipe) id: string,
   ): Promise<AppointmentResponseDto> {
-    return AppointmentResponseDto.from(await this.getAppointment.execute(id));
+    const appointment = await this.getAppointment.execute(id);
+
+    return AppointmentResponseDto.from(appointment);
   }
 
   @Post()

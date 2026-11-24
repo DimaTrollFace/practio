@@ -77,7 +77,9 @@ export class TypeOrmWorkingSlotRepository implements WorkingSlotRepository {
   async delete({ employeeId, slotId }: WorkingSlotKey): Promise<boolean> {
     const result = await this.slots.delete({ id: slotId, employeeId });
 
-    return (result.affected ?? 0) > 0;
+    const affected = result.affected ?? 0;
+
+    return affected > 0;
   }
 }
 

@@ -73,7 +73,9 @@ export class PatientsService {
   }
 
   async get(id: string): Promise<Patient> {
-    return toPatient(await this.findRowOrThrow(id));
+    const row = await this.findRowOrThrow(id);
+
+    return toPatient(row);
   }
 
   // For other modules: null instead of an HTTP error.
@@ -98,7 +100,9 @@ export class PatientsService {
     Object.assign(row, toColumns(input));
 
     try {
-      return toPatient(await this.patients.save(row));
+      const saved = await this.patients.save(row);
+
+      return toPatient(saved);
     } catch (error) {
       throw toUnknownGender(error);
     }
@@ -233,8 +237,11 @@ function applyOrder({
 }): void {
   // Unknown values sort last in both directions.
   SORT_COLUMNS[orderBy].forEach((column, index) => {
-    if (index === 0) builder.orderBy(column, direction, 'NULLS LAST');
-    else builder.addOrderBy(column, direction, 'NULLS LAST');
+    if (index === 0) {
+      builder.orderBy(column, direction, 'NULLS LAST');
+    } else {
+      builder.addOrderBy(column, direction, 'NULLS LAST');
+    }
   });
   // Rows with equal sort values keep a fixed order across pages.
   builder.addOrderBy('patient.id', direction);
@@ -244,10 +251,13 @@ function applyOrder({
 // update keeps them.
 function toColumns(input: UpdatePatientInput): Partial<PatientOrmEntity> {
   const { email, ...rest } = input;
-  const columns: Partial<PatientOrmEntity> = {
-    ...rest,
-    ...(email !== undefined && { email: email && normalizeEmail(email) }),
-  };
+  const columns: Partial<PatientOrmEntity> = { ...rest };
+  if (email) {
+    columns.email = normalizeEmail(email);
+  } else if (email !== undefined) {
+    // null (or an empty string) clears the email as given.
+    columns.email = email;
+  }
 
   return Object.fromEntries(
     Object.entries(columns).filter(([, value]) => value !== undefined),

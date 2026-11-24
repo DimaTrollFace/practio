@@ -32,7 +32,9 @@ export class GendersService {
   }
 
   async get(id: string): Promise<Gender> {
-    return toGender(await this.findRowOrThrow(id));
+    const row = await this.findRowOrThrow(id);
+
+    return toGender(row);
   }
 
   async create(input: CreateGenderInput): Promise<Gender> {
@@ -46,10 +48,14 @@ export class GendersService {
 
   async update(id: string, input: UpdateGenderInput): Promise<Gender> {
     const row = await this.findRowOrThrow(id);
-    if (input.title !== undefined) row.title = input.title;
+    if (input.title !== undefined) {
+      row.title = input.title;
+    }
 
     try {
-      return toGender(await this.genders.save(row));
+      const saved = await this.genders.save(row);
+
+      return toGender(saved);
     } catch (error) {
       throw toTitleConflict(error);
     }

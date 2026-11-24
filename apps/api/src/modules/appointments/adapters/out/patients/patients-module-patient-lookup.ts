@@ -10,7 +10,9 @@ export class PatientsModulePatientLookup implements PatientLookup {
   constructor(private readonly patientsService: PatientsService) {}
 
   async exists(patientId: string): Promise<boolean> {
-    return (await this.patientsService.findById(patientId)) !== null;
+    const patient = await this.patientsService.findById(patientId);
+
+    return patient !== null;
   }
 
   async findSummaries(
