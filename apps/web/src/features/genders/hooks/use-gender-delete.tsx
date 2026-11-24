@@ -4,8 +4,8 @@ import { isRtkApiError } from '@/shared/api';
 import { useTranslate } from '@/shared/i18n';
 import { DialogConfirm } from '@/shared/components/confirm-dialog';
 import { useOpen } from '@/shared/hooks/use-open';
-import { useDeleteGenderMutation } from '../api/genders';
-import type { Gender } from '../types/gender';
+import { useDeleteGenderMutation } from '../api/genders-api';
+import type { Gender } from '@/entities/gender';
 
 const CONFLICT = 409;
 

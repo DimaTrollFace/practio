@@ -17,16 +17,16 @@ import { useTranslate } from '@/shared/i18n';
 import { Input } from '@/shared/components/input';
 import { ListResultError } from '@/shared/components/list-result';
 import { Loading } from '@/shared/components/loading';
+import { useGenderQuery } from '@/entities/gender';
 import {
   useCreateGenderMutation,
-  useGenderQuery,
   useUpdateGenderMutation,
-} from '../api/genders';
+} from '../api/genders-api';
 import {
   genderFormDefaults,
   type GenderInput,
   genderInputSchema,
-} from '../model/gender-input';
+} from '../utils/gender-input';
 import { GenderDeleteButton } from './gender-delete-button';
 import styles from './gender-form-dialog.module.scss';
 

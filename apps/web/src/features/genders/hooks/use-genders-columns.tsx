@@ -2,8 +2,8 @@ import { createColumnHelper } from '@tanstack/react-table';
 import { useMemo } from 'react';
 import { useTranslate } from '@/shared/i18n';
 import { GenderActions } from '../components/gender-actions';
-import { gendersTableFeatures } from '../model/genders-table-features';
-import type { Gender } from '../types/gender';
+import { gendersTableFeatures } from '../constants/genders-table-features';
+import type { Gender } from '@/entities/gender';
 
 export const GENDER_ACTIONS_COLUMN = 'actions';
 

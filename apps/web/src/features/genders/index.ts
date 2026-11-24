@@ -1,6 +1,4 @@
-export function loadGendersPage() {
-  return import('./views/genders-page').then((module) => module.GendersPage);
-}
-
-export { useSourceGenders } from './hooks/use-source-genders';
-export type { Gender } from './types/gender';
+export { GenderFormDialog } from './components/gender-form-dialog';
+export type { GenderFormDialogProps } from './components/gender-form-dialog';
+export { GendersTable } from './components/genders-table';
+export type { GendersTableProps } from './components/genders-table';

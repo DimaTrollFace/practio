@@ -10,10 +10,8 @@ import { HeaderSlotContent } from '@/shared/components/header-slot';
 import { ListResult } from '@/shared/components/list-result';
 import { RefreshButton } from '@/shared/components/refresh-button';
 import { useOpen } from '@/shared/hooks/use-open';
-import { useGendersQuery } from '../api/genders';
-import { GenderFormDialog } from '../components/gender-form-dialog';
-import { GendersTable } from '../components/genders-table';
-import type { Gender } from '../types/gender';
+import { type Gender, useGendersQuery } from '@/entities/gender';
+import { GenderFormDialog, GendersTable } from '@/features/genders';
 
 // Module scope: a new `[]` each render would rebuild the table's rows.
 const NO_GENDERS: Gender[] = [];

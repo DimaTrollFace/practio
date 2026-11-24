@@ -1,7 +1,7 @@
 import { Typography } from '@mui/material';
 import { createColumnHelper } from '@tanstack/react-table';
 import { useMemo } from 'react';
-import { useSourceGenders } from '@/features/genders';
+import { useSourceGenders } from '@/entities/gender';
 import { useTranslate } from '@/shared/i18n';
 import {
   TemplateDate,

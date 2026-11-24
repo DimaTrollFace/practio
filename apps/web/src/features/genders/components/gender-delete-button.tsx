@@ -3,7 +3,7 @@ import { Button, type ButtonProps } from '@mui/material';
 import clsx from 'clsx';
 import { useTranslate } from '@/shared/i18n';
 import { useGenderDelete } from '../hooks/use-gender-delete';
-import type { Gender } from '../types/gender';
+import type { Gender } from '@/entities/gender';
 import styles from './gender-delete-button.module.scss';
 
 export interface GenderDeleteButtonProps

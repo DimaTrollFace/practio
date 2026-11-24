@@ -1,7 +1,7 @@
 import { Grid, Typography } from '@mui/material';
 import type { ComponentProps } from 'react';
 import { Controller, useFormContext } from 'react-hook-form';
-import { useSourceGenders } from '@/features/genders';
+import { useSourceGenders } from '@/entities/gender';
 import { UnsavedChangesGuard } from '@/shared/components/unsaved-changes-guard';
 import { useFieldProps } from '@/shared/hooks/use-field-props';
 import { setServerErrors } from '@/shared/utils/set-server-errors';

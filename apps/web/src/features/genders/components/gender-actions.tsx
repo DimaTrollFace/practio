@@ -3,7 +3,7 @@ import { IconButton } from '@mui/material';
 import { useTranslate } from '@/shared/i18n';
 import { useOpen } from '@/shared/hooks/use-open';
 import { useGenderDelete } from '../hooks/use-gender-delete';
-import type { Gender } from '../types/gender';
+import type { Gender } from '@/entities/gender';
 import { GenderFormDialog } from './gender-form-dialog';
 import styles from './gender-actions.module.scss';
 

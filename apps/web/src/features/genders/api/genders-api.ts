@@ -1,3 +1,4 @@
+import type { Gender } from '@/entities/gender';
 import {
   baseApi,
   fetchApi,
@@ -5,49 +6,14 @@ import {
   RTK_TAGS,
   type components,
 } from '@/shared/api';
-import type { Gender } from '../types/gender';
 
 export type CreateGenderInput = components['schemas']['CreateGenderRequestDto'];
 export type UpdateGenderInput = components['schemas']['UpdateGenderRequestDto'];
 
+// Changes to genders. Each one invalidates RTK_TAGS.Genders, so the reads
+// in entities/gender refetch.
 export const gendersApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
-    // Sorted by title and never paged by the API.
-    genders: build.query<Gender[], void>({
-      async queryFn() {
-        try {
-          const { data, error, response } = await fetchApi.GET('/api/genders');
-
-          if (!response.ok || !data) {
-            return { error: { code: response.status, data: error } };
-          }
-
-          return { data };
-        } catch (cause) {
-          return { error: networkError(cause) };
-        }
-      },
-      providesTags: [RTK_TAGS.Genders],
-    }),
-    gender: build.query<Gender, string>({
-      async queryFn(id) {
-        try {
-          const { data, error, response } = await fetchApi.GET(
-            '/api/genders/{id}',
-            { params: { path: { id } } },
-          );
-
-          if (!response.ok || !data) {
-            return { error: { code: response.status, data: error } };
-          }
-
-          return { data };
-        } catch (cause) {
-          return { error: networkError(cause) };
-        }
-      },
-      providesTags: (_result, _error, id) => [{ type: RTK_TAGS.Genders, id }],
-    }),
     createGender: build.mutation<Gender, CreateGenderInput>({
       async queryFn(body) {
         try {
@@ -113,8 +79,6 @@ export const gendersApi = baseApi.injectEndpoints({
 });
 
 export const {
-  useGendersQuery,
-  useGenderQuery,
   useCreateGenderMutation,
   useUpdateGenderMutation,
   useDeleteGenderMutation,

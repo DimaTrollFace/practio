@@ -1,13 +1,12 @@
 import { screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { clearAccessToken } from '@/shared/api';
+import { baseApi, clearAccessToken } from '@/shared/api';
 import { store } from '@/app/store';
 import { HeaderSlotOutlet } from '@/shared/components/header-slot';
 import { renderWithProviders } from '@/test/render';
 import { setupUser } from '@/test/user';
-import { gendersApi } from '../api/genders';
-import type { Gender } from '../types/gender';
+import type { Gender } from '@/entities/gender';
 import { GendersPage } from './genders-page';
 
 const { fetchMock } = vi.hoisted(() => {
@@ -127,7 +126,7 @@ describe('GendersPage', () => {
   beforeEach(() => {
     fetchMock.mockReset();
     clearAccessToken();
-    store.dispatch(gendersApi.util.resetApiState());
+    store.dispatch(baseApi.util.resetApiState());
   });
 
   afterEach(() => {

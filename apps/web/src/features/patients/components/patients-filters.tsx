@@ -1,7 +1,7 @@
 import { Grid } from '@mui/material';
 import { useMemo } from 'react';
 import { Controller } from 'react-hook-form';
-import { useSourceGenders } from '@/features/genders';
+import { useSourceGenders } from '@/entities/gender';
 import {
   useFilterForm,
   useFilterInputProps,

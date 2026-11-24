@@ -1,6 +1,6 @@
 import { useTable } from '@tanstack/react-table';
-import { gendersTableFeatures } from '../model/genders-table-features';
-import type { Gender } from '../types/gender';
+import { gendersTableFeatures } from '../constants/genders-table-features';
+import type { Gender } from '@/entities/gender';
 import {
   GENDER_ACTIONS_COLUMN,
   useGendersColumns,

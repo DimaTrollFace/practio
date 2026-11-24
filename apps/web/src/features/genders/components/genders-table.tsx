@@ -1,6 +1,6 @@
 import { DataTable } from '@/shared/components/table';
 import { useGendersTable } from '../hooks/use-genders-table';
-import type { Gender } from '../types/gender';
+import type { Gender } from '@/entities/gender';
 
 export interface GendersTableProps {
   /** Every gender, already sorted by the API. */

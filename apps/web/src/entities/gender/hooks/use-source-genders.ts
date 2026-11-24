@@ -1,7 +1,7 @@
 import { createSelector } from '@reduxjs/toolkit';
 import keyBy from 'lodash/keyBy';
 import { useAppSelector } from '@/shared/store';
-import { gendersApi, useGendersQuery } from '../api/genders';
+import { genderApi, useGendersQuery } from '../api/gender-api';
 import type { Gender } from '../types/gender';
 
 const NO_GENDERS: Gender[] = [];
@@ -9,7 +9,7 @@ const NO_GENDERS: Gender[] = [];
 // Built from the store, so the map is rebuilt only when the genders change
 // and every caller gets the same object.
 const selectGenders = createSelector(
-  gendersApi.endpoints.genders.select(),
+  genderApi.endpoints.genders.select(),
   (result) => result.data ?? NO_GENDERS,
 );
 const selectGenderMap = createSelector(

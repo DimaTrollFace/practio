@@ -1,6 +1,6 @@
 import { CakeOutlined, MailOutlined, PhoneOutlined } from '@mui/icons-material';
 import { Chip } from '@mui/material';
-import { useSourceGenders } from '@/features/genders';
+import { useSourceGenders } from '@/entities/gender';
 import { useTranslate } from '@/shared/i18n';
 import { TemplateEmail, TemplateUser } from '@/shared/components/templates';
 import type { Patient } from '../types/patient';

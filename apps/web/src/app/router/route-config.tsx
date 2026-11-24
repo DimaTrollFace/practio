@@ -8,7 +8,7 @@ import {
   loadClinicSettingsGeneralTab,
   loadClinicSettingsLayout,
 } from '@/features/clinic-settings';
-import { loadGendersPage } from '@/features/genders';
+import { loadGendersPage } from '@/pages/genders';
 import {
   loadEmployeeCreatePage,
   loadEmployeeGeneralTab,

@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { Provider } from 'react-redux';
 import { clearAccessToken } from '@/shared/api';
 import { store } from '@/app/store';
-import { gendersApi } from '../api/genders';
+import { genderApi } from '../api/gender-api';
 import type { Gender } from '../types/gender';
 import { useSourceGenders } from './use-source-genders';
 
@@ -39,7 +39,7 @@ describe('useSourceGenders', () => {
         }),
     );
     clearAccessToken();
-    store.dispatch(gendersApi.util.resetApiState());
+    store.dispatch(genderApi.util.resetApiState());
   });
 
   it('returns an empty list and map while loading', () => {
