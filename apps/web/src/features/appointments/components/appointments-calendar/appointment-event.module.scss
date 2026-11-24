@@ -1,0 +1,46 @@
+$margin: 2px;
+
+// The block over the grid; long names are cut, never wrapped past it.
+.root {
+  display: flex;
+  flex-direction: column;
+  width: calc(100% - #{$margin * 2});
+  height: calc(100% - #{$margin * 2});
+  margin: $margin;
+  padding: 0.2rem 0.6rem;
+  box-sizing: border-box;
+  overflow: hidden;
+  border-radius: 4px;
+  font-size: 1.2rem;
+  line-height: 1.3;
+  color: var(--mui-palette-primary-contrastText);
+  background-color: var(--mui-palette-primary-main);
+  cursor: pointer;
+}
+
+// Cancelled or no-show: the time is free again.
+.freed {
+  color: var(--mui-palette-text-secondary);
+  background-color: var(--mui-palette-action-selected);
+  text-decoration: line-through;
+}
+
+// Lifted while it is being dragged.
+.dragging {
+  box-shadow: 0 0.4rem 1.2rem rgb(0 0 0 / 25%);
+  cursor: grabbing;
+}
+
+// The patient on the first line.
+.patient {
+  overflow: hidden;
+  font-weight: 500;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+// The times under it.
+.time {
+  white-space: nowrap;
+  opacity: 0.85;
+}

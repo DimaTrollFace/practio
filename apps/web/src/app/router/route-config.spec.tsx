@@ -25,6 +25,7 @@ import {
   loadEmployeeSchedulesTab,
   loadEmployeesPage,
 } from '@/pages/employees';
+import { loadCalendarPage } from '@/pages/calendar';
 import { loadPermissionsPage } from '@/pages/permissions';
 import {
   loadLoginLayout,
@@ -34,6 +35,7 @@ import {
 import { clearAccessToken } from '@/shared/api';
 import { sessionApi, type CurrentUser } from '@/entities/session';
 import { store } from '@/app/store';
+import { stubResizeObserver } from '@/test/media';
 import { createRouteConfig } from './route-config';
 
 const { fetchMock } = vi.hoisted(() => {
@@ -124,6 +126,17 @@ function answerAsSignedIn(user: CurrentUser) {
       });
     }
 
+    // The calendar loads the week's schedules and appointments.
+    if (
+      pathOf(input) === '/api/employee-schedules' ||
+      pathOf(input) === '/api/appointments'
+    ) {
+      return new Response(JSON.stringify([]), {
+        status: 200,
+        headers: { 'content-type': 'application/json' },
+      });
+    }
+
     // The clinic settings page loads the settings.
     if (pathOf(input) === '/api/clinic-settings') {
       return new Response(JSON.stringify(clinicSettings), {
@@ -171,6 +184,7 @@ describe('router guards', () => {
       loadEmployeeSchedulesTab(),
       loadEmployeesPage(),
       loadPermissionsPage(),
+      loadCalendarPage(),
       loadClinicSettingsLayout(),
       loadClinicSettingsGeneralTab(),
     ]);
@@ -271,6 +285,20 @@ describe('router guards', () => {
       expect(
         await screen.findByTestId('clinic-settings-general-form'),
       ).toBeTruthy();
+    });
+
+    it('opens the calendar', async () => {
+      // The calendar grid measures its width.
+      stubResizeObserver();
+
+      const router = await open('/calendar');
+
+      expect(router.state.location.pathname).toBe('/calendar');
+      expect(await screen.findByTestId('calendar-title')).toBeTruthy();
+      expect(await screen.findByTestId('appointments-calendar')).toBeTruthy();
+
+      // Only fetch stays stubbed for the whole file.
+      vi.stubGlobal('ResizeObserver', undefined);
     });
 
     it('opens the permissions page', async () => {

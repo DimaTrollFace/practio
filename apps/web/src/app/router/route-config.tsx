@@ -8,6 +8,7 @@ import {
   loadClinicSettingsGeneralTab,
   loadClinicSettingsLayout,
 } from '@/pages/clinic-settings';
+import { loadCalendarPage } from '@/pages/calendar';
 import { loadGendersPage } from '@/pages/genders';
 import {
   loadEmployeeCreatePage,
@@ -131,7 +132,9 @@ export function createRouteConfig(): RouteObject[] {
                 },
                 {
                   path: routes.calendar.$path(),
-                  element: null,
+                  lazy: {
+                    Component: loadCalendarPage,
+                  },
                 },
                 {
                   path: routes.employees.$path(),

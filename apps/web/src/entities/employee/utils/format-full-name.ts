@@ -1,16 +1,17 @@
 import type { components } from '@/shared/api';
 
+// Some payloads (e.g. the calendar's schedules) carry no email.
 type NamedUser = Pick<
   components['schemas']['UserListItemResponseDto'],
-  'email' | 'firstName' | 'lastName'
->;
+  'firstName' | 'lastName'
+> & { email?: string };
 
-// Falls back to the email while the account has no name.
+// Falls back to the email while the account has no name, if there is one.
 export function formatFullName(user: NamedUser): string {
   const name = [user.firstName, user.lastName]
     .map((part) => part.trim())
     .filter(Boolean)
     .join(' ');
 
-  return name || user.email;
+  return name || user.email || '';
 }

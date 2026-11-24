@@ -1,0 +1,214 @@
+import { AppointmentStatus } from '@practio/appointments';
+import { parseTime } from '@practio/dates';
+import { Role } from '@practio/permissions';
+import { describe, expect, it } from 'vitest';
+import type { Appointment } from '../types/appointment';
+import type { EmployeeSchedule } from '../types/employee-schedule';
+import {
+  filterByPatient,
+  hasOverlap,
+  toCalendarEvents,
+  toCalendarResources,
+} from './calendar-mapping';
+
+const anna = {
+  id: 'e1',
+  firstName: 'Anna',
+  lastName: 'Shevchenko',
+  role: Role.Doctor,
+};
+const boris = { id: 'e2', firstName: '', lastName: '', role: Role.Doctor };
+
+const schedules: EmployeeSchedule[] = [
+  {
+    employee: anna,
+    days: [
+      {
+        date: '2026-11-23',
+        source: 'weekly',
+        intervals: [{ startTime: '09:00', endTime: '13:00' }],
+      },
+      { date: '2026-11-24', source: 'override', intervals: [] },
+    ],
+  },
+  {
+    employee: boris,
+    days: [
+      { date: '2026-11-23', source: 'weekly', intervals: [] },
+      {
+        date: '2026-11-24',
+        source: 'weekly',
+        intervals: [
+          { startTime: '08:00', endTime: '10:00' },
+          { startTime: '14:00', endTime: '18:30' },
+        ],
+      },
+    ],
+  },
+];
+
+function appointment(overrides: Partial<Appointment>): Appointment {
+  return {
+    id: 'a1',
+    patientId: 'p1',
+    patient: {
+      id: 'p1',
+      firstName: 'Olena',
+      lastName: 'Kovalenko',
+      middleName: 'Ivanivna',
+    },
+    employeeId: 'e1',
+    date: '2026-11-23',
+    startTime: '10:00',
+    endTime: '10:30',
+    status: AppointmentStatus.Scheduled,
+    reason: null,
+    notes: null,
+    cancellationReason: null,
+    ...overrides,
+  };
+}
+
+describe('toCalendarResources', () => {
+  it('makes a column per day and employee, days first, employees in API order', () => {
+    const resources = toCalendarResources(schedules);
+
+    expect(resources.map((resource) => resource.id)).toEqual([
+      '2026-11-23:e1',
+      '2026-11-23:e2',
+      '2026-11-24:e1',
+      '2026-11-24:e2',
+    ]);
+  });
+
+  it('turns the intervals into working slots on that day, in minutes', () => {
+    const resources = toCalendarResources(schedules);
+
+    expect(resources[3].workingSlots).toEqual([
+      { date: '2026-11-24', start: 8 * 60, end: 10 * 60 },
+      { date: '2026-11-24', start: 14 * 60, end: 18 * 60 + 30 },
+    ]);
+    expect(resources[2].workingSlots).toEqual([]);
+  });
+
+  it('titles a column with the employee name and keeps its day', () => {
+    const [first, second] = toCalendarResources(schedules);
+
+    expect(first.title).toBe('Anna Shevchenko');
+    expect(first.data).toEqual({ date: '2026-11-23', employee: anna });
+    expect(second.title).toBe('');
+  });
+});
+
+describe('toCalendarEvents', () => {
+  const resources = toCalendarResources(schedules);
+
+  it('places an appointment in its employee column on its day', () => {
+    const item = appointment({ employeeId: 'e2', date: '2026-11-24' });
+
+    expect(toCalendarEvents({ appointments: [item], resources })).toEqual([
+      {
+        id: 'a1',
+        resourceId: '2026-11-24:e2',
+        date: '2026-11-24',
+        start: 10 * 60,
+        end: 10 * 60 + 30,
+        data: item,
+      },
+    ]);
+  });
+
+  it('leaves out an appointment with no column', () => {
+    const appointments = [
+      appointment({ employeeId: 'missing' }),
+      appointment({ date: '2026-12-01' }),
+    ];
+
+    expect(toCalendarEvents({ appointments, resources })).toEqual([]);
+  });
+});
+
+describe('filterByPatient', () => {
+  const olena = appointment({ id: 'a1' });
+  const petro = appointment({
+    id: 'a2',
+    patient: {
+      id: 'p2',
+      firstName: 'Petro',
+      lastName: 'Bondar',
+      middleName: null,
+    },
+  });
+  const appointments = [olena, petro];
+
+  it('returns every appointment for a blank query', () => {
+    expect(filterByPatient({ appointments, query: '  ' })).toBe(appointments);
+  });
+
+  it('matches any part of the name, ignoring case and outer spaces', () => {
+    expect(filterByPatient({ appointments, query: ' kOVAL ' })).toEqual([
+      olena,
+    ]);
+    expect(filterByPatient({ appointments, query: 'ivanivna' })).toEqual([
+      olena,
+    ]);
+    expect(filterByPatient({ appointments, query: 'bondar petro' })).toEqual([
+      petro,
+    ]);
+  });
+
+  it('returns nothing when no name matches', () => {
+    expect(filterByPatient({ appointments, query: 'xyz' })).toEqual([]);
+  });
+});
+
+describe('hasOverlap', () => {
+  const resources = toCalendarResources(schedules);
+  const events = toCalendarEvents({
+    appointments: [
+      appointment({ id: 'a1', startTime: '10:00', endTime: '11:00' }),
+      appointment({
+        id: 'a2',
+        startTime: '12:00',
+        endTime: '12:30',
+        status: AppointmentStatus.Cancelled,
+      }),
+    ],
+    resources,
+  });
+  const check = (eventId: string, start: string, end: string) =>
+    hasOverlap({
+      events,
+      eventId,
+      resourceId: '2026-11-23:e1',
+      interval: {
+        date: '2026-11-23',
+        start: parseTime(start),
+        end: parseTime(end),
+      },
+    });
+
+  it('finds another appointment in the same column and time', () => {
+    expect(check('new', '10:30', '11:30')).toBe(true);
+  });
+
+  it('allows touching times and the moved appointment itself', () => {
+    expect(check('new', '11:00', '11:30')).toBe(false);
+    expect(check('a1', '10:30', '11:30')).toBe(false);
+  });
+
+  it('ignores an appointment that freed its time', () => {
+    expect(check('new', '12:00', '12:30')).toBe(false);
+  });
+
+  it('ignores other columns', () => {
+    expect(
+      hasOverlap({
+        events,
+        eventId: 'new',
+        resourceId: '2026-11-23:e2',
+        interval: { date: '2026-11-23', start: 600, end: 660 },
+      }),
+    ).toBe(false);
+  });
+});

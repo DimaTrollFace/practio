@@ -199,6 +199,8 @@ void i18n.use(initReactI18next).init({
         'gender-delete-in-use':
           '{{title}} is assigned to patients, so it cannot be deleted.',
         'gender-delete-failed': 'Could not delete the gender. Try again.',
+        'calendar-title': 'Calendar',
+        'calendar-search-placeholder': 'Search by patient',
         'patients-title': 'Patients',
         'patients-search-placeholder': 'Search by name, phone or email',
         'patients-column-name': 'Name',
