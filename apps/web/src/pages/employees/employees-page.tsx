@@ -3,7 +3,6 @@ import { Button, Typography, useMediaQuery, useTheme } from '@mui/material';
 import { Permission } from '@practio/permissions';
 import { Link as RouterLink } from 'react-router';
 import { useTranslate } from '@/shared/i18n';
-import { useListStateContext, usePagedResult } from '@/shared/hooks/list-state';
 import { routes } from '@/shared/config/routes';
 import { useHasPermission } from '@/entities/session';
 import {
@@ -15,35 +14,27 @@ import { HeaderSlotContent } from '@/shared/components/header-slot';
 import { ListResult } from '@/shared/components/list-result';
 import { Pagination } from '@/shared/components/pagination';
 import { RefreshButton } from '@/shared/components/refresh-button';
-import { useEmployeesQuery } from '@/entities/employee';
 import {
   EmployeesDataProvider,
   EmployeesDesktopView,
   EmployeesFilters,
   EmployeesMobileView,
-  toEmployeesSort,
-  type EmployeesListFilters,
+  useEmployeesList,
 } from '@/features/employees';
 
 function EmployeesView() {
   const { t } = useTranslate();
   const hasPermission = useHasPermission();
-  const { state, setPagination } = useListStateContext<EmployeesListFilters>();
-  const { page, take } = state.pagination;
-
-  // `data` keeps the previous page while the next one loads.
-  const { data, isFetching, isError, refetch } = useEmployeesQuery({
-    search: state.filters.search,
-    role: state.filters.role ?? undefined,
-    page,
-    take,
-    ...toEmployeesSort(state.orderBy),
-  });
   const {
-    items: employees,
+    employees,
     total,
     isEmpty,
-  } = usePagedResult({ data, isFetching, isError });
+    isFetching,
+    isError,
+    refetch,
+    pagination: { page, take },
+    setPagination,
+  } = useEmployeesList();
 
   // A table needs width; small screens get one card per employee.
   const theme = useTheme();

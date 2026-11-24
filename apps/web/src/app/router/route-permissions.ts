@@ -1,6 +1,6 @@
 import { Permission } from '@practio/permissions';
 import { matchPath } from 'react-router';
-import { routes } from './routes';
+import { routes } from '@/shared/config/routes';
 
 // The only place that says which permission opens which page.
 // The route guard and the navigation both read it.

@@ -3,7 +3,6 @@ import { Button, Typography, useMediaQuery, useTheme } from '@mui/material';
 import { Permission } from '@practio/permissions';
 import { Link as RouterLink } from 'react-router';
 import { useTranslate } from '@/shared/i18n';
-import { useListStateContext, usePagedResult } from '@/shared/hooks/list-state';
 import { routes } from '@/shared/config/routes';
 import { useHasPermission } from '@/entities/session';
 import {
@@ -20,30 +19,22 @@ import {
   PatientsDesktopView,
   PatientsFilters,
   PatientsMobileView,
-  toPatientsSort,
-  usePatientsQuery,
-  type PatientsListFilters,
+  usePatientsList,
 } from '@/features/patients';
 
 function PatientsView() {
   const { t } = useTranslate();
   const hasPermission = useHasPermission();
-  const { state, setPagination } = useListStateContext<PatientsListFilters>();
-  const { page, take } = state.pagination;
-
-  // `data` keeps the previous page while the next one loads.
-  const { data, isFetching, isError, refetch } = usePatientsQuery({
-    search: state.filters.search,
-    genderId: state.filters.gender ?? undefined,
-    page,
-    take,
-    ...toPatientsSort(state.orderBy),
-  });
   const {
-    items: patients,
+    patients,
     total,
     isEmpty,
-  } = usePagedResult({ data, isFetching, isError });
+    isFetching,
+    isError,
+    refetch,
+    pagination: { page, take },
+    setPagination,
+  } = usePatientsList();
 
   // A table needs width; small screens get one card per patient.
   const theme = useTheme();

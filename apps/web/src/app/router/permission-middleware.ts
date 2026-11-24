@@ -1,7 +1,7 @@
 import { redirect, type MiddlewareFunction } from 'react-router';
 import { userHasPermission } from '@/entities/session';
 import { readCurrentUser } from './read-current-user';
-import { permissionForPath } from '@/shared/config/route-permissions';
+import { permissionForPath } from './route-permissions';
 import { routes } from '@/shared/config/routes';
 
 // Runs after authMiddleware on the private layout, so every private page is

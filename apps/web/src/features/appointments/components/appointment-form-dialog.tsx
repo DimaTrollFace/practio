@@ -19,7 +19,7 @@ import { isRtkApiError } from '@/shared/api';
 import { useFieldProps } from '@/shared/hooks/use-field-props';
 import { useTranslate } from '@/shared/i18n';
 import { useHasPermission } from '@/entities/session';
-import { useSourceAppointmentStatuses } from '@/entities/appointment-status';
+import { useSourceAppointmentStatuses } from '../hooks/use-source-appointment-statuses';
 import { DatePicker } from '@/shared/components/date-picker';
 import { Input } from '@/shared/components/input';
 import { ListResultError } from '@/shared/components/list-result';

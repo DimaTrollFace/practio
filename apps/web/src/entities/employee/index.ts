@@ -1,5 +1,5 @@
 export { employeeApi, toEmployee, useEmployeesQuery } from './api/employee-api';
-export type { EmployeesPage, EmployeesQuery } from './api/employee-api';
+export type { EmployeesQuery } from './api/employee-api';
 export { EMPLOYEE_SORT_FIELDS } from './constants/employee-sort-fields';
 export type { EmployeeSortField } from './constants/employee-sort-fields';
 export { useSourceEmployees } from './hooks/use-source-employees';
