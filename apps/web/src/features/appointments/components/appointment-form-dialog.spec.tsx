@@ -2,7 +2,7 @@ import { AppointmentStatus } from '@practio/appointments';
 import { screen, waitFor, within } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { baseApi, clearAccessToken } from '@/shared/api';
-import type { CurrentUser } from '@/shared/session';
+import type { CurrentUser } from '@/entities/session';
 import { store } from '@/app/store';
 import { renderWithProviders } from '@/test/render';
 import { loadCurrentUser } from '@/test/session';

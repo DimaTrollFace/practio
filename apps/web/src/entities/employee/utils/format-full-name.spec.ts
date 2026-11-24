@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { formatFullName } from './full-name';
+import { formatFullName } from './format-full-name';
 
 const email = 'ada@example.com';
 

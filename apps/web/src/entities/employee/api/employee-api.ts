@@ -8,7 +8,7 @@ import {
   type components,
 } from '@/shared/api';
 import type { SortOrder } from '@/shared/hooks/list-state';
-import { formatFullName } from '@/shared/session';
+import { formatFullName } from '../utils/format-full-name';
 import type { EmployeeSortField } from '../constants/employee-sort-fields';
 import type { Employee } from '../types/employee';
 

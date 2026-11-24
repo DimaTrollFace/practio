@@ -32,7 +32,7 @@ import {
   loadPublicLayout,
 } from '@/app/layouts';
 import { clearAccessToken } from '@/shared/api';
-import { sessionApi, type CurrentUser } from '@/shared/session';
+import { sessionApi, type CurrentUser } from '@/entities/session';
 import { store } from '@/app/store';
 import { createRouteConfig } from './route-config';
 

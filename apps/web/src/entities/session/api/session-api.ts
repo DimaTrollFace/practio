@@ -1,5 +1,5 @@
 import { baseApi, fetchApi, networkError, RTK_TAGS } from '@/shared/api';
-import type { CurrentUser } from './types';
+import type { CurrentUser } from '../types/current-user';
 
 export const sessionApi = baseApi.injectEndpoints({
   endpoints: (build) => ({

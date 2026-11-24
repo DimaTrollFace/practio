@@ -12,7 +12,7 @@ import { LEAVE_WITHOUT_ASKING } from '@/shared/components/unsaved-changes-guard'
 import { useTranslate } from '@/shared/i18n';
 import { routes } from '@/shared/config/routes';
 import { useGoBack } from '@/shared/hooks/use-go-back';
-import { useHasPermission } from '@/shared/session';
+import { useHasPermission } from '@/entities/session';
 import { InnerPageFooter } from '@/shared/components/inner-page';
 import { Loading } from '@/shared/components/loading';
 import type { EmployeeDetails } from '@/entities/employee';

@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MemoryRouter, Route, Routes } from 'react-router';
-import { sessionApi, type CurrentUser } from '@/shared/session';
+import { sessionApi, type CurrentUser } from '@/entities/session';
 import { readAccessToken, setAccessToken } from '@/shared/api';
 import { store } from '@/app/store';
 import { setScreen } from '@/test/media';

@@ -22,8 +22,8 @@ vi.mock('../api/auth', () => ({
   useLoginMutation,
 }));
 
-vi.mock('@/shared/session', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@/shared/session')>()),
+vi.mock('@/entities/session', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/entities/session')>()),
   useLazyCurrentUserQuery,
 }));
 

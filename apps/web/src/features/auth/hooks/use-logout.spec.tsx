@@ -7,7 +7,7 @@ import {
   readAccessToken,
   setAccessToken,
 } from '@/shared/api';
-import { sessionApi } from '@/shared/session';
+import { sessionApi } from '@/entities/session';
 import { store } from '@/app/store';
 import { useLogout } from './use-logout';
 

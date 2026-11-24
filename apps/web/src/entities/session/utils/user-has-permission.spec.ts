@@ -1,6 +1,6 @@
 import { Permission } from '@practio/permissions';
 import { describe, expect, it } from 'vitest';
-import { userHasPermission } from './permissions';
+import { userHasPermission } from './user-has-permission';
 
 describe('userHasPermission', () => {
   it('grants what the role allows', () => {

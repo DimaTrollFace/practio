@@ -5,7 +5,7 @@ import { UnsavedChangesGuard } from '@/shared/components/unsaved-changes-guard';
 import { useFieldProps } from '@/shared/hooks/use-field-props';
 import { setServerErrors } from '@/shared/utils/set-server-errors';
 import { useTranslate } from '@/shared/i18n';
-import { useSourceRoles } from '@/shared/sources';
+import { useSourceRoles } from '@/entities/role';
 import { Input } from '@/shared/components/input';
 import { Select } from '@/shared/components/select';
 import type { EmployeeInput } from '../utils/employee-input';

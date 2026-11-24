@@ -6,7 +6,7 @@ import { FormProvider, useForm } from 'react-hook-form';
 import { toast } from 'react-toastify';
 import { isRtkApiError } from '@/shared/api';
 import { useTranslate } from '@/shared/i18n';
-import { useHasPermission } from '@/shared/session';
+import { useHasPermission } from '@/entities/session';
 import { InnerPageFooter } from '@/shared/components/inner-page';
 import { Loading } from '@/shared/components/loading';
 import {

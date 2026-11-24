@@ -7,7 +7,7 @@ import { routes } from '@/shared/config/routes';
 import { isRtkApiError, setAccessToken } from '@/shared/api';
 import { useFieldProps } from '@/shared/hooks/use-field-props';
 import { useTranslate } from '@/shared/i18n';
-import { useLazyCurrentUserQuery } from '@/shared/session';
+import { useLazyCurrentUserQuery } from '@/entities/session';
 import {
   InputEmail,
   InputPassword,

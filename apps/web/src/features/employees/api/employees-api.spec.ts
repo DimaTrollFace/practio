@@ -2,7 +2,7 @@ import { Role } from '@practio/permissions';
 import { waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearAccessToken } from '@/shared/api';
-import { sessionApi } from '@/shared/session';
+import { sessionApi } from '@/entities/session';
 import { store } from '@/app/store';
 import { employeeApi, type EmployeesQuery } from '@/entities/employee';
 import { employeesApi } from './employees-api';

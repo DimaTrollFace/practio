@@ -1,7 +1,7 @@
 import { QueryStatus } from '@reduxjs/toolkit/query';
 import { store } from '@/app/store';
 import { isRtkApiError } from '@/shared/api';
-import { type CurrentUser, sessionApi } from '@/shared/session';
+import { sessionApi, type CurrentUser } from '@/entities/session';
 
 const selectCurrentUser = sessionApi.endpoints.currentUser.select();
 

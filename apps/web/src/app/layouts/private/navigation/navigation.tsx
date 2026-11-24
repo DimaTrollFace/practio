@@ -1,7 +1,7 @@
 import { useMemo } from 'react';
 import { List, Typography } from '@mui/material';
 import { useTranslate } from '@/shared/i18n';
-import { useHasPermission } from '@/shared/session';
+import { useHasPermission } from '@/entities/session';
 import {
   NavigationItem,
   NavigationItemOption,

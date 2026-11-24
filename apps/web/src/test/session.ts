@@ -1,4 +1,4 @@
-import { sessionApi } from '@/shared/session';
+import { sessionApi } from '@/entities/session';
 import { store } from '@/app/store';
 
 // The app loads the signed-in user before any private page renders. Doing

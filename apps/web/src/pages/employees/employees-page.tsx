@@ -5,7 +5,7 @@ import { Link as RouterLink } from 'react-router';
 import { useTranslate } from '@/shared/i18n';
 import { useListStateContext, usePagedResult } from '@/shared/hooks/list-state';
 import { routes } from '@/shared/config/routes';
-import { useHasPermission } from '@/shared/session';
+import { useHasPermission } from '@/entities/session';
 import {
   DataGridContainer,
   DataGridSegment,

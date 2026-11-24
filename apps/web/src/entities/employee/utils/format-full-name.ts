@@ -1,6 +1,9 @@
-import type { CurrentUser } from './types';
+import type { components } from '@/shared/api';
 
-type NamedUser = Pick<CurrentUser, 'email' | 'firstName' | 'lastName'>;
+type NamedUser = Pick<
+  components['schemas']['UserListItemResponseDto'],
+  'email' | 'firstName' | 'lastName'
+>;
 
 // Falls back to the email while the account has no name.
 export function formatFullName(user: NamedUser): string {

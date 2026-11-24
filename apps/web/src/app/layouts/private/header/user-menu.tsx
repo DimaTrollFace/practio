@@ -14,7 +14,8 @@ import { toast } from 'react-toastify';
 import { useLogout } from '@/features/auth';
 import { useTranslate } from '@/shared/i18n';
 import { routes } from '@/shared/config/routes';
-import { formatFullName, useCurrentUserQuery } from '@/shared/session';
+import { formatFullName } from '@/entities/employee';
+import { useCurrentUserQuery } from '@/entities/session';
 import { TemplateUser } from '@/shared/components/templates';
 import styles from './user-menu.module.scss';
 
