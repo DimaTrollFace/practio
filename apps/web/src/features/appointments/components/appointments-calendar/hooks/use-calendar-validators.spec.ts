@@ -1,0 +1,269 @@
+import { AppointmentStatus } from '@practio/appointments';
+import { type ClinicMoment, parseTime } from '@practio/dates';
+import { Role } from '@practio/permissions';
+import { renderHook } from '@testing-library/react';
+import { describe, expect, it } from 'vitest';
+import type { CalendarInterval } from '@/shared/components/calendar';
+import type { Appointment } from '../../../types/appointment';
+import type {
+  AppointmentEvent,
+  AppointmentResource,
+} from '../../../utils/calendar-mapping';
+import {
+  type UseCalendarValidatorsArgs,
+  useCalendarValidators,
+} from './use-calendar-validators';
+
+// Today is 2026-11-24 and it is 12:00 at the clinic.
+const TODAY = '2026-11-24';
+const NOW: ClinicMoment = { date: TODAY, minutes: parseTime('12:00') };
+
+const at = (from: string, to: string, date = TODAY): CalendarInterval => ({
+  date,
+  start: parseTime(from),
+  end: parseTime(to),
+});
+
+function appointment(overrides: Partial<Appointment>): Appointment {
+  return {
+    id: 'a1',
+    patientId: 'p1',
+    patient: {
+      id: 'p1',
+      firstName: 'Olena',
+      lastName: 'Kovalenko',
+      middleName: null,
+    },
+    employeeId: 'e1',
+    date: TODAY,
+    startTime: '14:00',
+    endTime: '14:30',
+    status: AppointmentStatus.Scheduled,
+    reason: null,
+    notes: null,
+    cancellationReason: null,
+    ...overrides,
+  };
+}
+
+const toEvent = (item: Appointment): AppointmentEvent => ({
+  id: item.id,
+  resourceId: `${item.date}:${item.employeeId}`,
+  date: item.date,
+  start: parseTime(item.startTime),
+  end: parseTime(item.endTime),
+  data: item,
+});
+
+// An employee's column today, working 09:00–18:00.
+const column = (employeeId: string): AppointmentResource => ({
+  id: `${TODAY}:${employeeId}`,
+  title: employeeId,
+  data: {
+    date: TODAY,
+    employee: {
+      id: employeeId,
+      firstName: employeeId,
+      lastName: '',
+      role: Role.Doctor,
+    },
+  },
+  workingSlots: [at('09:00', '18:00')],
+});
+
+const anna = column('e1');
+const boris = column('e2');
+const moved = appointment({});
+
+function renderValidators(args: Partial<UseCalendarValidatorsArgs> = {}) {
+  const { result } = renderHook(() =>
+    useCalendarValidators({
+      appointments: [moved],
+      now: NOW,
+      isWriteAllowed: true,
+      ...args,
+    }),
+  );
+
+  return result.current;
+}
+
+/** What the drop and resize validators get for `moved` going to `to`. */
+const placing = (to: CalendarInterval, toResource = anna) => ({
+  event: toEvent(moved),
+  resource: anna,
+  toInterval: to,
+  toResource,
+});
+
+/** What the drag and resize-start validators get for an appointment in place. */
+const inPlace = (item: Appointment) => {
+  const event = toEvent(item);
+
+  return { event, resource: anna, toInterval: event, toResource: anna };
+};
+
+describe('useCalendarValidators', () => {
+  describe('picking up an appointment', () => {
+    it('lets a future appointment be dragged and resized', () => {
+      const validators = renderValidators();
+
+      expect(validators.checkIsDraggable?.(inPlace(moved))).toBe(true);
+      expect(validators.checkIsResizable?.(inPlace(moved))).toBe(true);
+    });
+
+    it('locks everything without write access', () => {
+      const validators = renderValidators({ isWriteAllowed: false });
+
+      expect(validators.checkIsDraggable?.(inPlace(moved))).toBe(false);
+      expect(validators.checkIsResizable?.(inPlace(moved))).toBe(false);
+    });
+
+    it('locks an appointment that has started', () => {
+      const started = appointment({ startTime: '11:30', endTime: '12:30' });
+      const validators = renderValidators({ appointments: [started] });
+
+      expect(validators.checkIsDraggable?.(inPlace(started))).toBe(false);
+    });
+
+    it.each([
+      AppointmentStatus.Completed,
+      AppointmentStatus.Cancelled,
+      AppointmentStatus.NoShow,
+    ])('locks a %s appointment', (status) => {
+      const locked = appointment({ status });
+      const validators = renderValidators({ appointments: [locked] });
+
+      expect(validators.checkIsDraggable?.(inPlace(locked))).toBe(false);
+      expect(validators.checkIsResizable?.(inPlace(locked))).toBe(false);
+    });
+  });
+
+  describe('dropping and resizing', () => {
+    it('allows a free future time inside working hours', () => {
+      const validators = renderValidators();
+      const props = placing(at('15:00', '15:30'), boris);
+
+      expect(validators.checkIsDropAllowed?.(props)).toBe(true);
+      expect(
+        validators.checkIsResizeAllowed?.(placing(at('14:00', '15:00'))),
+      ).toBe(true);
+    });
+
+    it('refuses a time outside working hours', () => {
+      const validators = renderValidators();
+      const props = placing(at('17:30', '18:30'));
+
+      expect(validators.checkIsDropAllowed?.(props)).toBe(false);
+      expect(validators.checkIsResizeAllowed?.(props)).toBe(false);
+    });
+
+    it('refuses a time that has started', () => {
+      const validators = renderValidators();
+      const props = placing(at('11:30', '12:00'));
+
+      expect(validators.checkIsDropAllowed?.(props)).toBe(false);
+      expect(validators.checkIsResizeAllowed?.(props)).toBe(false);
+    });
+
+    it('refuses a time the employee is busy, even with an appointment the search hides', () => {
+      // Not on the calendar (no event), but loaded: the API would refuse it.
+      const hidden = appointment({
+        id: 'a2',
+        patientId: 'p2',
+        employeeId: 'e2',
+        startTime: '15:00',
+        endTime: '16:00',
+      });
+      const validators = renderValidators({ appointments: [moved, hidden] });
+
+      expect(
+        validators.checkIsDropAllowed?.(placing(at('15:30', '16:00'), boris)),
+      ).toBe(false);
+    });
+
+    it('refuses a time the patient is busy with another employee', () => {
+      const other = appointment({
+        id: 'a2',
+        employeeId: 'e2',
+        startTime: '16:00',
+        endTime: '16:30',
+      });
+      const validators = renderValidators({ appointments: [moved, other] });
+
+      expect(
+        validators.checkIsDropAllowed?.(placing(at('16:00', '16:30'))),
+      ).toBe(false);
+    });
+
+    it('allows a time a cancelled appointment freed', () => {
+      const cancelled = appointment({
+        id: 'a2',
+        patientId: 'p2',
+        startTime: '16:00',
+        endTime: '16:30',
+        status: AppointmentStatus.Cancelled,
+      });
+      const validators = renderValidators({
+        appointments: [moved, cancelled],
+      });
+
+      expect(
+        validators.checkIsDropAllowed?.(placing(at('16:00', '16:30'))),
+      ).toBe(true);
+    });
+
+    it('lets an appointment overlap its own old time', () => {
+      const validators = renderValidators();
+
+      expect(
+        validators.checkIsResizeAllowed?.(placing(at('13:30', '14:30'))),
+      ).toBe(true);
+    });
+  });
+
+  describe('free cells', () => {
+    const cell = (interval: CalendarInterval) => ({
+      interval,
+      resource: anna,
+      events: [],
+    });
+
+    it('offers a future working cell', () => {
+      const validators = renderValidators();
+
+      expect(
+        validators.checkIsCellAvailable?.(cell(at('12:00', '12:30'))),
+      ).toBe(true);
+    });
+
+    it('does not offer a cell that has started or is outside working hours', () => {
+      const validators = renderValidators();
+
+      expect(
+        validators.checkIsCellAvailable?.(cell(at('11:30', '12:00'))),
+      ).toBe(false);
+      expect(
+        validators.checkIsCellAvailable?.(cell(at('18:00', '18:30'))),
+      ).toBe(false);
+    });
+
+    it('offers cells even without write access; the cell hides its "+"', () => {
+      const validators = renderValidators({ isWriteAllowed: false });
+
+      expect(
+        validators.checkIsCellAvailable?.(cell(at('15:00', '15:30'))),
+      ).toBe(true);
+    });
+  });
+
+  it('keeps the same validators while its inputs stay the same', () => {
+    const args = { appointments: [moved], now: NOW, isWriteAllowed: true };
+    const { result, rerender } = renderHook(() => useCalendarValidators(args));
+    const first = result.current;
+
+    rerender();
+
+    expect(result.current).toBe(first);
+  });
+});

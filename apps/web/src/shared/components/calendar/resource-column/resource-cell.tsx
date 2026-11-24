@@ -7,7 +7,11 @@ import type {
   CalendarResource,
 } from '../calendar-types';
 import { useCellSize } from '../cell-size-context';
-import { checkIsIntersecting, checkIsIntervalInside } from '../intervals';
+import {
+  checkIsIntersecting,
+  checkIsIntervalInside,
+  formatClockTime,
+} from '../intervals';
 import styles from './resource-cell.module.scss';
 
 export interface ResourceCellProps<
@@ -41,6 +45,8 @@ export function ResourceCell<
   const { cellWidth } = useCellSize();
   const { checkIsCellAvailable } = validators;
 
+  const startTime = formatClockTime(interval.start);
+
   const cellEvents = useMemo(
     () => events.filter((event) => checkIsIntersecting(interval, event)),
     [events, interval],
@@ -64,6 +70,9 @@ export function ResourceCell<
       className={styles.root}
       style={{ width: cellWidth, height: config.intervalHeight }}
       data-testid="calendar-cell"
+      // Which cell this is, for tests: its column and start time.
+      data-resource-id={resource.id}
+      data-start={startTime}
     >
       {renderCell({
         resource,

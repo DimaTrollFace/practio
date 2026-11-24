@@ -7,10 +7,12 @@
   z-index: layers.$event;
   inset-inline-start: var(--event-left);
   width: var(--event-width);
-  // No delay here: leaving the event shrinks it back at once.
+  // No animation: a box change (the first column measurement, a resized
+  // window) would slide the event. A zero-length transition still honours the
+  // hover's delay below; leaving the event shrinks it back at once.
   transition:
-    inset-inline-start 0.15s,
-    width 0.15s;
+    inset-inline-start 0s,
+    width 0s;
 
   &:hover {
     z-index: layers.$event-hover;
@@ -18,10 +20,6 @@
 
   &.dragging {
     z-index: layers.$dragging-event;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    transition-duration: 0s;
   }
 }
 

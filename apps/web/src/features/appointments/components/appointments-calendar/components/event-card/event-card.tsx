@@ -78,6 +78,7 @@ export function EventCard({ event, isDraggable, isDragging }: EventCardProps) {
       onPointerDownCapture={handlePointerDown}
       onClick={handleClick}
       data-testid="calendar-appointment"
+      data-appointment-id={appointment.id}
     >
       <Icon className={styles.icon} />
       <span className={styles.content}>
