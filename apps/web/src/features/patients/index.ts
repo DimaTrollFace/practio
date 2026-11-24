@@ -23,3 +23,4 @@ export function loadPatientGeneralTab() {
 export { SelectPatient } from './components/select-patient';
 export type { SelectPatientProps } from './components/select-patient';
 export type { PatientSource } from './types/patient';
+export { formatPatientName } from './api/patients';

@@ -1,0 +1,356 @@
+import {
+  Button,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  type DialogProps,
+  DialogTitle,
+} from '@mui/material';
+import { yupResolver } from '@hookform/resolvers/yup';
+import { AppointmentStatus } from '@practio/appointments';
+import { Permission } from '@practio/permissions';
+import { skipToken } from '@reduxjs/toolkit/query';
+import { useId, useMemo, useState } from 'react';
+import { Controller, useForm, useWatch } from 'react-hook-form';
+import { toast } from 'react-toastify';
+import { useSourceEmployees } from '@/features/employees';
+import { SelectPatient } from '@/features/patients';
+import { isRtkApiError } from '@/shared/api';
+import { useFieldProps } from '@/shared/form';
+import { useTranslate } from '@/shared/i18n';
+import { useHasPermission } from '@/shared/session';
+import { useSourceAppointmentStatuses } from '@/shared/sources';
+import {
+  DatePicker,
+  Input,
+  ListResultError,
+  Loading,
+  Select,
+  type SelectOption,
+} from '@/shared/ui';
+import {
+  useAppointmentQuery,
+  useCreateAppointmentMutation,
+  useUpdateAppointmentMutation,
+} from '../api/appointments';
+import {
+  type AppointmentInput,
+  appointmentInputSchema,
+  type AppointmentPrefill,
+  toAppointmentBody,
+} from '../model/appointment-input';
+import { AppointmentDeleteButton } from './appointment-delete-button';
+import styles from './appointment-form-dialog.module.scss';
+
+// Built once: a new resolver each render is wasted work.
+const resolver = yupResolver(appointmentInputSchema);
+
+export interface AppointmentFormDialogProps {
+  /** The appointment to edit, loaded by the dialog; without it the dialog creates one. */
+  appointmentId?: string;
+  /** Starting values for a new appointment, e.g. the calendar cell clicked. */
+  prefill?: AppointmentPrefill;
+  onClose: () => void;
+}
+
+// Create and edit in one dialog, opened from the calendar. Mount it only while
+// open, so each opening starts from fresh values.
+export function AppointmentFormDialog({
+  appointmentId,
+  prefill,
+  onClose,
+}: AppointmentFormDialogProps) {
+  const { t } = useTranslate();
+  const getFieldProps = useFieldProps();
+  const titleId = useId();
+  const can = useHasPermission();
+  const canWrite = can(Permission.CalendarWrite);
+  const [createAppointment] = useCreateAppointmentMutation();
+  const [updateAppointment] = useUpdateAppointmentMutation();
+  const isEdit = appointmentId !== undefined;
+  const {
+    data: appointment,
+    isLoading,
+    isError,
+    refetch,
+  } = useAppointmentQuery(appointmentId ?? skipToken);
+
+  // Read once: a new prefill from the parent must not reset what was typed.
+  // The cast fills the rest from the defaults and reads the day as Dayjs; no
+  // assert, since an unpicked patient, employee or date stays null.
+  const [defaultValues] = useState(() =>
+    appointmentInputSchema.cast(prefill ?? {}, { assert: false }),
+  );
+
+  // The loaded appointment as form values; undefined until it arrives.
+  const loadedValues = useMemo(() => {
+    if (!appointment) return undefined;
+
+    // Drops the id, the patient and other fields the form doesn't hold.
+    return appointmentInputSchema.cast(appointment, { stripUnknown: true });
+  }, [appointment]);
+
+  const { control, handleSubmit, formState } = useForm<AppointmentInput>({
+    defaultValues,
+    // Fills the form once the appointment loads; a refetch keeps what was typed.
+    values: loadedValues,
+    resetOptions: { keepDirtyValues: true },
+    resolver,
+  });
+  const { isSubmitting, isDirty } = formState;
+  const status = useWatch({ control, name: 'status' });
+  // Editing waits for the appointment; a failed load leaves only Cancel.
+  const isReady = !isEdit || appointment !== undefined;
+  const showError = isEdit && isError && !appointment;
+  const isLocked = isSubmitting || !isReady || !canWrite;
+
+  const { data: employees, isLoading: isEmployeesLoading } =
+    useSourceEmployees();
+
+  const { data: statusOptions } = useSourceAppointmentStatuses();
+
+  const submit = handleSubmit(async (values) => {
+    const body = toAppointmentBody(values);
+    const result = isEdit
+      ? await updateAppointment({ id: appointmentId, body })
+      : await createAppointment(body);
+
+    if (isRtkApiError(result)) {
+      toast.error(t('appointment-save-failed'));
+      return;
+    }
+
+    toast.success(t(isEdit ? 'appointment-updated' : 'appointment-created'));
+    onClose();
+  });
+
+  // Nothing closes the dialog mid-request, and a stray backdrop click
+  // doesn't drop what was typed.
+  const handleClose: DialogProps['onClose'] = (_event, reason) => {
+    if (isSubmitting) return;
+    if (reason === 'backdropClick' && isDirty) return;
+
+    onClose();
+  };
+
+  return (
+    <Dialog
+      open
+      maxWidth="sm"
+      fullWidth
+      onClose={handleClose}
+      aria-labelledby={titleId}
+      data-testid="appointment-form-dialog"
+    >
+      <form
+        // Leave checks to Yup so the messages stay translated.
+        noValidate
+        onSubmit={submit}
+      >
+        <DialogTitle id={titleId}>
+          {t(isEdit ? 'appointment-edit-title' : 'appointment-create-title')}
+        </DialogTitle>
+        <DialogContent className={styles.content}>
+          {showError ? (
+            <ListResultError onRetry={refetch} />
+          ) : (
+            <div className={styles.fields}>
+              <Controller
+                control={control}
+                name="patientId"
+                render={(renderProps) => {
+                  const { onChange, ...fieldProps } =
+                    getFieldProps(renderProps);
+
+                  return (
+                    <SelectPatient
+                      {...fieldProps}
+                      // Autocomplete calls onChange(event, value); the field wants the value.
+                      onChange={(_event, value) => onChange(value)}
+                      className={styles.wide}
+                      readOnly={isLocked}
+                      required
+                      data-testid="appointment-patient"
+                    />
+                  );
+                }}
+              />
+              <Controller
+                control={control}
+                name="employeeId"
+                render={(renderProps) => {
+                  const { onChange, ...fieldProps } =
+                    getFieldProps(renderProps);
+
+                  return (
+                    <Select
+                      {...fieldProps}
+                      onChange={(_event, value) => onChange(value)}
+                      options={employees}
+                      loading={isEmployeesLoading}
+                      className={styles.wide}
+                      readOnly={isLocked}
+                      required
+                      data-testid="appointment-employee"
+                    />
+                  );
+                }}
+              />
+              <Controller
+                control={control}
+                name="date"
+                render={(renderProps) => {
+                  const {
+                    ref,
+                    onChange,
+                    placeholder,
+                    disabled,
+                    ...fieldProps
+                  } = getFieldProps(renderProps);
+
+                  return (
+                    <div className={styles.wide}>
+                      <DatePicker
+                        {...fieldProps}
+                        // The picker passes (value, context); the field wants the value.
+                        onChange={(value) => onChange(value)}
+                        // RHF focuses the first invalid field through this ref.
+                        inputRef={ref}
+                        disabled={disabled}
+                        readOnly={isLocked}
+                        required
+                        data-testid="appointment-date"
+                      />
+                    </div>
+                  );
+                }}
+              />
+              <Controller
+                control={control}
+                name="startTime"
+                render={(renderProps) => (
+                  <Input
+                    {...getFieldProps(renderProps)}
+                    type="time"
+                    required
+                    disableClearable
+                    readOnly={isLocked}
+                    data-testid="appointment-start-time"
+                  />
+                )}
+              />
+              <Controller
+                control={control}
+                name="endTime"
+                render={(renderProps) => (
+                  <Input
+                    {...getFieldProps(renderProps)}
+                    type="time"
+                    required
+                    disableClearable
+                    readOnly={isLocked}
+                    data-testid="appointment-end-time"
+                  />
+                )}
+              />
+              <Controller
+                control={control}
+                name="status"
+                render={(renderProps) => {
+                  const { onChange, ...fieldProps } =
+                    getFieldProps(renderProps);
+
+                  return (
+                    <Select<SelectOption<AppointmentStatus>, AppointmentStatus>
+                      {...fieldProps}
+                      onChange={(_event, value) => onChange(value)}
+                      options={statusOptions}
+                      className={styles.wide}
+                      readOnly={isLocked}
+                      required
+                      data-testid="appointment-status"
+                    />
+                  );
+                }}
+              />
+              {status === AppointmentStatus.Cancelled && (
+                <Controller
+                  control={control}
+                  name="cancellationReason"
+                  render={(renderProps) => (
+                    <Input
+                      {...getFieldProps(renderProps)}
+                      className={styles.wide}
+                      readOnly={isLocked}
+                      autoComplete="off"
+                      data-testid="appointment-cancellation-reason"
+                    />
+                  )}
+                />
+              )}
+              <Controller
+                control={control}
+                name="reason"
+                render={(renderProps) => (
+                  <Input
+                    {...getFieldProps(renderProps)}
+                    className={styles.wide}
+                    readOnly={isLocked}
+                    autoComplete="off"
+                    data-testid="appointment-reason"
+                  />
+                )}
+              />
+              <Controller
+                control={control}
+                name="notes"
+                render={(renderProps) => (
+                  <Input
+                    {...getFieldProps(renderProps)}
+                    // The shared notes placeholder is about patients.
+                    placeholder={t('appointment-notes-placeholder')}
+                    className={styles.wide}
+                    readOnly={isLocked}
+                    multiline
+                    minRows={3}
+                    data-testid="appointment-notes"
+                  />
+                )}
+              />
+            </div>
+          )}
+          {isLoading && <Loading data-testid="appointment-form-loading" />}
+        </DialogContent>
+        <DialogActions>
+          {appointment && canWrite && (
+            <AppointmentDeleteButton
+              appointment={appointment}
+              // The appointment is gone, so its edit dialog closes too.
+              onDeleted={onClose}
+              disabled={isSubmitting}
+            />
+          )}
+          <Button
+            onClick={onClose}
+            disabled={isSubmitting}
+            data-testid="appointment-form-cancel"
+          >
+            {t(canWrite ? 'action-cancel' : 'action-close')}
+          </Button>
+          {canWrite && (
+            <Button
+              type="submit"
+              variant="contained"
+              loading={isSubmitting}
+              // Saving an untouched appointment would change nothing.
+              disabled={!isReady || (isEdit && !isDirty)}
+              data-testid="appointment-form-submit"
+            >
+              {t(isEdit ? 'action-save' : 'action-create')}
+            </Button>
+          )}
+        </DialogActions>
+      </form>
+    </Dialog>
+  );
+}

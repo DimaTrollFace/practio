@@ -9,7 +9,7 @@ import {
 } from '@/shared/form';
 import { useTranslate } from '@/shared/i18n';
 import { DatePicker, Input, Select } from '@/shared/ui';
-import type { PatientFormValues, PatientInput } from '../model/patient-input';
+import type { PatientInput } from '../model/patient-input';
 import type { PatientFormErrors } from '../model/patient-server-errors';
 import styles from './patient-general-form.module.scss';
 
@@ -39,11 +39,8 @@ export function PatientGeneralForm({
   // Genders already have the { id, title } shape the select reads.
   const { data: genders, isLoading: isGendersLoading } = useSourceGenders();
 
-  const { control, handleSubmit, formState, reset, setError } = useFormContext<
-    PatientFormValues,
-    unknown,
-    PatientInput
-  >();
+  const { control, handleSubmit, formState, reset, setError } =
+    useFormContext<PatientInput>();
   const isLocked = readOnly || formState.isSubmitting;
 
   const submit = handleSubmit(async (values) => {

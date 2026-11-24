@@ -27,3 +27,5 @@ export function loadEmployeeSchedulesTab() {
     (module) => module.EmployeeSchedulesTab,
   );
 }
+
+export { useSourceEmployees } from './hooks/use-source-employees';

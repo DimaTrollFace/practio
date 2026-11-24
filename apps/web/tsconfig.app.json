@@ -49,6 +49,9 @@
     },
     {
       "path": "../../libs/dates/tsconfig.lib.json"
+    },
+    {
+      "path": "../../libs/appointments/tsconfig.lib.json"
     }
   ]
 }

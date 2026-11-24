@@ -65,6 +65,7 @@
     "@mui/icons-material": "^9.5.0",
     "@mui/material": "^9.5.0",
     "@mui/x-date-pickers": "^9.18.0",
+    "@practio/appointments": "^0.0.1",
     "@practio/dates": "^0.0.1",
     "@practio/permissions": "^0.0.1",
     "@practio/types": "^0.0.1",

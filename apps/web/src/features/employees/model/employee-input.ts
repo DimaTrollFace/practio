@@ -16,7 +16,4 @@ export const employeeInputSchema = object({
 /** What the form submits after validation. */
 export type EmployeeInput = InferType<typeof employeeInputSchema>;
 
-/** What the form holds while editing; a new employee starts as a receptionist. */
-export type EmployeeFormValues = EmployeeInput;
-
 export const employeeFormDefaults = employeeInputSchema.getDefault();

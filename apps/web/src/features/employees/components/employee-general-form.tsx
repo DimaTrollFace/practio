@@ -9,10 +9,7 @@ import {
 import { useTranslate } from '@/shared/i18n';
 import { useSourceRoles } from '@/shared/sources';
 import { Input, Select } from '@/shared/ui';
-import {
-  type EmployeeFormValues,
-  type EmployeeInput,
-} from '../model/employee-input';
+import type { EmployeeInput } from '../model/employee-input';
 import styles from './employee-general-form.module.scss';
 
 /** Translation keys of server-side errors, per field. */
@@ -43,11 +40,8 @@ export function EmployeeGeneralForm({
   const getFieldProps = useFieldProps();
   const sourceRoles = useSourceRoles();
 
-  const { control, handleSubmit, formState, reset, setError } = useFormContext<
-    EmployeeFormValues,
-    unknown,
-    EmployeeInput
-  >();
+  const { control, handleSubmit, formState, reset, setError } =
+    useFormContext<EmployeeInput>();
   const isLocked = readOnly || formState.isSubmitting;
 
   const submit = handleSubmit(async (values) => {

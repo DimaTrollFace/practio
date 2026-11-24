@@ -48,9 +48,6 @@ export const patientInputSchema = object({
 /** What the form submits after validation. */
 export type PatientInput = InferType<typeof patientInputSchema>;
 
-/** What the form holds while editing: blanks are empty strings. */
-export type PatientFormValues = PatientInput;
-
 export const patientFormDefaults = patientInputSchema.getDefault();
 
 const blankToNull = (value: string) => value || null;

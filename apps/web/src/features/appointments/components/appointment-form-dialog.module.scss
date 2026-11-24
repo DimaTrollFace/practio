@@ -1,0 +1,22 @@
+// The spinner covers the fields while the appointment loads.
+.content {
+  position: relative;
+}
+
+.fields {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 1.6rem;
+}
+
+// Fields that take the whole row.
+.wide {
+  grid-column: 1 / -1;
+}
+
+// One column on phones: two would squeeze the pickers.
+@include media.down(sm) {
+  .fields {
+    grid-template-columns: 1fr;
+  }
+}
