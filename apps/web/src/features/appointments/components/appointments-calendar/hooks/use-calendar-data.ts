@@ -14,35 +14,44 @@ const NO_APPOINTMENTS: Appointment[] = [];
 export function useCalendarData(range: DateRangeArgs) {
   const schedulesQuery = useEmployeeSchedulesQuery(range);
   const appointmentsQuery = useAppointmentsQuery(range);
+  const { isError: isSchedulesError, refetch: refetchSchedules } =
+    schedulesQuery;
+  const { isError: isAppointmentsError, refetch: refetchAppointments } =
+    appointmentsQuery;
 
+  // Reloads only what failed.
   const retry = useCallback(() => {
-    if (schedulesQuery.isError) {
-      schedulesQuery.refetch();
+    if (isSchedulesError) {
+      refetchSchedules();
     }
-    if (appointmentsQuery.isError) {
-      appointmentsQuery.refetch();
+    if (isAppointmentsError) {
+      refetchAppointments();
     }
-  }, [schedulesQuery, appointmentsQuery]);
+  }, [
+    isSchedulesError,
+    refetchSchedules,
+    isAppointmentsError,
+    refetchAppointments,
+  ]);
 
   const schedules = schedulesQuery.data ?? NO_SCHEDULES;
   const appointments = appointmentsQuery.data ?? NO_APPOINTMENTS;
-  const isError = schedulesQuery.isError || appointmentsQuery.isError;
-  const isLoading = schedulesQuery.isLoading || appointmentsQuery.isLoading;
+  const isError = isSchedulesError || isAppointmentsError;
 
-  // Only a range with no data yet counts. A background refetch, such as the
-  // one after a move saves, keeps the calendar without the loader.
-  const isSchedulesFetching =
+  // Only a range with no data yet counts: the first load and a week switch.
+  // A background refetch, such as the one after a move saves, keeps the
+  // calendar on screen without the loader.
+  const isSchedulesLoading =
     schedulesQuery.isFetching && !schedulesQuery.currentData;
-  const isAppointmentsFetching =
+  const isAppointmentsLoading =
     appointmentsQuery.isFetching && !appointmentsQuery.currentData;
-  const isFetching = isSchedulesFetching || isAppointmentsFetching;
+  const isRangeLoading = isSchedulesLoading || isAppointmentsLoading;
 
   return {
     schedules,
     appointments,
     isError,
-    isLoading,
-    isFetching,
+    isRangeLoading,
     retry,
   };
 }

@@ -26,14 +26,16 @@ import {
   toCalendarResources,
   toColumnDay,
 } from '../../utils/calendar-mapping';
-import { renderCell } from './components/render-cell';
-import { renderDropIndicator } from './components/render-drop-indicator';
-import { renderEvent } from './components/render-event';
-import { renderGroupHeader } from './components/render-group-header';
-import { renderInterval } from './components/render-interval';
-import { renderResizeHandler } from './components/render-resize-handler';
-import { renderResizeIndicator } from './components/render-resize-indicator';
-import { renderResource } from './components/render-resource';
+import {
+  renderCell,
+  renderDropIndicator,
+  renderEvent,
+  renderGroupHeader,
+  renderInterval,
+  renderResizeHandler,
+  renderResizeIndicator,
+  renderResource,
+} from './components/renderers';
 import { AppointmentsCalendarProvider } from './context/appointments-calendar-context';
 import { useCalendarData } from './hooks/use-calendar-data';
 import { useCalendarMove } from './hooks/use-calendar-move';
@@ -64,14 +66,14 @@ export function AppointmentsCalendar(props: AppointmentsCalendarProps) {
   const { week } = useCalendarWeek(filters.week);
   const checkIsPermitted = useCheckPermission();
   const isWriteAllowed = checkIsPermitted(Permission.CalendarWrite);
-  const now = useCalendarNow(week.from);
+  const now = useCalendarNow();
   const query = useDeferredValue(search);
 
   const range = useMemo(
     () => ({ from: week.from, to: week.to }),
     [week.from, week.to],
   );
-  const { schedules, appointments, isError, isLoading, isFetching, retry } =
+  const { schedules, appointments, isError, isRangeLoading, retry } =
     useCalendarData(range);
   const handleMove = useCalendarMove(range);
   const validators = useCalendarValidators({
@@ -95,7 +97,8 @@ export function AppointmentsCalendar(props: AppointmentsCalendarProps) {
   );
 
   const isAnyColumn = resources.length > 0;
-  const isEmpty = !isLoading && !isAnyColumn;
+  // While a week loads it has no columns yet; that isn't empty.
+  const isEmpty = !isRangeLoading && !isAnyColumn;
   const minWidth =
     CALENDAR_INTERVAL_DIMENSIONS.width +
     resources.length * CALENDAR_MIN_COLUMN_WIDTH;
@@ -110,7 +113,7 @@ export function AppointmentsCalendar(props: AppointmentsCalendarProps) {
         data-testid="appointments-calendar"
         {...props}
         isEmpty={isEmpty}
-        isLoading={isFetching}
+        isLoading={isRangeLoading}
         isError={isError}
         onRetry={retry}
       >

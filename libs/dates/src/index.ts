@@ -12,6 +12,7 @@ export {
   atTime,
   type AtTimeOptions,
   formatTime,
+  MINUTES_PER_DAY,
   parseTime,
   TIME_PATTERN,
 } from './lib/time.js';

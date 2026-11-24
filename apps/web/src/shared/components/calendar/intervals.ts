@@ -1,11 +1,10 @@
 import {
   formatTime,
+  MINUTES_PER_DAY,
   checkIsRangeWithin,
   checkIsTimeRangeOverlapping,
 } from '@practio/dates';
 import type { CalendarInterval } from './calendar-types';
-
-const MINUTES_PER_DAY = 24 * 60;
 
 /**
  * `570` → `'09:30'`, like `formatTime`, but an end at midnight reads `'24:00'`:

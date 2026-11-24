@@ -10,7 +10,8 @@ export const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 // What parseTime reads: `HH:mm`, or `HH:mm:ss` as databases return it.
 const PARSEABLE_TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d(:[0-5]\d)?$/;
 
-const MINUTES_PER_DAY = 24 * 60;
+/** Minutes in a clock day; also the exclusive end of a day, `24:00`. */
+export const MINUTES_PER_DAY = 24 * 60;
 
 /**
  * `'09:30'` or `'09:30:00'` → `570`. Seconds are dropped: the result is whole

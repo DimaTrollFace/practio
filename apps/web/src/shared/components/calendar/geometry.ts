@@ -1,9 +1,7 @@
-import type { TimeRange } from '@practio/dates';
+import { MINUTES_PER_DAY, type TimeRange } from '@practio/dates';
 import type { CalendarInterval, CalendarRect } from './calendar-types';
 import { durationInMinutes } from './intervals';
 import type { EventLane } from './layout';
-
-const MINUTES_PER_DAY = 24 * 60;
 
 export interface MakeIntervalsOptions {
   /** Minutes since midnight. */
