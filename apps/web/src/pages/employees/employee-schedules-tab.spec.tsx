@@ -162,6 +162,11 @@ const slotTimes = (dayOfWeek: number) =>
 const input = (testId: string) =>
   screen.getByTestId(testId).querySelector('input') as HTMLInputElement;
 
+// MUI's time field shows its sections in a `role="group"` element, which
+// carries aria-invalid; the hidden input underneath only holds the value.
+const timeField = (testId: string) =>
+  screen.getByTestId(testId).querySelector('[role="group"]') as HTMLElement;
+
 function fillTimes(startTime: string, endTime: string) {
   fireEvent.change(input('working-slot-start-time'), {
     target: { value: startTime },
@@ -269,9 +274,9 @@ describe('EmployeeSchedulesTab', () => {
     await user.click(screen.getByTestId('base-working-slot-form-submit'));
 
     await waitFor(() =>
-      expect(input('working-slot-end-time').getAttribute('aria-invalid')).toBe(
-        'true',
-      ),
+      expect(
+        timeField('working-slot-end-time').getAttribute('aria-invalid'),
+      ).toBe('true'),
     );
     expect(requests('POST')).toHaveLength(0);
   });

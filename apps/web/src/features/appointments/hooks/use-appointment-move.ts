@@ -9,6 +9,7 @@ import {
   type DateRangeArgs,
   useUpdateAppointmentMutation,
 } from '../api/appointments-api';
+import { appointmentSaveErrorKey } from '../utils/appointment-error-message';
 
 export interface AppointmentMove {
   appointmentId: string;
@@ -50,9 +51,9 @@ export function useAppointmentMove(range: DateRangeArgs) {
 
       try {
         await updateAppointment({ id: appointmentId, body: changes }).unwrap();
-      } catch {
+      } catch (error) {
         patch.undo();
-        toast.error(t('appointment-save-failed'));
+        toast.error(t(appointmentSaveErrorKey(error)));
       }
     },
     [dispatch, range, t, updateAppointment],

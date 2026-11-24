@@ -1,7 +1,7 @@
 import { AppointmentErrorCode } from './appointment-error-code';
 
 export class InvalidTimeRangeError extends Error {
-  readonly code: AppointmentErrorCode = 'INVALID_TIME_RANGE';
+  readonly code: AppointmentErrorCode = AppointmentErrorCode.InvalidTimeRange;
 
   constructor() {
     super('The start time must be before the end time.');

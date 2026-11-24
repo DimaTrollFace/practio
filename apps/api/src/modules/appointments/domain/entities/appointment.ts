@@ -1,5 +1,13 @@
-import { AppointmentStatus } from '@practio/appointments';
-import { type TimeRange, timeRangesOverlap } from '@practio/dates';
+import { AppointmentStatus, isPlacementLocked } from '@practio/appointments';
+import {
+  type ClinicMoment,
+  isRangeWithin,
+  startsBefore,
+  type TimeRange,
+  timeRangesOverlap,
+} from '@practio/dates';
+import { AppointmentInPastError } from '../errors/appointment-in-past.error';
+import { AppointmentLockedError } from '../errors/appointment-locked.error';
 import { InvalidTimeRangeError } from '../errors/invalid-time-range.error';
 import { CalendarDate } from '../value-objects/calendar-date';
 import { ClinicTime } from '../value-objects/clinic-time';
@@ -33,20 +41,8 @@ export function assertValidAppointmentTimes(times: AppointmentTimes): void {
   if (times.start >= times.end) throw new InvalidTimeRangeError();
 }
 
-// Statuses that free the time: the visit will not happen, or did not.
-const FREEING_STATUSES: readonly AppointmentStatus[] = [
-  AppointmentStatus.Cancelled,
-  AppointmentStatus.NoShow,
-];
-
-/** Statuses that hold their time, so other bookings may not overlap them. */
-export const BLOCKING_STATUSES: readonly AppointmentStatus[] = Object.values(
-  AppointmentStatus,
-).filter((status) => !FREEING_STATUSES.includes(status));
-
-export function blocksTime(status: AppointmentStatus): boolean {
-  return BLOCKING_STATUSES.includes(status);
-}
+// The status rules are shared with the web calendar.
+export { BLOCKING_STATUSES, blocksTime } from '@practio/appointments';
 
 // Appointments that only touch (10–11 and 11–12) do not overlap.
 export function appointmentsOverlap(
@@ -62,22 +58,35 @@ export function fitsWorkingHours(
   times: AppointmentTimes,
   intervals: readonly TimeRange[],
 ): boolean {
-  return mergeTouching(intervals).some(
-    (interval) => interval.start <= times.start && times.end <= interval.end,
-  );
+  return isRangeWithin(times, intervals);
 }
 
-function mergeTouching(intervals: readonly TimeRange[]): TimeRange[] {
-  const sorted = [...intervals].sort((a, b) => a.start - b.start);
-  const merged: TimeRange[] = [];
-  for (const { start, end } of sorted) {
-    const last = merged.at(-1);
-    if (last && start <= last.end) {
-      last.end = Math.max(last.end, end);
-    } else {
-      merged.push({ start, end });
-    }
-  }
+// Fields that say when and with whom the visit takes place.
+const MOVE_FIELDS = [
+  'date',
+  'start',
+  'end',
+  'employeeId',
+] as const satisfies readonly (keyof AppointmentTimes | 'employeeId')[];
 
-  return merged;
+/** True when the change puts the appointment at another time or with another employee. */
+export function isMove(
+  current: AppointmentDetails,
+  updated: AppointmentDetails,
+): boolean {
+  return MOVE_FIELDS.some((field) => current[field] !== updated[field]);
+}
+
+/** Refuses times that start before `now`; a booking can't be made in the past. */
+export function assertNotInPast(
+  times: AppointmentTimes,
+  now: ClinicMoment,
+): void {
+  if (startsBefore({ at: times, now })) throw new AppointmentInPastError();
+}
+
+// Completed, cancelled and no-show appointments record what happened, so
+// they stay where they are.
+export function assertMovable(current: AppointmentDetails): void {
+  if (isPlacementLocked(current.status)) throw new AppointmentLockedError();
 }

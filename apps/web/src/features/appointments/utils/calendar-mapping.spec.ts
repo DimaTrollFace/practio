@@ -6,7 +6,7 @@ import type { Appointment } from '../types/appointment';
 import type { EmployeeSchedule } from '../types/employee-schedule';
 import {
   filterByPatient,
-  hasOverlap,
+  findBookingConflict,
   isAppointmentLocked,
   isPastInterval,
   toCalendarEvents,
@@ -164,54 +164,85 @@ describe('filterByPatient', () => {
   });
 });
 
-describe('hasOverlap', () => {
-  const resources = toCalendarResources(schedules);
-  const events = toCalendarEvents({
-    appointments: [
-      appointment({ id: 'a1', startTime: '10:00', endTime: '11:00' }),
-      appointment({
-        id: 'a2',
-        startTime: '12:00',
-        endTime: '12:30',
-        status: AppointmentStatus.Cancelled,
-      }),
-    ],
-    resources,
-  });
-  const check = (eventId: string, start: string, end: string) =>
-    hasOverlap({
-      events,
-      eventId,
-      resourceId: '2026-11-23:e1',
-      interval: {
-        date: '2026-11-23',
-        start: parseTime(start),
-        end: parseTime(end),
+describe('findBookingConflict', () => {
+  const appointments = [
+    appointment({ id: 'a1', startTime: '10:00', endTime: '11:00' }),
+    appointment({
+      id: 'a2',
+      startTime: '12:00',
+      endTime: '12:30',
+      status: AppointmentStatus.Cancelled,
+    }),
+    // The same patient with another employee.
+    appointment({
+      id: 'a3',
+      employeeId: 'e2',
+      startTime: '14:00',
+      endTime: '15:00',
+    }),
+    // Another patient with another employee.
+    appointment({
+      id: 'a4',
+      patientId: 'p2',
+      employeeId: 'e2',
+      startTime: '16:00',
+      endTime: '17:00',
+    }),
+  ];
+  const moved = appointment({ id: 'new' });
+  const check = ({
+    start,
+    end,
+    employeeId = 'e1',
+    date = '2026-11-23',
+    who = moved,
+  }: {
+    start: string;
+    end: string;
+    employeeId?: string;
+    date?: string;
+    who?: Appointment;
+  }) =>
+    findBookingConflict({
+      appointments,
+      moved: who,
+      target: {
+        date,
+        employeeId,
+        interval: { date, start: parseTime(start), end: parseTime(end) },
       },
     });
 
-  it('finds another appointment in the same column and time', () => {
-    expect(check('new', '10:30', '11:30')).toBe(true);
+  it('finds the employee busy at that time', () => {
+    expect(check({ start: '10:30', end: '11:30' })).toBe('employee');
+  });
+
+  it('finds the patient busy with another employee', () => {
+    expect(check({ start: '14:30', end: '15:30' })).toBe('patient');
+  });
+
+  it('reports the employee first, as the API does', () => {
+    expect(check({ start: '14:30', end: '15:30', employeeId: 'e2' })).toBe(
+      'employee',
+    );
   });
 
   it('allows touching times and the moved appointment itself', () => {
-    expect(check('new', '11:00', '11:30')).toBe(false);
-    expect(check('a1', '10:30', '11:30')).toBe(false);
+    expect(check({ start: '11:00', end: '11:30' })).toBeNull();
+    expect(
+      check({ start: '10:30', end: '11:30', who: appointments[0] }),
+    ).toBeNull();
   });
 
   it('ignores an appointment that freed its time', () => {
-    expect(check('new', '12:00', '12:30')).toBe(false);
+    expect(check({ start: '12:00', end: '12:30' })).toBeNull();
   });
 
-  it('ignores other columns', () => {
+  it('ignores other employees with other patients, and other dates', () => {
+    expect(check({ start: '16:00', end: '17:00' })).toBeNull();
     expect(
-      hasOverlap({
-        events,
-        eventId: 'new',
-        resourceId: '2026-11-23:e2',
-        interval: { date: '2026-11-23', start: 600, end: 660 },
-      }),
-    ).toBe(false);
+      check({ start: '10:00', end: '11:00', date: '2026-11-24' }),
+    ).toBeNull();
   });
 });
 

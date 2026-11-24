@@ -11,3 +11,35 @@ export interface TimeRange {
 export function timeRangesOverlap(a: TimeRange, b: TimeRange): boolean {
   return a.start < b.end && b.start < a.end;
 }
+
+/**
+ * The ranges sorted by start, with ranges that overlap or touch joined into
+ * one: 09–13 and 13–18 become 09–18.
+ */
+export function mergeTouchingRanges(ranges: readonly TimeRange[]): TimeRange[] {
+  const sorted = [...ranges].sort((a, b) => a.start - b.start);
+  const merged: TimeRange[] = [];
+  for (const { start, end } of sorted) {
+    const last = merged.at(-1);
+    if (last && start <= last.end) {
+      last.end = Math.max(last.end, end);
+    } else {
+      merged.push({ start, end });
+    }
+  }
+
+  return merged;
+}
+
+/**
+ * True when `target` lies inside the ranges, which count as one where they
+ * touch: 09–13 and 13–18 hold 12–14. Edges count as inside.
+ */
+export function isRangeWithin(
+  target: TimeRange,
+  ranges: readonly TimeRange[],
+): boolean {
+  return mergeTouchingRanges(ranges).some(
+    (range) => range.start <= target.start && target.end <= range.end,
+  );
+}

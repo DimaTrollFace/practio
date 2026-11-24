@@ -1,4 +1,4 @@
-import { parseTime } from '@practio/dates';
+import { type ClinicMoment, parseTime } from '@practio/dates';
 import { Permission } from '@practio/permissions';
 import { useCallback, useDeferredValue, useMemo } from 'react';
 import {
@@ -28,9 +28,8 @@ import type { EmployeeSchedule } from '../../types/employee-schedule';
 import {
   type AppointmentResource,
   type CalendarColumnData,
-  type ClinicNow,
   filterByPatient,
-  hasOverlap,
+  findBookingConflict,
   isAppointmentLocked,
   isPastInterval,
   toCalendarEvents,
@@ -93,7 +92,7 @@ export function AppointmentsCalendar({
   const toDayjs = useDayjs();
   // Read when the week changes, not on a timer: a slot that passes while the
   // page stays open is still offered until the next week switch or reload.
-  const now = useMemo((): ClinicNow => {
+  const now = useMemo((): ClinicMoment => {
     const moment = toDayjs();
 
     return {
@@ -123,21 +122,20 @@ export function AppointmentsCalendar({
       }),
     [appointments, query, resources],
   );
-  // Overlaps count every appointment, also those the search hides.
-  const allEvents = useMemo(
-    () => toCalendarEvents({ appointments, resources }),
-    [appointments, resources],
-  );
-
+  // Clashes count every appointment, also those the search hides or that
+  // have no column, as the API does.
   const isFree = useCallback(
     ({ event, toInterval, toResource }: Validator) =>
-      !hasOverlap({
-        events: allEvents,
-        eventId: event.id,
-        resourceId: toResource.id,
-        interval: toInterval,
-      }),
-    [allEvents],
+      findBookingConflict({
+        appointments,
+        moved: event.data,
+        target: {
+          date: toResource.data.date,
+          employeeId: toResource.data.employee.id,
+          interval: toInterval,
+        },
+      }) === null,
+    [appointments],
   );
   const isFuture = useCallback(
     (interval: CalendarInterval) => !isPastInterval({ interval, now }),

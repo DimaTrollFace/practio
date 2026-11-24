@@ -27,10 +27,25 @@ describe('isIntervalInside', () => {
     expect(isIntervalInside(interval('10:00', '11:00'), [])).toBe(false);
   });
 
+  it('is true across slots that touch', () => {
+    const touching = [interval('09:00', '13:00'), interval('13:00', '18:00')];
+
+    expect(isIntervalInside(interval('12:00', '14:00'), touching)).toBe(true);
+  });
+
   it('is false on another day', () => {
     expect(
       isIntervalInside(interval('10:00', '11:00', '2026-11-20'), slots),
     ).toBe(false);
+  });
+
+  it('does not join touching slots of different days', () => {
+    const split = [
+      interval('09:00', '13:00'),
+      interval('13:00', '18:00', '2026-11-20'),
+    ];
+
+    expect(isIntervalInside(interval('12:00', '14:00'), split)).toBe(false);
   });
 });
 

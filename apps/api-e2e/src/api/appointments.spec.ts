@@ -417,6 +417,34 @@ describe('appointments', () => {
       expect(response.status).toBe(409);
       expect(response.body).toMatchObject({ code: 'OUTSIDE_WORKING_HOURS' });
     });
+
+    it('rejects an appointment in the past with 409', async () => {
+      const response = await post(newAppointment({ date: '2020-01-06' }));
+
+      expect(response.status).toBe(409);
+      expect(response.body).toMatchObject({ code: 'APPOINTMENT_IN_PAST' });
+    });
+
+    it('refuses to move a cancelled appointment with 409', async () => {
+      const cancelled = await create(
+        newAppointment({
+          date,
+          startTime: '15:00',
+          endTime: '15:30',
+          status: 'cancelled',
+        }),
+      );
+
+      const response = await appointmentsRequest({
+        method: 'PATCH',
+        path: `/${cancelled.id}`,
+        accessToken: token,
+        body: { startTime: '15:30', endTime: '16:00' },
+      });
+
+      expect(response.status).toBe(409);
+      expect(response.body).toMatchObject({ code: 'APPOINTMENT_LOCKED' });
+    });
   });
 
   it('refuses to delete a patient who has appointments', async () => {

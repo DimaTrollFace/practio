@@ -2,6 +2,7 @@ import { AppointmentStatus } from '@practio/appointments';
 import { TransactionRunner } from '../../../../shared/transaction-runner';
 import {
   AppointmentDetails,
+  assertNotInPast,
   assertValidAppointmentTimes,
 } from '../../domain/entities/appointment';
 import { EmployeeNotFoundError } from '../../domain/errors/employee-not-found.error';
@@ -9,6 +10,7 @@ import { PatientNotFoundError } from '../../domain/errors/patient-not-found.erro
 import { AppointmentView, toViews } from '../appointment-view';
 import { AppointmentBookingLock } from '../ports/out/appointment-booking-lock';
 import { AppointmentRepository } from '../ports/out/appointment.repository';
+import { ClinicClock } from '../ports/out/clinic-clock';
 import { EmployeeLookup } from '../ports/out/employee-lookup';
 import { PatientLookup } from '../ports/out/patient-lookup';
 import { WorkingHoursLookup } from '../ports/out/working-hours-lookup';
@@ -31,6 +33,7 @@ export interface CreateAppointmentDeps {
   workingHours: WorkingHoursLookup;
   transactions: TransactionRunner;
   bookingLock: AppointmentBookingLock;
+  clock: ClinicClock;
 }
 
 export class CreateAppointmentUseCase {
@@ -48,6 +51,9 @@ export class CreateAppointmentUseCase {
 
     const { appointments, patients, employees, transactions, bookingLock } =
       this.deps;
+    const now = await this.deps.clock.now();
+    assertNotInPast(details, now);
+
     const patientExists = await patients.exists(details.patientId);
     if (!patientExists) throw new PatientNotFoundError();
 

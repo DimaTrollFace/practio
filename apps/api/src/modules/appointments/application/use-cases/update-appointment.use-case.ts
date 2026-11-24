@@ -2,8 +2,11 @@ import { TransactionRunner } from '../../../../shared/transaction-runner';
 import {
   Appointment,
   AppointmentDetails,
+  assertMovable,
+  assertNotInPast,
   assertValidAppointmentTimes,
   blocksTime,
+  isMove,
 } from '../../domain/entities/appointment';
 import { AppointmentNotFoundError } from '../../domain/errors/appointment-not-found.error';
 import { EmployeeNotFoundError } from '../../domain/errors/employee-not-found.error';
@@ -11,6 +14,7 @@ import { PatientNotFoundError } from '../../domain/errors/patient-not-found.erro
 import { AppointmentView, toViews } from '../appointment-view';
 import { AppointmentBookingLock } from '../ports/out/appointment-booking-lock';
 import { AppointmentRepository } from '../ports/out/appointment.repository';
+import { ClinicClock } from '../ports/out/clinic-clock';
 import { EmployeeLookup } from '../ports/out/employee-lookup';
 import { PatientLookup } from '../ports/out/patient-lookup';
 import { WorkingHoursLookup } from '../ports/out/working-hours-lookup';
@@ -28,6 +32,7 @@ export interface UpdateAppointmentDeps {
   workingHours: WorkingHoursLookup;
   transactions: TransactionRunner;
   bookingLock: AppointmentBookingLock;
+  clock: ClinicClock;
 }
 
 // Fields that decide where the appointment sits in the calendar.
@@ -60,7 +65,7 @@ export class UpdateAppointmentUseCase {
     current: Appointment,
     command: UpdateAppointmentCommand,
   ): Promise<Appointment> {
-    const { appointments, patients, employees, bookingLock } = this.deps;
+    const { appointments, patients, employees, bookingLock, clock } = this.deps;
     const given = Object.fromEntries(
       Object.entries(command).filter(
         ([key, value]) => key !== 'id' && value !== undefined,
@@ -68,6 +73,16 @@ export class UpdateAppointmentUseCase {
     ) as Partial<AppointmentDetails>;
     const updated: Appointment = { ...current, ...given };
     assertValidAppointmentTimes(updated);
+
+    // As on the calendar: a finished or called-off appointment stays put, and
+    // nothing moves out of or into the past. A status or detail change alone
+    // is not a move, so a past visit can still be completed or cancelled.
+    if (isMove(current, updated)) {
+      assertMovable(current);
+      const now = await clock.now();
+      assertNotInPast(current, now);
+      assertNotInPast(updated, now);
+    }
 
     const patientChanged = updated.patientId !== current.patientId;
     if (patientChanged) {

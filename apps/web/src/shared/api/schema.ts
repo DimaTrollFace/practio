@@ -2498,6 +2498,13 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description EMPLOYEE_BUSY or PATIENT_BUSY: another appointment of the employee or the patient overlaps it. OUTSIDE_WORKING_HOURS: it is outside the employee's working hours. Cancelled and no-show appointments are not checked for these. APPOINTMENT_IN_PAST: it starts before now in the clinic's time zone. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
     };
   };
   AppointmentsController_get: {
@@ -2644,6 +2651,13 @@ export interface operations {
       };
       /** @description No appointment has this id. */
       404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description EMPLOYEE_BUSY or PATIENT_BUSY: another appointment of the employee or the patient overlaps it. OUTSIDE_WORKING_HOURS: it is outside the employee's working hours. Cancelled and no-show appointments are not checked for these. A change of date, time or employee also gets APPOINTMENT_LOCKED when the appointment is completed, cancelled or no-show, and APPOINTMENT_IN_PAST when its current or new start is before now in the clinic's time zone. */
+      409: {
         headers: {
           [name: string]: unknown;
         };

@@ -1,4 +1,4 @@
-import { formatTime, timeRangesOverlap } from '@practio/dates';
+import { formatTime, isRangeWithin, timeRangesOverlap } from '@practio/dates';
 import type { CalendarInterval } from './calendar-types';
 
 const MINUTES_PER_DAY = 24 * 60;
@@ -15,18 +15,17 @@ export const durationInMinutes = ({ start, end }: CalendarInterval): number =>
   end - start;
 
 /**
- * True if `target` lies inside one of `intervals` on the same day; touching
- * edges count as inside.
+ * True if `target` lies inside `intervals` on the same day. Edges count as
+ * inside, and intervals that touch count as one: 09–13 and 13–18 hold 12–14,
+ * the same rule the API books by.
  */
 export const isIntervalInside = (
   target: CalendarInterval,
   intervals: CalendarInterval[],
 ): boolean =>
-  intervals.some(
-    (slot) =>
-      target.date === slot.date &&
-      target.start >= slot.start &&
-      target.end <= slot.end,
+  isRangeWithin(
+    target,
+    intervals.filter((slot) => slot.date === target.date),
   );
 
 /**

@@ -34,6 +34,7 @@ import {
   useCreateAppointmentMutation,
   useUpdateAppointmentMutation,
 } from '../api/appointments-api';
+import { appointmentSaveErrorKey } from '../utils/appointment-error-message';
 import {
   type AppointmentInput,
   appointmentInputSchema,
@@ -121,7 +122,7 @@ export function AppointmentFormDialog({
       : await createAppointment(body);
 
     if (isRtkApiError(result)) {
-      toast.error(t('appointment-save-failed'));
+      toast.error(t(appointmentSaveErrorKey(result.error)));
       return;
     }
 

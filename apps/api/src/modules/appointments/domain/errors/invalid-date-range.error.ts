@@ -1,7 +1,7 @@
 import { AppointmentErrorCode } from './appointment-error-code';
 
 export class InvalidDateRangeError extends Error {
-  readonly code: AppointmentErrorCode = 'INVALID_DATE_RANGE';
+  readonly code: AppointmentErrorCode = AppointmentErrorCode.InvalidDateRange;
 
   constructor(maxDays: number) {
     super(

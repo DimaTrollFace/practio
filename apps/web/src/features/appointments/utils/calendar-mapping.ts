@@ -1,5 +1,14 @@
-import { AppointmentStatus } from '@practio/appointments';
-import { parseTime, timeRangesOverlap } from '@practio/dates';
+import {
+  blocksTime,
+  isAppointmentStatus,
+  isPlacementLocked,
+} from '@practio/appointments';
+import {
+  type ClinicMoment,
+  parseTime,
+  startsBefore,
+  timeRangesOverlap,
+} from '@practio/dates';
 import { sortBy } from 'lodash';
 import type {
   CalendarEvent,
@@ -109,53 +118,56 @@ export function filterByPatient({
   );
 }
 
-// Statuses that free the time: another appointment may take it.
-const FREEING_STATUSES = new Set<string>([
-  AppointmentStatus.Cancelled,
-  AppointmentStatus.NoShow,
-]);
+/** Who a booking would clash with, checked in the API's order. */
+export type BookingConflict = 'employee' | 'patient';
+
+// An unknown status holds its time, so the calendar never offers a slot the
+// API might refuse.
+const holdsTime = (appointment: Appointment): boolean =>
+  !isAppointmentStatus(appointment.status) || blocksTime(appointment.status);
 
 /**
- * True when `interval` in the column `resourceId` overlaps another appointment
- * there that still holds its time. The moved appointment itself is skipped.
+ * Mirrors the API's booking check: the first appointment that still holds its
+ * time and overlaps `interval` on `date`, with the same employee, then with the
+ * same patient. `moved` itself is skipped. Pass every appointment of the
+ * range, also those the search hides or that have no column.
  */
-export function hasOverlap({
-  events,
-  eventId,
-  resourceId,
-  interval,
+export function findBookingConflict({
+  appointments,
+  moved,
+  target,
 }: {
-  events: AppointmentEvent[];
-  eventId: string;
-  resourceId: string;
-  interval: CalendarInterval;
-}): boolean {
-  return events.some(
+  appointments: Appointment[];
+  moved: Appointment;
+  target: { date: string; employeeId: string; interval: CalendarInterval };
+}): BookingConflict | null {
+  const clashes = appointments.filter(
     (other) =>
-      other.id !== eventId &&
-      other.resourceId === resourceId &&
-      !FREEING_STATUSES.has(other.data.status) &&
-      timeRangesOverlap(other, interval),
+      other.id !== moved.id &&
+      other.date === target.date &&
+      holdsTime(other) &&
+      timeRangesOverlap(
+        { start: parseTime(other.startTime), end: parseTime(other.endTime) },
+        target.interval,
+      ),
   );
-}
 
-// Statuses after which an appointment stays where it is.
-const LOCKED_STATUSES = new Set<string>([
-  ...FREEING_STATUSES,
-  AppointmentStatus.Completed,
-]);
+  if (clashes.some((other) => other.employeeId === target.employeeId)) {
+    return 'employee';
+  }
+  if (clashes.some((other) => other.patientId === moved.patientId)) {
+    return 'patient';
+  }
+
+  return null;
+}
 
 /** True when the appointment is done or called off: it can't be moved or resized. */
 export function isAppointmentLocked(appointment: Appointment): boolean {
-  return LOCKED_STATUSES.has(appointment.status);
-}
-
-/** A moment on the clinic's clocks. */
-export interface ClinicNow {
-  /** `YYYY-MM-DD`. */
-  date: string;
-  /** Minutes since midnight. */
-  minutes: number;
+  return (
+    isAppointmentStatus(appointment.status) &&
+    isPlacementLocked(appointment.status)
+  );
 }
 
 /** True when `interval` starts before `now`: that time can't be booked or moved to. */
@@ -164,10 +176,7 @@ export function isPastInterval({
   now,
 }: {
   interval: CalendarInterval;
-  now: ClinicNow;
+  now: ClinicMoment;
 }): boolean {
-  // `YYYY-MM-DD` strings compare in calendar order.
-  if (interval.date !== now.date) return interval.date < now.date;
-
-  return interval.start < now.minutes;
+  return startsBefore({ at: interval, now });
 }

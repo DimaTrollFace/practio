@@ -5,6 +5,8 @@ import {
   HttpStatus,
 } from '@nestjs/common';
 import { Response } from 'express';
+import { AppointmentInPastError } from '../../../domain/errors/appointment-in-past.error';
+import { AppointmentLockedError } from '../../../domain/errors/appointment-locked.error';
 import { AppointmentErrorCode } from '../../../domain/errors/appointment-error-code';
 import { AppointmentNotFoundError } from '../../../domain/errors/appointment-not-found.error';
 import { EmployeeBusyError } from '../../../domain/errors/employee-busy.error';
@@ -23,19 +25,23 @@ type AppointmentError =
   | EmployeeNotFoundError
   | EmployeeBusyError
   | PatientBusyError
-  | OutsideWorkingHoursError;
+  | OutsideWorkingHoursError
+  | AppointmentInPastError
+  | AppointmentLockedError;
 
 // Keyed by code, so a new code without a status fails to compile. The patient
 // and employee come in the body, so a missing one is a bad request, not 404.
 const STATUS_BY_CODE: Record<AppointmentErrorCode, HttpStatus> = {
-  INVALID_TIME_RANGE: HttpStatus.BAD_REQUEST,
-  INVALID_DATE_RANGE: HttpStatus.BAD_REQUEST,
-  APPOINTMENT_NOT_FOUND: HttpStatus.NOT_FOUND,
-  PATIENT_NOT_FOUND: HttpStatus.BAD_REQUEST,
-  EMPLOYEE_NOT_FOUND: HttpStatus.BAD_REQUEST,
-  EMPLOYEE_BUSY: HttpStatus.CONFLICT,
-  PATIENT_BUSY: HttpStatus.CONFLICT,
-  OUTSIDE_WORKING_HOURS: HttpStatus.CONFLICT,
+  [AppointmentErrorCode.InvalidTimeRange]: HttpStatus.BAD_REQUEST,
+  [AppointmentErrorCode.InvalidDateRange]: HttpStatus.BAD_REQUEST,
+  [AppointmentErrorCode.AppointmentNotFound]: HttpStatus.NOT_FOUND,
+  [AppointmentErrorCode.PatientNotFound]: HttpStatus.BAD_REQUEST,
+  [AppointmentErrorCode.EmployeeNotFound]: HttpStatus.BAD_REQUEST,
+  [AppointmentErrorCode.EmployeeBusy]: HttpStatus.CONFLICT,
+  [AppointmentErrorCode.PatientBusy]: HttpStatus.CONFLICT,
+  [AppointmentErrorCode.OutsideWorkingHours]: HttpStatus.CONFLICT,
+  [AppointmentErrorCode.AppointmentInPast]: HttpStatus.CONFLICT,
+  [AppointmentErrorCode.AppointmentLocked]: HttpStatus.CONFLICT,
 };
 
 @Catch(
@@ -47,6 +53,8 @@ const STATUS_BY_CODE: Record<AppointmentErrorCode, HttpStatus> = {
   EmployeeBusyError,
   PatientBusyError,
   OutsideWorkingHoursError,
+  AppointmentInPastError,
+  AppointmentLockedError,
 )
 export class AppointmentExceptionFilter implements ExceptionFilter {
   catch(error: AppointmentError, host: ArgumentsHost) {

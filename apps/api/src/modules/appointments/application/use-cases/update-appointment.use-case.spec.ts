@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest';
 import { InMemoryAppointmentRepository } from '../../adapters/out/persistence/in-memory-appointment.repository';
 import { Appointment } from '../../domain/entities/appointment';
 import { buildAppointment } from '../../domain/entities/appointment.fixture';
+import { AppointmentLockedError } from '../../domain/errors/appointment-locked.error';
 import { AppointmentNotFoundError } from '../../domain/errors/appointment-not-found.error';
+import { AppointmentInPastError } from '../../domain/errors/appointment-in-past.error';
 import { EmployeeBusyError } from '../../domain/errors/employee-busy.error';
 import { EmployeeNotFoundError } from '../../domain/errors/employee-not-found.error';
 import { InvalidTimeRangeError } from '../../domain/errors/invalid-time-range.error';
@@ -11,6 +13,7 @@ import { OutsideWorkingHoursError } from '../../domain/errors/outside-working-ho
 import { PatientBusyError } from '../../domain/errors/patient-busy.error';
 import { PatientNotFoundError } from '../../domain/errors/patient-not-found.error';
 import { FakeAppointmentBookingLock } from './appointment-booking-lock.fake';
+import { FakeClinicClock } from './clinic-clock.fake';
 import { FakeEmployeeLookup } from './employee-lookup.fake';
 import { buildPatientSummary, FakePatientLookup } from './patient-lookup.fake';
 import { FakeTransactionRunner } from './transaction-runner.fake';
@@ -34,11 +37,13 @@ function setup(others: Appointment[] = []) {
   ]);
   const transactions = new FakeTransactionRunner();
   const bookingLock = new FakeAppointmentBookingLock(transactions);
+  const clock = new FakeClinicClock();
 
   return {
     appointments,
     workingHours,
     bookingLock,
+    clock,
     useCase: new UpdateAppointmentUseCase({
       appointments,
       patients: new FakePatientLookup(['patient-1', 'patient-2']),
@@ -46,6 +51,7 @@ function setup(others: Appointment[] = []) {
       workingHours,
       transactions,
       bookingLock,
+      clock,
     }),
   };
 }
@@ -222,16 +228,6 @@ describe('UpdateAppointmentUseCase', () => {
       expect(bookingLock.locked).toEqual([]);
     });
 
-    it('lets a cancelled appointment move anywhere', async () => {
-      const cancelled = { ...appointment, status: AppointmentStatus.Cancelled };
-      const { useCase } = setup();
-      await useCase.execute(cancelled);
-
-      await expect(
-        useCase.execute({ id: appointment.id, start: at(22), end: at(23) }),
-      ).resolves.toMatchObject({ start: at(22) });
-    });
-
     it('checks an appointment that holds its time again', async () => {
       const { useCase } = setup([
         buildAppointment({
@@ -254,6 +250,76 @@ describe('UpdateAppointmentUseCase', () => {
           status: AppointmentStatus.Scheduled,
         }),
       ).rejects.toBeInstanceOf(EmployeeBusyError);
+    });
+  });
+
+  describe('locked appointments', () => {
+    it.each([
+      AppointmentStatus.Completed,
+      AppointmentStatus.Cancelled,
+      AppointmentStatus.NoShow,
+    ])('refuses to move a %s appointment', async (status) => {
+      const { appointments, useCase } = setup();
+      await useCase.execute({ id: appointment.id, status });
+
+      await expect(
+        useCase.execute({ id: appointment.id, start: at(12), end: at(13) }),
+      ).rejects.toBeInstanceOf(AppointmentLockedError);
+      expect(appointments.all()[0]).toMatchObject({ start: at(10), status });
+    });
+
+    it('still changes the status and details of a locked appointment', async () => {
+      const { useCase } = setup();
+      await useCase.execute({
+        id: appointment.id,
+        status: AppointmentStatus.Cancelled,
+      });
+
+      await expect(
+        useCase.execute({
+          id: appointment.id,
+          status: AppointmentStatus.Scheduled,
+          notes: 'Rebooked',
+        }),
+      ).resolves.toMatchObject({
+        status: AppointmentStatus.Scheduled,
+        notes: 'Rebooked',
+      });
+    });
+  });
+
+  describe('past times', () => {
+    const today = appointment.date;
+
+    it('refuses a move to a start before now', async () => {
+      const { clock, useCase } = setup();
+      clock.set({ date: today, minutes: at(9) });
+
+      await expect(
+        useCase.execute({ id: appointment.id, start: at(8), end: at(9) }),
+      ).rejects.toBeInstanceOf(AppointmentInPastError);
+    });
+
+    it('refuses to move an appointment that has already started', async () => {
+      const { clock, useCase } = setup();
+      clock.set({ date: today, minutes: at(10) + 5 });
+
+      await expect(
+        useCase.execute({ id: appointment.id, start: at(14), end: at(15) }),
+      ).rejects.toBeInstanceOf(AppointmentInPastError);
+    });
+
+    it('lets a past appointment change only its status and details', async () => {
+      const { clock, useCase } = setup();
+      clock.set({ date: '2026-12-01', minutes: 0 });
+
+      await expect(
+        useCase.execute({
+          id: appointment.id,
+          status: AppointmentStatus.Completed,
+          notes: 'Went well',
+        }),
+      ).resolves.toMatchObject({ status: AppointmentStatus.Completed });
     });
   });
 });

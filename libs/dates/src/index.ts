@@ -15,4 +15,10 @@ export {
   parseTime,
   TIME_PATTERN,
 } from './lib/time.js';
-export { type TimeRange, timeRangesOverlap } from './lib/time-range.js';
+export { type ClinicMoment, startsBefore } from './lib/clinic-moment.js';
+export {
+  isRangeWithin,
+  mergeTouchingRanges,
+  type TimeRange,
+  timeRangesOverlap,
+} from './lib/time-range.js';

@@ -4,10 +4,12 @@ import {
   TRANSACTION_RUNNER,
   TransactionRunner,
 } from '../../shared/transaction-runner';
+import { ClinicSettingsModule } from '../clinic-settings/clinic-settings.module';
 import { PatientsModule } from '../patients/patients.module';
 import { SchedulesModule } from '../schedules/schedules.module';
 import { UsersModule } from '../users/users.module';
 import { AppointmentsController } from './adapters/in/http/appointments.controller';
+import { ClinicSettingsClinicClock } from './adapters/out/clinic-settings/clinic-settings-clinic-clock';
 import { AppointmentOrmEntity } from './adapters/out/persistence/appointment.orm-entity';
 import { PostgresAppointmentBookingLock } from './adapters/out/persistence/postgres-appointment-booking-lock';
 import { TypeOrmAppointmentRepository } from './adapters/out/persistence/typeorm-appointment.repository';
@@ -22,6 +24,10 @@ import {
   APPOINTMENT_REPOSITORY,
   AppointmentRepository,
 } from './application/ports/out/appointment.repository';
+import {
+  CLINIC_CLOCK,
+  ClinicClock,
+} from './application/ports/out/clinic-clock';
 import {
   EMPLOYEE_LOOKUP,
   EmployeeLookup,
@@ -42,6 +48,7 @@ import { UpdateAppointmentUseCase } from './application/use-cases/update-appoint
 
 @Module({
   imports: [
+    ClinicSettingsModule,
     PatientsModule,
     SchedulesModule,
     UsersModule,
@@ -60,6 +67,7 @@ import { UpdateAppointmentUseCase } from './application/use-cases/update-appoint
       provide: APPOINTMENT_BOOKING_LOCK,
       useClass: PostgresAppointmentBookingLock,
     },
+    { provide: CLINIC_CLOCK, useClass: ClinicSettingsClinicClock },
     {
       provide: ListAppointmentsUseCase,
       useFactory: (
@@ -85,6 +93,7 @@ import { UpdateAppointmentUseCase } from './application/use-cases/update-appoint
         workingHours: WorkingHoursLookup,
         transactions: TransactionRunner,
         bookingLock: AppointmentBookingLock,
+        clock: ClinicClock,
       ) =>
         new CreateAppointmentUseCase({
           appointments,
@@ -93,6 +102,7 @@ import { UpdateAppointmentUseCase } from './application/use-cases/update-appoint
           workingHours,
           transactions,
           bookingLock,
+          clock,
         }),
       inject: [
         APPOINTMENT_REPOSITORY,
@@ -101,6 +111,7 @@ import { UpdateAppointmentUseCase } from './application/use-cases/update-appoint
         WORKING_HOURS_LOOKUP,
         TRANSACTION_RUNNER,
         APPOINTMENT_BOOKING_LOCK,
+        CLINIC_CLOCK,
       ],
     },
     {
@@ -112,6 +123,7 @@ import { UpdateAppointmentUseCase } from './application/use-cases/update-appoint
         workingHours: WorkingHoursLookup,
         transactions: TransactionRunner,
         bookingLock: AppointmentBookingLock,
+        clock: ClinicClock,
       ) =>
         new UpdateAppointmentUseCase({
           appointments,
@@ -120,6 +132,7 @@ import { UpdateAppointmentUseCase } from './application/use-cases/update-appoint
           workingHours,
           transactions,
           bookingLock,
+          clock,
         }),
       inject: [
         APPOINTMENT_REPOSITORY,
@@ -128,6 +141,7 @@ import { UpdateAppointmentUseCase } from './application/use-cases/update-appoint
         WORKING_HOURS_LOOKUP,
         TRANSACTION_RUNNER,
         APPOINTMENT_BOOKING_LOCK,
+        CLINIC_CLOCK,
       ],
     },
     {

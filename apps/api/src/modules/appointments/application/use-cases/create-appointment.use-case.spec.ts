@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { InMemoryAppointmentRepository } from '../../adapters/out/persistence/in-memory-appointment.repository';
 import { Appointment } from '../../domain/entities/appointment';
 import { buildAppointment } from '../../domain/entities/appointment.fixture';
+import { AppointmentInPastError } from '../../domain/errors/appointment-in-past.error';
 import { EmployeeBusyError } from '../../domain/errors/employee-busy.error';
 import { EmployeeNotFoundError } from '../../domain/errors/employee-not-found.error';
 import { InvalidTimeRangeError } from '../../domain/errors/invalid-time-range.error';
@@ -10,6 +11,7 @@ import { OutsideWorkingHoursError } from '../../domain/errors/outside-working-ho
 import { PatientBusyError } from '../../domain/errors/patient-busy.error';
 import { PatientNotFoundError } from '../../domain/errors/patient-not-found.error';
 import { FakeAppointmentBookingLock } from './appointment-booking-lock.fake';
+import { FakeClinicClock } from './clinic-clock.fake';
 import {
   CreateAppointmentCommand,
   CreateAppointmentUseCase,
@@ -35,11 +37,13 @@ function setup(existing: Appointment[] = []) {
   ]);
   const transactions = new FakeTransactionRunner();
   const bookingLock = new FakeAppointmentBookingLock(transactions);
+  const clock = new FakeClinicClock();
 
   return {
     appointments,
     workingHours,
     bookingLock,
+    clock,
     useCase: new CreateAppointmentUseCase({
       appointments,
       patients: new FakePatientLookup(['patient-1', 'patient-2']),
@@ -47,6 +51,7 @@ function setup(existing: Appointment[] = []) {
       workingHours,
       transactions,
       bookingLock,
+      clock,
     }),
   };
 }
@@ -229,6 +234,27 @@ describe('CreateAppointmentUseCase', () => {
       await expect(
         useCase.execute({ ...command, status: AppointmentStatus.Cancelled }),
       ).resolves.toMatchObject({ status: AppointmentStatus.Cancelled });
+    });
+  });
+
+  describe('past times', () => {
+    it('rejects a start before now in the clinic', async () => {
+      const { appointments, clock, useCase } = setup();
+      clock.set({ date: command.date, minutes: at(10) + 1 });
+
+      await expect(useCase.execute(command)).rejects.toBeInstanceOf(
+        AppointmentInPastError,
+      );
+      expect(appointments.all()).toEqual([]);
+    });
+
+    it('accepts a start at now', async () => {
+      const { clock, useCase } = setup();
+      clock.set({ date: command.date, minutes: at(10) });
+
+      await expect(useCase.execute(command)).resolves.toMatchObject({
+        start: at(10),
+      });
     });
   });
 });

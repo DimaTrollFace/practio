@@ -262,6 +262,15 @@ i18n.use(initReactI18next).init({
         'appointment-created': 'Appointment created.',
         'appointment-updated': 'Appointment saved.',
         'appointment-save-failed': 'Could not save the appointment. Try again.',
+        'appointment-employee-busy':
+          'The employee has another appointment at this time.',
+        'appointment-patient-busy':
+          'The patient has another appointment at this time.',
+        'appointment-outside-working-hours':
+          "This time is outside the employee's working hours.",
+        'appointment-in-past': 'An appointment cannot start in the past.',
+        'appointment-locked':
+          'A completed, cancelled or no-show appointment cannot be moved.',
         'appointment-end-after-start': 'End must be after start.',
         'appointment-delete-title': 'Delete appointment?',
         'appointment-delete-message':

@@ -17,3 +17,28 @@ export function isAppointmentStatus(
 ): value is AppointmentStatus {
   return APPOINTMENT_STATUSES.includes(value as AppointmentStatus);
 }
+
+/** Statuses that free the time: the visit will not happen, or did not. */
+export const FREEING_STATUSES: readonly AppointmentStatus[] = [
+  AppointmentStatus.Cancelled,
+  AppointmentStatus.NoShow,
+];
+
+/** Statuses that hold their time, so other bookings may not overlap them. */
+export const BLOCKING_STATUSES: readonly AppointmentStatus[] =
+  APPOINTMENT_STATUSES.filter((status) => !FREEING_STATUSES.includes(status));
+
+export function blocksTime(status: AppointmentStatus): boolean {
+  return BLOCKING_STATUSES.includes(status);
+}
+
+/** Statuses after which an appointment stays where it is. */
+export const LOCKED_STATUSES: readonly AppointmentStatus[] = [
+  ...FREEING_STATUSES,
+  AppointmentStatus.Completed,
+];
+
+/** True when an appointment in this status may not change its date, time or employee. */
+export function isPlacementLocked(status: AppointmentStatus): boolean {
+  return LOCKED_STATUSES.includes(status);
+}

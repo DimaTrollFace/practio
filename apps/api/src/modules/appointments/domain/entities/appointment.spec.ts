@@ -1,10 +1,15 @@
 import { AppointmentStatus } from '@practio/appointments';
 import { describe, expect, it } from 'vitest';
+import { AppointmentInPastError } from '../errors/appointment-in-past.error';
+import { AppointmentLockedError } from '../errors/appointment-locked.error';
 import { InvalidTimeRangeError } from '../errors/invalid-time-range.error';
+import { buildAppointment } from './appointment.fixture';
 import {
   appointmentsOverlap,
+  assertMovable,
+  assertNotInPast,
   assertValidAppointmentTimes,
-  blocksTime,
+  isMove,
   fitsWorkingHours,
 } from './appointment';
 
@@ -26,24 +31,6 @@ describe('assertValidAppointmentTimes', () => {
       assertValidAppointmentTimes({ date: DATE, start, end }),
     ).toThrow(InvalidTimeRangeError);
   });
-});
-
-describe('blocksTime', () => {
-  it.each([
-    AppointmentStatus.Scheduled,
-    AppointmentStatus.Confirmed,
-    AppointmentStatus.Arrived,
-    AppointmentStatus.Completed,
-  ])('holds the time when %s', (status) => {
-    expect(blocksTime(status)).toBe(true);
-  });
-
-  it.each([AppointmentStatus.Cancelled, AppointmentStatus.NoShow])(
-    'frees the time when %s',
-    (status) => {
-      expect(blocksTime(status)).toBe(false);
-    },
-  );
 });
 
 describe('appointmentsOverlap', () => {
@@ -95,5 +82,71 @@ describe('fitsWorkingHours', () => {
 
   it('rejects any time on a day off', () => {
     expect(fitsWorkingHours(times(at(10), at(11)), [])).toBe(false);
+  });
+});
+
+describe('isMove', () => {
+  const current = buildAppointment();
+
+  it.each([
+    ['date', { date: '2026-11-24' }],
+    ['start', { start: at(9) }],
+    ['end', { end: at(12) }],
+    ['employee', { employeeId: 'employee-2' }],
+  ])('is true when the %s changes', (_label, change) => {
+    expect(isMove(current, { ...current, ...change })).toBe(true);
+  });
+
+  it('is false when only the status, patient or details change', () => {
+    expect(
+      isMove(current, {
+        ...current,
+        status: AppointmentStatus.Completed,
+        patientId: 'patient-2',
+        notes: 'Bring scans',
+      }),
+    ).toBe(false);
+  });
+});
+
+describe('assertNotInPast', () => {
+  const now = { date: DATE, minutes: at(10) };
+
+  it('accepts a start at now or later', () => {
+    expect(() =>
+      assertNotInPast({ date: DATE, start: at(10), end: at(11) }, now),
+    ).not.toThrow();
+    expect(() =>
+      assertNotInPast({ date: '2026-11-24', start: at(8), end: at(9) }, now),
+    ).not.toThrow();
+  });
+
+  it('rejects a start before now', () => {
+    expect(() =>
+      assertNotInPast({ date: DATE, start: at(9, 59), end: at(11) }, now),
+    ).toThrow(AppointmentInPastError);
+    expect(() =>
+      assertNotInPast({ date: '2026-11-22', start: at(18), end: at(19) }, now),
+    ).toThrow(AppointmentInPastError);
+  });
+});
+
+describe('assertMovable', () => {
+  it.each([
+    AppointmentStatus.Scheduled,
+    AppointmentStatus.Confirmed,
+    AppointmentStatus.Arrived,
+  ])('lets a %s appointment move', (status) => {
+    expect(() => assertMovable(buildAppointment({ status }))).not.toThrow();
+  });
+
+  it.each([
+    AppointmentStatus.Completed,
+    AppointmentStatus.Cancelled,
+    AppointmentStatus.NoShow,
+  ])('keeps a %s appointment in place', (status) => {
+    expect(() => assertMovable(buildAppointment({ status }))).toThrow(
+      AppointmentLockedError,
+    );
   });
 });
