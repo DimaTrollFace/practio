@@ -108,8 +108,13 @@ export function findDayEndIds(
 
 // An unknown status holds its time, so the calendar never offers a slot the
 // API might refuse.
-const holdsTime = (appointment: Appointment): boolean =>
-  !isAppointmentStatus(appointment.status) || blocksTime(appointment.status);
+const holdsTime = (appointment: Appointment): boolean => {
+  const { status } = appointment;
+  const isKnownStatus = isAppointmentStatus(status);
+  if (!isKnownStatus) return true;
+
+  return blocksTime(status);
+};
 
 /**
  * The appointments that have a column to sit in; the rest are left out. A
@@ -159,9 +164,13 @@ export function filterByRoles({
     return schedules;
   }
 
-  return schedules.filter(
-    ({ employee }) => isRole(employee.role) && roles.includes(employee.role),
-  );
+  return schedules.filter(({ employee }) => {
+    const { role } = employee;
+    const isKnownRole = isRole(role);
+    if (!isKnownRole) return false;
+
+    return roles.includes(role);
+  });
 }
 
 /** The appointments whose patient's name holds `query`, ignoring case. */
@@ -201,33 +210,44 @@ export function findBookingConflict({
   moved: Appointment;
   target: { date: string; employeeId: string; interval: CalendarInterval };
 }): BookingConflict | null {
-  const clashes = appointments.filter(
-    (other) =>
-      other.id !== moved.id &&
-      other.date === target.date &&
-      holdsTime(other) &&
-      timeRangesOverlap(
-        { start: parseTime(other.startTime), end: parseTime(other.endTime) },
-        target.interval,
-      ),
-  );
+  const clashes = appointments.filter((other) => {
+    const isMoved = other.id === moved.id;
+    if (isMoved) return false;
 
-  if (clashes.some((other) => other.employeeId === target.employeeId)) {
-    return 'employee';
-  }
-  if (clashes.some((other) => other.patientId === moved.patientId)) {
-    return 'patient';
-  }
+    const isSameDay = other.date === target.date;
+    if (!isSameDay) return false;
+
+    const isHoldingTime = holdsTime(other);
+    if (!isHoldingTime) return false;
+
+    const otherTime = {
+      start: parseTime(other.startTime),
+      end: parseTime(other.endTime),
+    };
+
+    return timeRangesOverlap(otherTime, target.interval);
+  });
+
+  const isEmployeeBusy = clashes.some(
+    (other) => other.employeeId === target.employeeId,
+  );
+  if (isEmployeeBusy) return 'employee';
+
+  const isPatientBusy = clashes.some(
+    (other) => other.patientId === moved.patientId,
+  );
+  if (isPatientBusy) return 'patient';
 
   return null;
 }
 
 /** True when the appointment is done or called off: it can't be moved or resized. */
 export function isAppointmentLocked(appointment: Appointment): boolean {
-  return (
-    isAppointmentStatus(appointment.status) &&
-    isPlacementLocked(appointment.status)
-  );
+  const { status } = appointment;
+  const isKnownStatus = isAppointmentStatus(status);
+  if (!isKnownStatus) return false;
+
+  return isPlacementLocked(status);
 }
 
 /** True when `interval` starts before `now`: that time can't be booked or moved to. */

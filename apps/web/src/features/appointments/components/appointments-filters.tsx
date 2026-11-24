@@ -83,22 +83,23 @@ export function AppointmentsFilters() {
         <Controller
           control={control}
           name="roles"
-          render={(renderProps) => (
-            <Select<SelectOption<Role>, Role, true>
-              {...getSelectProps(renderProps)}
-              multiple
-              limitTags={2}
-              options={sourceRoles.data}
-              // Chips already say what is picked; the text is for none.
-              placeholder={
-                renderProps.field.value.length === 0
-                  ? t('role-placeholder')
-                  : undefined
-              }
-              size="small"
-              data-testid="calendar-roles"
-            />
-          )}
+          render={(renderProps) => {
+            // Chips already say what is picked; the text is for none.
+            const hasRoles = renderProps.field.value.length > 0;
+            const placeholder = hasRoles ? undefined : t('role-placeholder');
+
+            return (
+              <Select<SelectOption<Role>, Role, true>
+                {...getSelectProps(renderProps)}
+                multiple
+                limitTags={2}
+                options={sourceRoles.data}
+                placeholder={placeholder}
+                size="small"
+                data-testid="calendar-roles"
+              />
+            );
+          }}
         />
       </div>
       <Controller

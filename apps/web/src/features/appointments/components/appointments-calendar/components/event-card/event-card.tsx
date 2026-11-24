@@ -50,13 +50,18 @@ export function EventCard({ event, isCanDrag, isDragging }: EventCardProps) {
     pointerStart.current = { x: e.clientX, y: e.clientY };
   };
 
-  const handleClick = (e: MouseEvent) => {
+  const hasPointerMoved = (e: MouseEvent): boolean => {
     const start = pointerStart.current;
-    if (start !== null) {
-      const distance = Math.hypot(e.clientX - start.x, e.clientY - start.y);
-      const moved = distance > CLICK_SLOP;
-      if (moved) return;
-    }
+    if (start === null) return false;
+
+    const distance = Math.hypot(e.clientX - start.x, e.clientY - start.y);
+
+    return distance > CLICK_SLOP;
+  };
+
+  const handleClick = (e: MouseEvent) => {
+    const isDragEnd = hasPointerMoved(e);
+    if (isDragEnd) return;
 
     openAppointment(appointment.id);
   };

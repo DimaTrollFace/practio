@@ -125,13 +125,14 @@ export function ResizeProvider<
     if (!session || pointerY === null) return;
 
     const edges = session.element.getBoundingClientRect();
+    const isTopEdge = session.direction === ResizeDirection.Top;
+    const pointerDistance = isTopEdge
+      ? edges.top - pointerY
+      : pointerY - edges.bottom;
     const next = resizeRect({
       direction: session.direction,
       initialRect: session.rect,
-      pointerDistance:
-        session.direction === ResizeDirection.Top
-          ? edges.top - pointerY
-          : pointerY - edges.bottom,
+      pointerDistance,
       intervalHeight,
       gridHeight: intervals.length * intervalHeight,
       minHeight: CALENDAR_CONSTANTS.MIN_EVENT_DURATION_STEPS * intervalHeight,
