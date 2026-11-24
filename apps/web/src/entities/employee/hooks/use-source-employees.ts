@@ -1,6 +1,6 @@
 import { useMemo } from 'react';
 import type { SelectOption } from '@/shared/components/select';
-import { useEmployeesQuery } from '../api/employees';
+import { useEmployeesQuery } from '../api/employee-api';
 
 // The API's page limit. A clinic has far fewer staff, so one page holds them all.
 const MAX_EMPLOYEES = 100;

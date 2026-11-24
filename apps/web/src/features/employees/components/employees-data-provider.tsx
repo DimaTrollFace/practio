@@ -1,11 +1,11 @@
 import { type ReactNode, useEffect } from 'react';
 import { ListStateProvider, useListState } from '@/shared/hooks/list-state';
 import { useSchemaSearchParams } from '@/shared/hooks/use-schema-search-params';
+import type { EmployeeSortField } from '@/entities/employee';
 import {
-  type EmployeeSortField,
   type EmployeesListFilters,
   employeesListParamsSchema,
-} from '../model/employees-list-params';
+} from '../utils/employees-list-params';
 
 interface Props {
   children: ReactNode;

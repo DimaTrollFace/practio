@@ -15,18 +15,17 @@ import { useGoBack } from '@/shared/hooks/use-go-back';
 import { useHasPermission } from '@/shared/session';
 import { InnerPageFooter } from '@/shared/components/inner-page';
 import { Loading } from '@/shared/components/loading';
-import { useEmployeeQuery, useUpdateEmployeeMutation } from '../api/employees';
-import { EmployeeLoadError } from '../components/employee-load-error';
+import type { EmployeeDetails } from '@/entities/employee';
 import {
   EmployeeGeneralForm,
-  type EmployeeFormResult,
-} from '../components/employee-general-form';
-import { useEmployeeDelete } from '../hooks/use-employee-delete';
-import {
-  type EmployeeInput,
   employeeInputSchema,
-} from '../model/employee-input';
-import type { EmployeeDetails } from '../types/employee';
+  EmployeeLoadError,
+  useEmployeeDelete,
+  useEmployeeQuery,
+  useUpdateEmployeeMutation,
+  type EmployeeFormResult,
+  type EmployeeInput,
+} from '@/features/employees';
 import styles from './employee-general-tab.module.scss';
 
 // Built once: a new resolver each render is wasted work.

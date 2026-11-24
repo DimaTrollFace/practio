@@ -3,7 +3,7 @@ import { IconButton } from '@mui/material';
 import { Link as RouterLink } from 'react-router';
 import { useTranslate } from '@/shared/i18n';
 import { routes } from '@/shared/config/routes';
-import type { Employee } from '../types/employee';
+import type { Employee } from '@/entities/employee';
 import { EmployeeDeleteButton } from './employee-delete-button';
 import styles from './employee-actions.module.scss';
 

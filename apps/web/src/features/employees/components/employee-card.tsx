@@ -6,7 +6,7 @@ import {
   TemplateEmail,
   TemplateUser,
 } from '@/shared/components/templates';
-import type { Employee } from '../types/employee';
+import type { Employee } from '@/entities/employee';
 import { EmployeeActions } from './employee-actions';
 import styles from './employee-card.module.scss';
 

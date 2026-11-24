@@ -2,7 +2,7 @@ import { DeleteOutlined } from '@mui/icons-material';
 import { IconButton } from '@mui/material';
 import { useTranslate } from '@/shared/i18n';
 import { useEmployeeDelete } from '../hooks/use-employee-delete';
-import type { Employee } from '../types/employee';
+import type { Employee } from '@/entities/employee';
 import styles from './employee-delete-button.module.scss';
 
 export interface EmployeeDeleteButtonProps {

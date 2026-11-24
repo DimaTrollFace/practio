@@ -6,7 +6,7 @@ import { useTranslate } from '@/shared/i18n';
 import { routes } from '@/shared/config/routes';
 import { useHasPermission } from '@/shared/session';
 import { useDeleteWorkingSlotOverrideMutation } from '../../api/working-slot-overrides';
-import type { WorkingSlotOverrideSchedule } from '../../model/working-slot-override-schedule';
+import type { WorkingSlotOverrideSchedule } from '../../utils/working-slot-override-schedule';
 import {
   BaseWorkingSlotView,
   type BaseWorkingSlotsViewProps,

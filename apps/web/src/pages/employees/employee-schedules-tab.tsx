@@ -7,16 +7,16 @@ import { routes } from '@/shared/config/routes';
 import { useHasPermission } from '@/shared/session';
 import { Loading } from '@/shared/components/loading';
 import { WeekPicker } from '@/shared/components/week-picker';
-import { useWorkingSlotsQuery } from '../api/working-slots';
-import { BaseWorkingSlots } from '../components/base-working-slots';
-import { EmployeeLoadError } from '../components/employee-load-error';
-import { WorkingSlotOverridesBoard } from '../components/working-slot-overrides';
 import {
+  BaseWorkingSlots,
+  EmployeeLoadError,
+  useWeek,
+  useWorkingSlotsQuery,
   WorkingSlotCreateContainer,
   WorkingSlotEditContainer,
+  WorkingSlotOverridesBoard,
   WorkingSlotViewContainer,
-} from '../components/working-slots';
-import { useWeek } from '../hooks/use-week';
+} from '@/features/employees';
 import styles from './employee-schedules-tab.module.scss';
 
 // The employee's weekly working slots and, below them, the overrides of the

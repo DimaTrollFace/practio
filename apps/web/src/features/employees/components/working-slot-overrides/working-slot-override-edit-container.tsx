@@ -9,7 +9,7 @@ import {
   useUpdateWorkingSlotOverrideMutation,
 } from '../../api/working-slot-overrides';
 import { useWorkingSlotForm } from '../../hooks/use-working-slot-form';
-import type { WorkingSlotOverrideSchedule } from '../../model/working-slot-override-schedule';
+import type { WorkingSlotOverrideSchedule } from '../../utils/working-slot-override-schedule';
 import {
   BaseWorkingSlotForm,
   type BaseWorkingSlotsEditProps,

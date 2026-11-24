@@ -9,8 +9,8 @@ import {
 } from '@/shared/hooks/list-state';
 import { renderWithProviders } from '@/test/render';
 import { columnHeader } from '@/test/table';
-import type { EmployeesListFilters } from '../model/employees-list-params';
-import type { Employee } from '../types/employee';
+import type { EmployeesListFilters } from '../utils/employees-list-params';
+import type { Employee } from '@/entities/employee';
 import { EmployeesDesktopView } from './employees-desktop-view';
 
 // Deliberately not in name order: the server sorts, the table must not.

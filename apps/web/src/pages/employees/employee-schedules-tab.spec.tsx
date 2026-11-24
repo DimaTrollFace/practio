@@ -1,15 +1,14 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { clearAccessToken } from '@/shared/api';
+import { baseApi, clearAccessToken } from '@/shared/api';
 import { sessionApi, type CurrentUser } from '@/shared/session';
 import { store } from '@/app/store';
 import { setScreen } from '@/test/media';
 import { renderWithProviders } from '@/test/render';
 import { loadCurrentUser } from '@/test/session';
 import { setupUser } from '@/test/user';
-import { workingSlotOverridesApi } from '../api/working-slot-overrides';
-import { workingSlotsApi, type WorkingSlotDto } from '../api/working-slots';
+import type { WorkingSlotDto } from '@/features/employees';
 import { EmployeeSchedulesTab } from './employee-schedules-tab';
 
 const { fetchMock } = vi.hoisted(() => {
@@ -179,8 +178,7 @@ describe('EmployeeSchedulesTab', () => {
     fetchMock.mockReset();
     clearAccessToken();
     setScreen('desktop');
-    store.dispatch(workingSlotsApi.util.resetApiState());
-    store.dispatch(workingSlotOverridesApi.util.resetApiState());
+    store.dispatch(baseApi.util.resetApiState());
     store.dispatch(sessionApi.util.resetApiState());
   });
 

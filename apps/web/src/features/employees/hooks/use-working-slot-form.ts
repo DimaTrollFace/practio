@@ -6,7 +6,7 @@ import { scheduleErrorCode } from '../api/working-slots';
 import {
   type WorkingSlotInput,
   workingSlotInputSchema,
-} from '../model/working-slot-input';
+} from '../utils/working-slot-input';
 
 // Built once: a new resolver each render is wasted work.
 const resolver = yupResolver(workingSlotInputSchema);

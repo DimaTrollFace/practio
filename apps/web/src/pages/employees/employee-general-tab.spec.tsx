@@ -2,14 +2,13 @@ import { Role } from '@practio/permissions';
 import { screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { clearAccessToken } from '@/shared/api';
+import { baseApi, clearAccessToken } from '@/shared/api';
 import { sessionApi, type CurrentUser } from '@/shared/session';
 import { store } from '@/app/store';
 import { HeaderSlotOutlet } from '@/shared/components/header-slot';
 import { renderWithProviders } from '@/test/render';
 import { loadCurrentUser } from '@/test/session';
 import { setupUser } from '@/test/user';
-import { employeesApi } from '../api/employees';
 import { EmployeeGeneralTab } from './employee-general-tab';
 import { EmployeeLayout } from './employee-layout';
 
@@ -140,7 +139,7 @@ describe('EmployeeGeneralTab', () => {
   beforeEach(() => {
     fetchMock.mockReset();
     clearAccessToken();
-    store.dispatch(employeesApi.util.resetApiState());
+    store.dispatch(baseApi.util.resetApiState());
     store.dispatch(sessionApi.util.resetApiState());
   });
 

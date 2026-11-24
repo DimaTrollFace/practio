@@ -1,6 +1,6 @@
 import { DataTable } from '@/shared/components/table';
 import { useEmployeesTable } from '../hooks/use-employees-table';
-import type { Employee } from '../types/employee';
+import type { Employee } from '@/entities/employee';
 
 interface Props {
   /** One page of employees, already sorted and paged by the server. */

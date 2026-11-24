@@ -6,7 +6,7 @@ import { store } from '@/app/store';
 import { renderWithProviders } from '@/test/render';
 import { loadCurrentUser } from '@/test/session';
 import { setupUser } from '@/test/user';
-import { employeesApi } from '../api/employees';
+import { employeesApi } from '../api/employees-api';
 import { useEmployeeDelete } from './use-employee-delete';
 
 const { fetchMock } = vi.hoisted(() => {

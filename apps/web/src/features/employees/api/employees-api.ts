@@ -1,5 +1,8 @@
-import type { Role } from '@practio/permissions';
-import { getPageOffset } from '@practio/utils';
+import {
+  type Employee,
+  type EmployeeDetails,
+  toEmployee,
+} from '@/entities/employee';
 import {
   baseApi,
   fetchApi,
@@ -7,38 +10,10 @@ import {
   RTK_TAGS,
   type components,
 } from '@/shared/api';
-import type { SortOrder } from '@/shared/hooks/list-state';
-import { formatFullName } from '@/shared/session';
-import type { EmployeeSortField } from '../model/employees-list-params';
-import type { Employee, EmployeeDetails } from '../types/employee';
 
 type UserListItem = components['schemas']['UserListItemResponseDto'];
 export type CreateEmployeeInput = components['schemas']['CreateUserRequestDto'];
 export type UpdateEmployeeInput = components['schemas']['UpdateUserRequestDto'];
-
-export type EmployeesQuery = {
-  search: string;
-  page: number;
-  take: number;
-  orderBy?: EmployeeSortField;
-  order?: SortOrder;
-  role?: Role;
-};
-
-export type EmployeesPage = {
-  items: Employee[];
-  total: number;
-};
-
-export function toEmployee(user: UserListItem): Employee {
-  return {
-    id: user.id,
-    name: formatFullName(user),
-    email: user.email,
-    role: user.role,
-    createdAt: user.createdAt,
-  };
-}
 
 export function toEmployeeDetails(user: UserListItem): EmployeeDetails {
   return {
@@ -48,37 +23,10 @@ export function toEmployeeDetails(user: UserListItem): EmployeeDetails {
   };
 }
 
+// Changes to employees. Each one invalidates RTK_TAGS.EmployeeList, so the
+// list in entities/employee refetches.
 export const employeesApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
-    employees: build.query<EmployeesPage, EmployeesQuery>({
-      async queryFn({ search, page, take, orderBy, order, role }) {
-        try {
-          const { data, error, response } = await fetchApi.GET('/api/users', {
-            params: {
-              query: {
-                search: search || undefined,
-                limit: take,
-                offset: getPageOffset({ page, take }),
-                orderBy,
-                order,
-                role,
-              },
-            },
-          });
-
-          if (!response.ok || !data) {
-            return { error: { code: response.status, data: error } };
-          }
-
-          return {
-            data: { items: data.items.map(toEmployee), total: data.total },
-          };
-        } catch (cause) {
-          return { error: networkError(cause) };
-        }
-      },
-      providesTags: [RTK_TAGS.EmployeeList],
-    }),
     createEmployee: build.mutation<Employee, CreateEmployeeInput>({
       async queryFn(body) {
         try {
@@ -169,7 +117,6 @@ export const employeesApi = baseApi.injectEndpoints({
 });
 
 export const {
-  useEmployeesQuery,
   useCreateEmployeeMutation,
   useEmployeeQuery,
   useUpdateEmployeeMutation,

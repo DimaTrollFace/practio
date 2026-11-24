@@ -13,7 +13,7 @@ import { skipToken } from '@reduxjs/toolkit/query';
 import { useId, useMemo, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'react-toastify';
-import { useSourceEmployees } from '@/features/employees';
+import { useSourceEmployees } from '@/entities/employee';
 import { SelectPatient } from '@/entities/patient';
 import { isRtkApiError } from '@/shared/api';
 import { useFieldProps } from '@/shared/hooks/use-field-props';

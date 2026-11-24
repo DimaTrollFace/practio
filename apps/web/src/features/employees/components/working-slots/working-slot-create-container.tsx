@@ -4,7 +4,7 @@ import { useTypedParams } from 'react-router-typesafe-routes';
 import { routes } from '@/shared/config/routes';
 import { useCreateWorkingSlotMutation } from '../../api/working-slots';
 import { useWorkingSlotForm } from '../../hooks/use-working-slot-form';
-import { workingSlotFormDefaults } from '../../model/working-slot-input';
+import { workingSlotFormDefaults } from '../../utils/working-slot-input';
 import {
   BaseWorkingSlotForm,
   type BaseWorkingSlotsCreateProps,

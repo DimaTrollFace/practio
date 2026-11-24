@@ -24,7 +24,7 @@ import {
   loadEmployeeLayout,
   loadEmployeeSchedulesTab,
   loadEmployeesPage,
-} from '@/features/employees';
+} from '@/pages/employees';
 import { loadPermissionsPage } from '@/features/permissions';
 import {
   loadLoginLayout,

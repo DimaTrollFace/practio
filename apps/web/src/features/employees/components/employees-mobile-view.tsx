@@ -1,4 +1,4 @@
-import type { Employee } from '../types/employee';
+import type { Employee } from '@/entities/employee';
 import { EmployeeCard } from './employee-card';
 import styles from './employees-mobile-view.module.scss';
 

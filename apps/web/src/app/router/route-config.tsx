@@ -15,7 +15,7 @@ import {
   loadEmployeeLayout,
   loadEmployeeSchedulesTab,
   loadEmployeesPage,
-} from '@/features/employees';
+} from '@/pages/employees';
 import {
   loadPatientCreatePage,
   loadPatientGeneralTab,

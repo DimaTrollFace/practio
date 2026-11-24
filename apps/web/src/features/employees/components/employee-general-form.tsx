@@ -8,7 +8,7 @@ import { useTranslate } from '@/shared/i18n';
 import { useSourceRoles } from '@/shared/sources';
 import { Input } from '@/shared/components/input';
 import { Select } from '@/shared/components/select';
-import type { EmployeeInput } from '../model/employee-input';
+import type { EmployeeInput } from '../utils/employee-input';
 import styles from './employee-general-form.module.scss';
 
 /** Translation keys of server-side errors, per field. */

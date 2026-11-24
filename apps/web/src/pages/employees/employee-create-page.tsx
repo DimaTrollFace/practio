@@ -10,17 +10,15 @@ import { useTranslate } from '@/shared/i18n';
 import { routes } from '@/shared/config/routes';
 import { useGoBack } from '@/shared/hooks/use-go-back';
 import { InnerPageFooter } from '@/shared/components/inner-page';
-import { useCreateEmployeeMutation } from '../api/employees';
 import {
-  EmployeeGeneralForm,
-  type EmployeeFormResult,
-} from '../components/employee-general-form';
-import { EmployeeShell } from '../components/employee-shell';
-import {
-  type EmployeeInput,
   employeeFormDefaults,
+  EmployeeGeneralForm,
   employeeInputSchema,
-} from '../model/employee-input';
+  EmployeeShell,
+  useCreateEmployeeMutation,
+  type EmployeeFormResult,
+  type EmployeeInput,
+} from '@/features/employees';
 
 // Built once: a new resolver each render is wasted work.
 const resolver = yupResolver(employeeInputSchema);

@@ -1,6 +1,9 @@
 import { Role, ROLES } from '@practio/permissions';
 import { mixed, number, object, string, type InferType } from 'yup';
-import type { operations } from '@/shared/api';
+import {
+  EMPLOYEE_SORT_FIELDS,
+  type EmployeeSortField,
+} from '@/entities/employee';
 import {
   type ListOrder,
   type SortOrder,
@@ -8,21 +11,6 @@ import {
   toApiSort,
 } from '@/shared/hooks/list-state';
 import { DEFAULT_PAGE_SIZE_OPTIONS } from '@/shared/components/pagination';
-
-type ApiSortField = NonNullable<
-  NonNullable<
-    operations['UsersController_list']['parameters']['query']
-  >['orderBy']
->;
-
-// Fields the users API sorts by; each matches a sortable column id.
-export const EMPLOYEE_SORT_FIELDS = [
-  'name',
-  'email',
-  'createdAt',
-] as const satisfies readonly ApiSortField[];
-
-export type EmployeeSortField = (typeof EMPLOYEE_SORT_FIELDS)[number];
 
 // The list order as the API takes it; unknown fields or no direction mean unsorted.
 export const toEmployeesSort = (orderBy: ListOrder | null) =>

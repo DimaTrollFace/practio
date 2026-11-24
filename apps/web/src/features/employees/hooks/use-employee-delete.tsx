@@ -6,8 +6,8 @@ import { useTranslate } from '@/shared/i18n';
 import { useCurrentUserQuery, useHasPermission } from '@/shared/session';
 import { DialogConfirm } from '@/shared/components/confirm-dialog';
 import { useOpen } from '@/shared/hooks/use-open';
-import { useDeleteEmployeeMutation } from '../api/employees';
-import type { Employee } from '../types/employee';
+import { useDeleteEmployeeMutation } from '../api/employees-api';
+import type { Employee } from '@/entities/employee';
 
 const CONFLICT = 409;
 

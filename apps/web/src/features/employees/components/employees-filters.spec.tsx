@@ -5,7 +5,7 @@ import { useCallback, useMemo } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ListStateProvider, useListState } from '@/shared/hooks/list-state';
 import { renderWithProviders } from '@/test/render';
-import type { EmployeesListFilters } from '../model/employees-list-params';
+import type { EmployeesListFilters } from '../utils/employees-list-params';
 import { EmployeesFilters } from './employees-filters';
 
 const EMPTY: EmployeesListFilters = { search: '', role: null };

@@ -8,8 +8,8 @@ import {
   TemplateUser,
 } from '@/shared/components/templates';
 import { EmployeeActions } from '../components/employee-actions';
-import { employeesTableFeatures } from '../model/employees-table-features';
-import type { Employee } from '../types/employee';
+import { employeesTableFeatures } from '../constants/employees-table-features';
+import type { Employee } from '@/entities/employee';
 
 export const EMPLOYEE_ACTIONS_COLUMN = 'actions';
 

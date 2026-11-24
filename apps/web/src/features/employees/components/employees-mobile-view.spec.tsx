@@ -2,7 +2,7 @@ import { screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { renderWithProviders } from '@/test/render';
-import type { Employee } from '../types/employee';
+import type { Employee } from '@/entities/employee';
 import { EmployeesMobileView } from './employees-mobile-view';
 
 // Deliberately not in name order: the server sorts, the view must not.

@@ -1,7 +1,7 @@
 import { Controller, useFormContext } from 'react-hook-form';
 import { useFieldProps } from '@/shared/hooks/use-field-props';
 import { Input } from '@/shared/components/input';
-import type { WorkingSlotInput } from '../../model/working-slot-input';
+import type { WorkingSlotInput } from '../../utils/working-slot-input';
 import styles from './working-slot-fields.module.scss';
 
 export interface WorkingSlotFieldsProps {

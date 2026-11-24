@@ -4,7 +4,7 @@ import { useFormatDate } from '@/shared/i18n';
 import { routes } from '@/shared/config/routes';
 import { useCreateWorkingSlotOverrideMutation } from '../../api/working-slot-overrides';
 import { useWorkingSlotForm } from '../../hooks/use-working-slot-form';
-import { workingSlotFormDefaults } from '../../model/working-slot-input';
+import { workingSlotFormDefaults } from '../../utils/working-slot-input';
 import {
   BaseWorkingSlotForm,
   type BaseWorkingSlotsCreateProps,

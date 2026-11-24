@@ -1,11 +1,10 @@
 import { screen, waitFor } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { clearAccessToken } from '@/shared/api';
+import { baseApi, clearAccessToken } from '@/shared/api';
 import { store } from '@/app/store';
 import { HeaderSlotOutlet } from '@/shared/components/header-slot';
 import { renderWithProviders } from '@/test/render';
-import { employeesApi } from '../api/employees';
 import { EmployeeLayout } from './employee-layout';
 import { EmployeeSchedulesTab } from './employee-schedules-tab';
 
@@ -75,7 +74,7 @@ describe('EmployeeLayout', () => {
   beforeEach(() => {
     fetchMock.mockReset();
     clearAccessToken();
-    store.dispatch(employeesApi.util.resetApiState());
+    store.dispatch(baseApi.util.resetApiState());
   });
 
   afterEach(() => {

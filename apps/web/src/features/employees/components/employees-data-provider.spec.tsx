@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 import { MemoryRouter, useLocation, useNavigationType } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { useListStateContext } from '@/shared/hooks/list-state';
-import type { EmployeesListFilters } from '../model/employees-list-params';
+import type { EmployeesListFilters } from '../utils/employees-list-params';
 import { EmployeesDataProvider } from './employees-data-provider';
 
 function renderAt(url: string) {
