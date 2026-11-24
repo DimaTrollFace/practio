@@ -1,7 +1,11 @@
 import type { ClientRect, Collision, CollisionDetection } from '@dnd-kit/core';
 
-const contains = (rect: ClientRect, x: number, y: number): boolean =>
-  x >= rect.left && x < rect.right && y >= rect.top && y < rect.bottom;
+const contains = (rect: ClientRect, x: number, y: number): boolean => {
+  const isInsideX = x >= rect.left && x < rect.right;
+  const isInsideY = y >= rect.top && y < rect.bottom;
+
+  return isInsideX && isInsideY;
+};
 
 /**
  * Picks the column under the dragged event's horizontal centre and, in the

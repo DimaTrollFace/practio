@@ -95,7 +95,7 @@ export const NavigationItem: React.FC<Props> = ({
   const listId = useId();
 
   const subItems = useMemo(() => {
-    return options || [];
+    return options ?? [];
   }, [options]);
   const hasSubItems = subItems.length > 0;
 
@@ -109,7 +109,9 @@ export const NavigationItem: React.FC<Props> = ({
   const [wasActive, setWasActive] = useState(isActive);
   if (isActive !== wasActive) {
     setWasActive(isActive);
-    if (isActive) onOpen();
+    if (isActive) {
+      onOpen();
+    }
   }
 
   // Expanded, a group header opens and closes its pages. Collapsed, there is
@@ -130,7 +132,9 @@ export const NavigationItem: React.FC<Props> = ({
   const handleHeaderClick = useCallback(
     (event: MouseEvent<HTMLElement>) => {
       onClick?.(event);
-      if (isGroupHeader) onToggle();
+      if (isGroupHeader) {
+        onToggle();
+      }
     },
     [onClick, isGroupHeader, onToggle],
   );
@@ -142,13 +146,20 @@ export const NavigationItem: React.FC<Props> = ({
     isActive && style.itemActive,
   );
 
+  const hiddenWhenCollapsed = collapsed ? true : undefined;
+  const currentPage = isActive ? 'page' : undefined;
+  const collapsedAttribute = collapsed ? 'true' : undefined;
+  const collapsedTitle = collapsed ? title : undefined;
+  const controlledListId = isGroupHeader ? listId : undefined;
+  const expanded = isGroupHeader ? isOpen : undefined;
+
   const content = (
     <>
       <ListItemIcon className={style.icon}>{Icon}</ListItemIcon>
       <ListItemText
         className={style.text}
         primary={title}
-        slotProps={{ primary: { 'aria-hidden': collapsed || undefined } }}
+        slotProps={{ primary: { 'aria-hidden': hiddenWhenCollapsed } }}
       />
       {isGroupHeader && (
         <ExpandMore className={clsx(style.arrow, isOpen && style.arrowOpen)} />
@@ -163,12 +174,12 @@ export const NavigationItem: React.FC<Props> = ({
           {...rest}
           disableGutters
           disableRipple
-          aria-current={isActive ? 'page' : undefined}
+          aria-current={currentPage}
           className={className}
           component={Link}
           data-testid={testId}
-          data-collapsed={collapsed ? 'true' : undefined}
-          title={collapsed ? title : undefined}
+          data-collapsed={collapsedAttribute}
+          title={collapsedTitle}
           to={linkTo}
           onClick={handleLinkClick}
         >
@@ -179,8 +190,8 @@ export const NavigationItem: React.FC<Props> = ({
           {...rest}
           disableGutters
           disableRipple
-          aria-controls={isGroupHeader ? listId : undefined}
-          aria-expanded={isGroupHeader ? isOpen : undefined}
+          aria-controls={controlledListId}
+          aria-expanded={expanded}
           className={className}
           data-testid={testId}
           onClick={handleHeaderClick}

@@ -260,6 +260,7 @@ export function Calendar<
   });
   const keyboardSensor = useSensor(KeyboardSensor);
   const sensors = useSensors(mouseSensor, touchSensor, keyboardSensor);
+  const direction = rtl ? 'rtl' : undefined;
 
   return (
     <CalendarProvider value={contextValue}>
@@ -273,7 +274,7 @@ export function Calendar<
           >
             <div
               data-testid="calendar"
-              dir={rtl ? 'rtl' : undefined}
+              dir={direction}
               {...rest}
               className={clsx(styles.root, className)}
               style={

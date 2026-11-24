@@ -127,11 +127,17 @@ export function useAutocompleteRemote<
     const timer = setTimeout(async () => {
       try {
         const options = await search(inputValue);
-        if (active) setSearchOptions(options);
+        if (active) {
+          setSearchOptions(options);
+        }
       } catch {
-        if (active) setSearchOptions([]);
+        if (active) {
+          setSearchOptions([]);
+        }
       } finally {
-        if (active) setSearchLoading(false);
+        if (active) {
+          setSearchLoading(false);
+        }
       }
     }, delay);
 
@@ -155,13 +161,17 @@ export function useAutocompleteRemote<
 
     fetchValueOptions(missing)
       .then((fetched) => {
-        if (active) setValueOptions([...found, ...fetched]);
+        if (active) {
+          setValueOptions([...found, ...fetched]);
+        }
       })
       .catch(() => {
         // The value shows without a label until the next change.
       })
       .finally(() => {
-        if (active) setValueLoading(false);
+        if (active) {
+          setValueLoading(false);
+        }
       });
 
     return () => {
@@ -185,8 +195,12 @@ export function useAutocompleteRemote<
       reason: AutocompleteInputChangeReason,
     ) => {
       // Picking an option writes its label in the field: not a search.
-      if (reason === 'input') setInputValue(nextValue);
-      if (reason === 'clear') setInputValue('');
+      if (reason === 'input') {
+        setInputValue(nextValue);
+      }
+      if (reason === 'clear') {
+        setInputValue('');
+      }
     },
     [],
   );

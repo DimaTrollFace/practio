@@ -27,7 +27,8 @@ export function CellAvailable({
   isLast,
 }: CellAvailableProps) {
   const { canWrite, createAppointment } = useAppointmentsCalendar();
-  const isDragging = useCalendarDragSource() !== undefined;
+  const dragSource = useCalendarDragSource();
+  const isDragging = dragSource !== undefined;
   const isResizing = useCalendarIsResizing();
   const canCreate = canWrite && !isDragging && !isResizing;
 

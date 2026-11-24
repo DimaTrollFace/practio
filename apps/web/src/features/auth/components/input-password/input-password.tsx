@@ -12,10 +12,12 @@ export function InputPassword(props: InputProps) {
     setShowPassword((current) => !current);
   };
 
-  const togglePasswordLabel = t(
-    showPassword ? 'login-hide-password' : 'login-show-password',
-  );
+  const togglePasswordLabelKey = showPassword
+    ? 'login-hide-password'
+    : 'login-show-password';
+  const togglePasswordLabel = t(togglePasswordLabelKey);
   const TogglePasswordIcon = showPassword ? VisibilityOff : Visibility;
+  const inputType = showPassword ? 'text' : 'password';
 
   return (
     <Input
@@ -44,7 +46,7 @@ export function InputPassword(props: InputProps) {
           ),
         },
       }}
-      type={showPassword ? 'text' : 'password'}
+      type={inputType}
     />
   );
 }

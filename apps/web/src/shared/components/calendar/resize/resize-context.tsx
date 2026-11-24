@@ -149,7 +149,8 @@ export function ResizeProvider<
   const onPointerUp = useEffectEvent(() => {
     cancelResize();
 
-    if (!session || !interval || !isValid) return;
+    if (!session || !interval) return;
+    if (!isValid) return;
 
     onResizeEnd?.({
       event: session.event,

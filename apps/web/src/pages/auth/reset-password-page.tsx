@@ -12,5 +12,7 @@ export function ResetPasswordPage() {
     [navigate],
   );
 
-  return <ResetPasswordForm token={token?.trim() ?? ''} onReset={openLogin} />;
+  const resetToken = token?.trim() ?? '';
+
+  return <ResetPasswordForm token={resetToken} onReset={openLogin} />;
 }

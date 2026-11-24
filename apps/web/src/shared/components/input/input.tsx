@@ -73,7 +73,9 @@ const Component = ({
         const event = new Event('input', { bubbles: true });
         // @ts-expect-error correct type
         const tracker = input._valueTracker;
-        if (tracker) tracker.setValue(lastValue);
+        if (tracker) {
+          tracker.setValue(lastValue);
+        }
         input.dispatchEvent(event);
       }
       if (onClear) {

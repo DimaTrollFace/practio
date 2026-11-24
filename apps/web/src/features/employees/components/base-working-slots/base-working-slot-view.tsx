@@ -33,7 +33,9 @@ export const BaseWorkingSlotView = (props: BaseWorkingSlotViewProps) => {
   const time = `${formatDate(start, 'HH:mm')} - ${formatDate(end, 'HH:mm')}`;
 
   const edit = () => {
-    if (!disabled) onEdit();
+    if (!disabled) {
+      onEdit();
+    }
   };
 
   // A div rather than a button: it holds two text blocks and sits next to the
@@ -83,6 +85,8 @@ export const BaseWorkingSlotView = (props: BaseWorkingSlotViewProps) => {
     ];
   }, [confirm.onOpen, onEdit, t]);
 
+  const tabIndex = disabled ? -1 : 0;
+
   return (
     <BaseWorkingSlotCardContainer
       className={styles.root}
@@ -90,7 +94,7 @@ export const BaseWorkingSlotView = (props: BaseWorkingSlotViewProps) => {
     >
       <div
         role="button"
-        tabIndex={disabled ? -1 : 0}
+        tabIndex={tabIndex}
         aria-disabled={disabled}
         className={styles.content}
         data-testid="base-working-slot-content"

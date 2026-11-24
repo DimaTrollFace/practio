@@ -114,10 +114,11 @@ const Component = <
   );
 
   // The selected option of a single select, to show its icon in the input.
-  const selectedOption =
-    getOptionIcon && !rest.multiple && rest.value != null
-      ? rest.options.find((option) => getOptionValue(option) === rest.value)
-      : undefined;
+  const isSingleWithValue = !rest.multiple && rest.value != null;
+  const showsSelectedIcon = Boolean(getOptionIcon) && isSingleWithValue;
+  const selectedOption = showsSelectedIcon
+    ? rest.options.find((option) => getOptionValue(option) === rest.value)
+    : undefined;
 
   const renderDefaultInput = (params: AutocompleteRenderInputParams) => (
     <Input

@@ -12,11 +12,10 @@ export function EmployeeLayout() {
   // The General tab runs the same query; RTK Query sends one request for both.
   const { data: employee } = useEmployeeQuery(id);
 
+  const title = employee ? employee.name : t('employee-title');
+
   return (
-    <EmployeeShell
-      title={employee ? employee.name : t('employee-title')}
-      employeeId={id}
-    >
+    <EmployeeShell title={title} employeeId={id}>
       <Outlet />
     </EmployeeShell>
   );

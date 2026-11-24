@@ -1,4 +1,5 @@
 import type { components } from '@/shared/api';
+import { hasKey } from '@/shared/utils/has-key';
 
 export type AuthErrorCode = components['schemas']['AuthErrorCode'];
 
@@ -22,7 +23,7 @@ function isAuthErrorCode(value: unknown): value is AuthErrorCode {
 // Reads the stable code from an API error body. The message is for people and
 // is never compared.
 export function apiErrorCode(data: unknown): AuthErrorCode | undefined {
-  if (!data || typeof data !== 'object' || !('code' in data)) return undefined;
+  if (!hasKey(data, 'code')) return undefined;
   if (!isAuthErrorCode(data.code)) return undefined;
 
   return data.code;

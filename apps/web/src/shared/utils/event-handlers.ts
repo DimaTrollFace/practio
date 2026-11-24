@@ -12,7 +12,9 @@ export const onKey =
     cb: (event: KeyboardEvent<T>) => void,
   ) =>
   (event: KeyboardEvent<T>) => {
-    if (event.key === key) cb(event);
+    if (event.key === key) {
+      cb(event);
+    }
   };
 
 export const preventDefault = (event: PreventableEvent) => {

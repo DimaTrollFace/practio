@@ -52,12 +52,11 @@ export function ColumnDropZone<
   // so follow it here; React skips the update while the row stays the same.
   const [row, setRow] = useState<number | null>(null);
   const monitor = useMemo(() => {
-    const follow = ({ collisions }: DragMoveEvent) =>
-      setRow(
-        collisions?.[0]?.id === resource.id
-          ? getCollisionRow(collisions)
-          : null,
-      );
+    const follow = ({ collisions }: DragMoveEvent) => {
+      const isOverThisColumn = collisions?.[0]?.id === resource.id;
+      const nextRow = isOverThisColumn ? getCollisionRow(collisions) : null;
+      setRow(nextRow);
+    };
     const reset = () => setRow(null);
 
     return {
@@ -78,12 +77,18 @@ export function ColumnDropZone<
       over: getDropCell({ column: data, row }),
     });
 
-    return target && canDrop(target) ? target : null;
+    if (!target) return null;
+    const isAllowed = canDrop(target);
+
+    return isAllowed ? target : null;
   }, [source, data, row, canDrop]);
+
+  const showHighlight =
+    dropTarget !== null && source !== undefined && row !== null;
 
   return (
     <div ref={setNodeRef} className={styles.root}>
-      {dropTarget && source && row !== null && (
+      {showHighlight && (
         <div
           className={styles.cell}
           style={{

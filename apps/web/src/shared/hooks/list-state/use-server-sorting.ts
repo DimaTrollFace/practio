@@ -26,11 +26,13 @@ export function useServerSorting<F extends string>(fields: readonly F[]) {
   const onSortingChange = useCallback<OnChangeFn<SortingState>>(
     (updater) => {
       const [next] = functionalUpdate(updater, sorting);
-      setOrder(
-        next
-          ? { field: next.id, order: next.desc ? 'desc' : 'asc' }
-          : { field: orderBy ?? '', order: null },
-      );
+      if (!next) {
+        setOrder({ field: orderBy ?? '', order: null });
+        return;
+      }
+
+      const order = next.desc ? 'desc' : 'asc';
+      setOrder({ field: next.id, order });
     },
     [setOrder, sorting, orderBy],
   );

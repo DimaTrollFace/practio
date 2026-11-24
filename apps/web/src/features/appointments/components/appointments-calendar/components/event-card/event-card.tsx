@@ -49,11 +49,13 @@ export function EventCard({ event, isCanDrag, isDragging }: EventCardProps) {
 
   const handleClick = (e: MouseEvent) => {
     const start = pointerStart.current;
-    const moved =
-      start !== null &&
-      Math.hypot(e.clientX - start.x, e.clientY - start.y) > CLICK_SLOP;
+    if (start !== null) {
+      const distance = Math.hypot(e.clientX - start.x, e.clientY - start.y);
+      const moved = distance > CLICK_SLOP;
+      if (moved) return;
+    }
 
-    if (!moved) openAppointment(appointment.id);
+    openAppointment(appointment.id);
   };
 
   return (

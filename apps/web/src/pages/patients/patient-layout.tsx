@@ -12,11 +12,10 @@ export function PatientLayout() {
   // The General tab runs the same query; RTK Query sends one request for both.
   const { data: patient } = usePatientQuery(id);
 
+  const title = patient ? patient.name : t('patient-title');
+
   return (
-    <PatientShell
-      title={patient ? patient.name : t('patient-title')}
-      patientId={id}
-    >
+    <PatientShell title={title} patientId={id}>
       <Outlet />
     </PatientShell>
   );

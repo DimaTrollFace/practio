@@ -16,7 +16,9 @@ export function useCalendarWeek(value: string) {
   const anchor = useMemo(() => {
     if (!value) return today;
 
-    return (timeZone ? dayjs.tz(value, timeZone) : dayjs(value)).toDate();
+    const day = timeZone ? dayjs.tz(value, timeZone) : dayjs(value);
+
+    return day.toDate();
   }, [value, today, timeZone]);
 
   const week = useWeek(anchor);

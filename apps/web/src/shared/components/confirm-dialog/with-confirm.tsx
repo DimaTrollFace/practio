@@ -50,19 +50,23 @@ export function withConfirm<C extends ElementType>(
 
     const handleAgree = () => {
       const event = clickEvent.current;
-      if (event) onClick?.(event);
+      if (event) {
+        onClick?.(event);
+      }
       onClose();
     };
 
     // TS can't see that a generic P with onClick replaced is still P.
     const componentProps = { ...props, onClick: handleClick } as P;
 
+    const openConfirm = isOpen ? confirm : undefined;
+
     return (
       <>
         {createElement(Component, componentProps)}
-        {confirm && isOpen && (
+        {openConfirm && (
           <DialogConfirm
-            {...confirm}
+            {...openConfirm}
             onAgree={handleAgree}
             onDecline={onClose}
           />

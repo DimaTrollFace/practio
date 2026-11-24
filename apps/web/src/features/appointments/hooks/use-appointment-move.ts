@@ -44,7 +44,9 @@ export function useAppointmentMove(range: DateRangeArgs) {
               ({ id }) => id === appointmentId,
             );
 
-            if (appointment) Object.assign(appointment, changes);
+            if (appointment) {
+              Object.assign(appointment, changes);
+            }
           },
         ),
       );

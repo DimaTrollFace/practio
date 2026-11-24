@@ -154,7 +154,9 @@ export function WeekPicker({
           <DateCalendar
             value={weekStart}
             onChange={(day: Dayjs | null) => {
-              if (day) pick(day);
+              if (day) {
+                pick(day);
+              }
             }}
             timezone={timeZone ?? 'system'}
             showDaysOutsideCurrentMonth

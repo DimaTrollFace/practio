@@ -9,11 +9,10 @@ type NavigationHeaderProps = {
 
 export function NavigationHeader({ collapsed }: NavigationHeaderProps) {
   const { t } = useTranslate();
+  const collapsedAttribute = collapsed ? 'true' : undefined;
+
   return (
-    <div
-      className={styles.header}
-      data-collapsed={collapsed ? 'true' : undefined}
-    >
+    <div className={styles.header} data-collapsed={collapsedAttribute}>
       <div className={styles.brand}>
         <div
           className={styles.mark}

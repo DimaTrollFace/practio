@@ -2,6 +2,7 @@ import {
   AppointmentErrorCode,
   isAppointmentErrorCode,
 } from '@practio/appointments';
+import { hasKey } from '@/shared/utils/has-key';
 
 const SAVE_FAILED = 'appointment-save-failed';
 
@@ -17,16 +18,14 @@ const MESSAGE_KEY_BY_CODE: Partial<Record<AppointmentErrorCode, string>> = {
 };
 
 function errorCode(error: unknown): AppointmentErrorCode | undefined {
-  if (typeof error !== 'object' || error === null || !('data' in error)) {
-    return undefined;
-  }
+  if (!hasKey(error, 'data')) return undefined;
 
   const { data } = error;
-  if (typeof data !== 'object' || data === null || !('code' in data)) {
-    return undefined;
-  }
+  if (!hasKey(data, 'code')) return undefined;
 
-  return isAppointmentErrorCode(data.code) ? data.code : undefined;
+  if (!isAppointmentErrorCode(data.code)) return undefined;
+
+  return data.code;
 }
 
 /**

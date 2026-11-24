@@ -119,7 +119,9 @@ export const useSchemaSearchParams = <S extends AnyObjectSchema>(
 
         if (Array.isArray(value)) {
           for (const item of value) {
-            if (!isEmpty(item)) next.append(key, serialize(item));
+            if (!isEmpty(item)) {
+              next.append(key, serialize(item));
+            }
           }
         } else {
           next.set(key, serialize(value));

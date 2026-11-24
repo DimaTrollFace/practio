@@ -97,8 +97,9 @@ export const useDayjs = () => {
   return useCallback(
     (value?: ConfigType): Dayjs => {
       const date = dayjs(value);
+      const zoned = timeZone === undefined ? date : date.tz(timeZone);
 
-      return (timeZone === undefined ? date : date.tz(timeZone)).locale(locale);
+      return zoned.locale(locale);
     },
     [locale, timeZone],
   );

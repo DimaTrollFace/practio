@@ -51,7 +51,9 @@ export function useScrollEdges(
     viewport.addEventListener('scroll', update, { passive: true });
     const observer = new ResizeObserver(update);
     observer.observe(viewport);
-    if (content) observer.observe(content);
+    if (content) {
+      observer.observe(content);
+    }
 
     return () => {
       viewport.removeEventListener('scroll', update);

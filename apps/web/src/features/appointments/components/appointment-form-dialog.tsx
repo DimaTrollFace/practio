@@ -109,6 +109,7 @@ export function AppointmentFormDialog({
   const isReady = !isEdit || appointment !== undefined;
   const showError = isEdit && isError && !appointment;
   const isLocked = isSubmitting || !isReady || !canWrite;
+  const canDelete = appointment !== undefined && canWrite;
 
   const { data: employees, isLoading: isEmployeesLoading } =
     useSourceEmployees();
@@ -337,7 +338,7 @@ export function AppointmentFormDialog({
           {isLoading && <Loading data-testid="appointment-form-loading" />}
         </DialogContent>
         <DialogActions>
-          {appointment && canWrite && (
+          {canDelete && (
             <AppointmentDeleteButton
               appointment={appointment}
               // The appointment is gone, so its edit dialog closes too.

@@ -48,15 +48,19 @@ export function UserMenu() {
     close();
 
     const succeeded = await logout();
-    if (!succeeded) toast.error(t('logout-failed'));
+    if (!succeeded) {
+      toast.error(t('logout-failed'));
+    }
 
     navigate(routes.login.$path(), { replace: true });
   };
 
+  const controlledMenuId = open ? menuId : undefined;
+
   return (
     <>
       <ButtonBase
-        aria-controls={open ? menuId : undefined}
+        aria-controls={controlledMenuId}
         aria-expanded={open}
         aria-haspopup="menu"
         aria-label={t('user-menu-open')}

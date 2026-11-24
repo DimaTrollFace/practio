@@ -92,7 +92,9 @@ export function MenuButton({
             className={clsx(styles.item, className)}
             onClick={(event) => {
               onClick?.(event);
-              if (closeOnClick) close();
+              if (closeOnClick) {
+                close();
+              }
             }}
           >
             {label}

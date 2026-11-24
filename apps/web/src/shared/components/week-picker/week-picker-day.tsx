@@ -4,8 +4,11 @@ import clsx from 'clsx';
 import { useWeekPickerContext } from './week-picker-context';
 import styles from './week-picker-day.module.scss';
 
-const isSameWeek = (day: Dayjs, other: Dayjs | null) =>
-  other !== null && day.startOf('week').isSame(other.startOf('week'), 'day');
+const isSameWeek = (day: Dayjs, other: Dayjs | null) => {
+  if (other === null) return false;
+
+  return day.startOf('week').isSame(other.startOf('week'), 'day');
+};
 
 /** A calendar day that highlights its whole week: the chosen one and the hovered one. */
 export function WeekPickerDay({ day, className, ...rest }: PickerDayProps) {
@@ -15,6 +18,8 @@ export function WeekPickerDay({ day, className, ...rest }: PickerDayProps) {
   const isHovered = !isChosen && isSameWeek(date, hoveredDay);
   const isInWeek = isChosen || isHovered;
   const weekday = date.diff(date.startOf('week'), 'day');
+  const isFirstOfWeek = isInWeek && weekday === 0;
+  const isLastOfWeek = isInWeek && weekday === 6;
 
   return (
     <PickerDay
@@ -27,8 +32,8 @@ export function WeekPickerDay({ day, className, ...rest }: PickerDayProps) {
         styles.root,
         isChosen && styles.chosen,
         isHovered && styles.hovered,
-        isInWeek && weekday === 0 && styles.first,
-        isInWeek && weekday === 6 && styles.last,
+        isFirstOfWeek && styles.first,
+        isLastOfWeek && styles.last,
         className,
       )}
       onPointerEnter={() => onHoverDay(date)}

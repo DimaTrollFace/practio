@@ -14,12 +14,14 @@ export function NavigationRail({
   onToggleCollapsed,
 }: NavigationRailProps) {
   const { t } = useTranslate();
+  const collapsedAttribute = collapsed ? 'true' : undefined;
+  const toggleLabelKey = collapsed ? 'nav-expand' : 'nav-collapse';
 
   return (
     <>
       <aside
         className={styles.rail}
-        data-collapsed={collapsed ? 'true' : undefined}
+        data-collapsed={collapsedAttribute}
         data-testid="nav-rail"
       >
         <Navigation collapsed={collapsed} />
@@ -27,7 +29,7 @@ export function NavigationRail({
       {/* Outside the rail: its overflow clipping would cut the button in half. */}
       <IconButton
         aria-expanded={!collapsed}
-        aria-label={t(collapsed ? 'nav-expand' : 'nav-collapse')}
+        aria-label={t(toggleLabelKey)}
         className={styles.toggle}
         data-testid="nav-rail-toggle"
         size="small"

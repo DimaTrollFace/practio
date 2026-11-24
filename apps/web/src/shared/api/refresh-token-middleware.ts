@@ -24,9 +24,12 @@ export const refreshTokenMiddleware: Middleware = {
     const retry = pendingRetries.get(id);
     pendingRetries.delete(id);
 
-    if (response.status !== 401 || !retry || skippedPaths.has(schemaPath)) {
-      return response;
-    }
+    if (!retry) return response;
+
+    const isUnauthorized = response.status === 401;
+    const isSkipped = skippedPaths.has(schemaPath);
+    const shouldRefresh = isUnauthorized && !isSkipped;
+    if (!shouldRefresh) return response;
 
     const refreshed = await refreshAccessToken();
 

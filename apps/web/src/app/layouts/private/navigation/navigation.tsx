@@ -37,13 +37,16 @@ function NavigationGroup({
   collapsed,
   onNavigate,
 }: NavigationGroupProps) {
+  const hiddenWhenCollapsed = collapsed ? true : undefined;
+  const collapsedAttribute = collapsed ? 'true' : undefined;
+
   return (
     <div className={styles.group}>
       <Typography
-        aria-hidden={collapsed || undefined}
+        aria-hidden={hiddenWhenCollapsed}
         className={styles.groupTitle}
         component="p"
-        data-collapsed={collapsed ? 'true' : undefined}
+        data-collapsed={collapsedAttribute}
         variant="caption"
       >
         {title}

@@ -13,5 +13,7 @@ export function formatFullName(user: NamedUser): string {
     .filter(Boolean)
     .join(' ');
 
-  return name || user.email || '';
+  if (name) return name;
+
+  return user.email || '';
 }

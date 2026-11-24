@@ -15,10 +15,11 @@ function asPinnable<TFeatures extends TableFeatures, TData extends RowData>(
   column: Column<TFeatures, TData, unknown>,
 ): PinnableColumn | null {
   const candidate = column as Partial<PinnableColumn>;
-  return typeof candidate.getIsPinned === 'function' &&
-    typeof candidate.getAfter === 'function'
-    ? (column as unknown as PinnableColumn)
-    : null;
+  const hasPinning = typeof candidate.getIsPinned === 'function';
+  const hasSizing = typeof candidate.getAfter === 'function';
+  const isPinnable = hasPinning && hasSizing;
+
+  return isPinnable ? (column as unknown as PinnableColumn) : null;
 }
 
 /**
