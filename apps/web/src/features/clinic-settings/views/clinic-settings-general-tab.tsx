@@ -21,6 +21,9 @@ import {
 import type { ClinicSettings } from '../types/clinic-settings';
 import styles from './clinic-settings-general-tab.module.scss';
 
+// Built once: a new resolver each render is wasted work.
+const resolver = yupResolver(clinicSettingsInputSchema);
+
 // Loads the settings itself, like every tab loads its own data.
 export function ClinicSettingsGeneralTab() {
   // `data` stays while a save refetches, so the form doesn't remount.
@@ -59,7 +62,7 @@ function ClinicSettingsGeneralTabForm({
     defaultValues: clinicSettingsInputSchema.cast(settings, {
       stripUnknown: true,
     }),
-    resolver: yupResolver(clinicSettingsInputSchema),
+    resolver,
   });
 
   const onSubmit = useCallback(

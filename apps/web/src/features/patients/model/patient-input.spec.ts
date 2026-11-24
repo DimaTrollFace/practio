@@ -6,7 +6,6 @@ import {
   patientFormDefaults,
   patientInputSchema,
   toPatientBody,
-  toPatientFormValues,
 } from './patient-input';
 
 const valid = {
@@ -78,7 +77,10 @@ describe('patientInputSchema', () => {
 
   it('rejects a date of birth in the future', async () => {
     await expect(
-      invalidPaths({ ...valid, dateOfBirth: dayjs().add(1, 'day') }),
+      invalidPaths({
+        ...valid,
+        dateOfBirth: dayjs().add(1, 'day'),
+      }),
     ).resolves.toEqual(['dateOfBirth']);
   });
 
@@ -141,16 +143,20 @@ function patientWith(dateOfBirth: string | null): Patient {
   };
 }
 
-describe('toPatientFormValues', () => {
+// The edit form fills itself by casting the saved patient.
+const toFormValues = (patient: Patient) =>
+  patientInputSchema.cast(patient, { stripUnknown: true });
+
+describe('patientInputSchema.cast', () => {
   it('shows unknown details as blank fields', () => {
-    expect(toPatientFormValues(patientWith(null))).toEqual({
+    expect(toFormValues(patientWith(null))).toEqual({
       ...valid,
       email: 'ada@example.com',
     });
   });
 
   it('reads the date of birth as the same calendar day it sends back', () => {
-    const values = toPatientFormValues(patientWith('1990-05-17'));
+    const values = toFormValues(patientWith('1990-05-17'));
 
     expect(values.dateOfBirth?.format('YYYY-MM-DD')).toBe('1990-05-17');
     expect(toPatientBody(values).dateOfBirth).toBe('1990-05-17');

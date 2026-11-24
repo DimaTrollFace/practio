@@ -18,6 +18,9 @@ import {
   forgotPasswordInputSchema,
 } from '../model/forgot-password-input';
 
+// Built once: a new resolver each render is wasted work.
+const resolver = yupResolver(forgotPasswordInputSchema);
+
 const ERROR_MAPS: Record<number, string> = {
   429: 'forgot-password-too-many-requests',
 };
@@ -29,7 +32,7 @@ export function ForgotPasswordPage() {
 
   const { handleSubmit, formState, control } = useForm({
     defaultValues: forgotPasswordInputDefaults,
-    resolver: yupResolver(forgotPasswordInputSchema),
+    resolver,
   });
 
   const getFieldProps = useFieldProps();

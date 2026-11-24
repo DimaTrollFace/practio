@@ -8,6 +8,9 @@ import {
   workingSlotInputSchema,
 } from '../model/working-slot-input';
 
+// Built once: a new resolver each render is wasted work.
+const resolver = yupResolver(workingSlotInputSchema);
+
 export interface UseWorkingSlotFormOptions {
   defaultValues: WorkingSlotInput;
   /** Sends the values; resolves to the RTK Query mutation result. */
@@ -32,7 +35,7 @@ export function useWorkingSlotForm({
   const { t } = useTranslate();
   const form = useForm({
     defaultValues,
-    resolver: yupResolver(workingSlotInputSchema),
+    resolver,
   });
   const { handleSubmit, setError } = form;
 

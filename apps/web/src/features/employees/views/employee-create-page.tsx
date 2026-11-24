@@ -21,6 +21,9 @@ import {
   employeeInputSchema,
 } from '../model/employee-input';
 
+// Built once: a new resolver each render is wasted work.
+const resolver = yupResolver(employeeInputSchema);
+
 const CONFLICT = 409;
 
 export function EmployeeCreatePage() {
@@ -32,7 +35,7 @@ export function EmployeeCreatePage() {
   const goBack = useGoBack(routes.employees.$buildPath({}));
   const form = useForm({
     defaultValues: employeeFormDefaults,
-    resolver: yupResolver(employeeInputSchema),
+    resolver,
   });
 
   const onSubmit = useCallback(

@@ -27,6 +27,9 @@ import {
 import type { EmployeeDetails } from '../types/employee';
 import styles from './employee-general-tab.module.scss';
 
+// Built once: a new resolver each render is wasted work.
+const resolver = yupResolver(employeeInputSchema);
+
 const CONFLICT = 409;
 
 // Loads the employee itself, like every tab loads its own data.
@@ -74,7 +77,7 @@ function EmployeeGeneralTabForm({ employee }: { employee: EmployeeDetails }) {
   const form = useForm({
     // Keeps only the form's fields, trimmed like the schema expects.
     defaultValues: employeeInputSchema.cast(employee, { stripUnknown: true }),
-    resolver: yupResolver(employeeInputSchema),
+    resolver,
   });
 
   const onSubmit = useCallback(

@@ -18,6 +18,9 @@ import {
   resetPasswordInputSchema,
 } from '../model/reset-password-input';
 
+// Built once: a new resolver each render is wasted work.
+const resolver = yupResolver(resetPasswordInputSchema);
+
 function resetPasswordErrorKey(code: number, data: unknown): string {
   if (code === 429) return 'reset-password-too-many-requests';
   if (code !== 400) return 'reset-password-failed';
@@ -37,7 +40,7 @@ export function ResetPasswordPage() {
 
   const { handleSubmit, formState, control } = useForm({
     defaultValues: resetPasswordInputDefaults,
-    resolver: yupResolver(resetPasswordInputSchema),
+    resolver,
   });
 
   const getFieldProps = useFieldProps();

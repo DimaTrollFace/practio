@@ -24,11 +24,13 @@ import {
   type PatientInput,
   patientInputSchema,
   toPatientBody,
-  toPatientFormValues,
 } from '../model/patient-input';
 import { toPatientFormErrors } from '../model/patient-server-errors';
 import type { Patient } from '../types/patient';
 import styles from './patient-general-tab.module.scss';
+
+// Built once: a new resolver each render is wasted work.
+const resolver = yupResolver(patientInputSchema);
 
 // Loads the patient itself, like every tab loads its own data.
 export function PatientGeneralTab() {
@@ -80,8 +82,9 @@ function PatientGeneralTabForm({ patient }: { patient: Patient }) {
 
   // Read once on mount; later refetches don't reset what the user is editing.
   const form = useForm({
-    defaultValues: toPatientFormValues(patient),
-    resolver: yupResolver(patientInputSchema),
+    // Drops the id and other fields the form doesn't hold.
+    defaultValues: patientInputSchema.cast(patient, { stripUnknown: true }),
+    resolver,
   });
 
   const onSubmit = useCallback(

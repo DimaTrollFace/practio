@@ -7,3 +7,6 @@ export const genderInputSchema = object({
 
 /** What the form submits after validation. */
 export type GenderInput = InferType<typeof genderInputSchema>;
+
+/** The form values before anything is typed. */
+export const genderFormDefaults = genderInputSchema.getDefault();

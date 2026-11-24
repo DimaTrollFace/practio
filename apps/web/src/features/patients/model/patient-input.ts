@@ -1,13 +1,18 @@
 import { type Dayjs, dayjs } from '@practio/dates';
 import { type InferType, mixed, object, string } from 'yup';
 import type { CreatePatientInput } from '../api/patients';
-import type { Patient } from '../types/patient';
 
 // The same characters the API's CreatePatientRequestDto accepts.
 const PHONE = /^[+0-9 ()-]+$/;
 
-// A blank optional field means "unknown"; toPatientBody sends it as null.
-const optionalText = (max: number) => string().default('').trim().max(max);
+// A blank optional field means "unknown": the API sends it as null, the form
+// holds '', and toPatientBody sends '' back as null.
+const optionalText = (max: number) =>
+  string()
+    .default('')
+    .transform((value) => value ?? '')
+    .trim()
+    .max(max);
 
 // The same limits as the API's CreatePatientRequestDto.
 export const patientInputSchema = object({
@@ -19,6 +24,11 @@ export const patientInputSchema = object({
   dateOfBirth: mixed<Dayjs>()
     .nullable()
     .default(null)
+    // The API's `YYYY-MM-DD`, so a loaded patient casts to form values. A
+    // calendar day: Day.js reads it as a local day, never shifted.
+    .transform((value: unknown) =>
+      typeof value === 'string' ? dayjs(value) : value,
+    )
     .test('valid-date', 'rule-invalid', (value) => !value || value.isValid())
     .test(
       'not-future',
@@ -44,22 +54,6 @@ export type PatientFormValues = PatientInput;
 export const patientFormDefaults = patientInputSchema.getDefault();
 
 const blankToNull = (value: string) => value || null;
-
-/** A saved patient as form values; unknown details become blank fields. */
-export function toPatientFormValues(patient: Patient): PatientFormValues {
-  return {
-    firstName: patient.firstName,
-    lastName: patient.lastName,
-    middleName: patient.middleName ?? '',
-    // A calendar day: Day.js reads `YYYY-MM-DD` as a local day, never shifted.
-    dateOfBirth: patient.dateOfBirth ? dayjs(patient.dateOfBirth) : null,
-    genderId: patient.genderId,
-    phone: patient.phone ?? '',
-    email: patient.email ?? '',
-    address: patient.address ?? '',
-    notes: patient.notes ?? '',
-  };
-}
 
 /** The request body for create and update; null clears an optional detail. */
 export function toPatientBody(values: PatientInput): CreatePatientInput {

@@ -28,7 +28,7 @@ const male: Gender = { id: 'g2', title: 'Male' };
 
 interface Answers {
   genders?: Gender[];
-  /** Status of GET /api/genders. */
+  /** Status of GET /api/genders and GET /api/genders/:id. */
   loadStatus?: number;
   /** Status of POST and PATCH /api/genders. */
   saveStatus?: number;
@@ -51,10 +51,12 @@ function respond({
     const id = pathname.split('/')[3];
 
     switch (request.method) {
-      case 'GET':
-        return loadStatus === 200
-          ? jsonResponse(stored)
-          : jsonResponse(null, loadStatus);
+      case 'GET': {
+        if (loadStatus !== 200) return jsonResponse(null, loadStatus);
+        if (!id) return jsonResponse(stored);
+        const found = stored.find((gender) => gender.id === id);
+        return found ? jsonResponse(found) : jsonResponse(null, 404);
+      }
       case 'POST': {
         if (saveStatus !== 200) return jsonResponse(null, saveStatus);
         const created = { id: 'new', ...(await request.clone().json()) };
@@ -268,7 +270,8 @@ describe('GendersPage', () => {
 
     await user.click(within(await rowOf('Male')).getByTestId('gender-edit'));
     expect(within(dialog()).getByText('gender-edit-title')).toBeTruthy();
-    expect(titleInput().value).toBe('Male');
+    // The dialog loads the gender by id.
+    await waitFor(() => expect(titleInput().value).toBe('Male'));
     // Nothing changed yet, so there is nothing to save.
     expect(submitButton().disabled).toBe(true);
 
@@ -302,7 +305,7 @@ describe('GendersPage', () => {
     renderPage();
 
     await user.click(within(await rowOf('Male')).getByTestId('gender-edit'));
-    await user.click(within(dialog()).getByTestId('gender-form-delete'));
+    await user.click(await within(dialog()).findByTestId('gender-form-delete'));
     await user.click(screen.getByTestId('confirm-dialog-agree'));
 
     expect(await screen.findByText('gender-deleted')).toBeTruthy();
@@ -319,7 +322,7 @@ describe('GendersPage', () => {
     renderPage();
 
     await user.click(within(await rowOf('Male')).getByTestId('gender-edit'));
-    await user.click(within(dialog()).getByTestId('gender-form-delete'));
+    await user.click(await within(dialog()).findByTestId('gender-form-delete'));
     await user.click(screen.getByTestId('confirm-dialog-agree'));
 
     expect(await screen.findByText('gender-delete-in-use')).toBeTruthy();

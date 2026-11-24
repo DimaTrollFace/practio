@@ -23,6 +23,9 @@ import {
 } from '../model/patient-input';
 import { toPatientFormErrors } from '../model/patient-server-errors';
 
+// Built once: a new resolver each render is wasted work.
+const resolver = yupResolver(patientInputSchema);
+
 export function PatientCreatePage() {
   const { t } = useTranslate();
   const navigate = useNavigate();
@@ -32,7 +35,7 @@ export function PatientCreatePage() {
   const goBack = useGoBack(routes.patients.$buildPath({}));
   const form = useForm({
     defaultValues: patientFormDefaults,
-    resolver: yupResolver(patientInputSchema),
+    resolver,
   });
 
   const onSubmit = useCallback(

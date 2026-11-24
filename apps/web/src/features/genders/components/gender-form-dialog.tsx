@@ -7,48 +7,77 @@ import {
   DialogTitle,
 } from '@mui/material';
 import { yupResolver } from '@hookform/resolvers/yup';
-import { useId } from 'react';
+import { skipToken } from '@reduxjs/toolkit/query';
+import { useId, useMemo } from 'react';
 import { Controller, useForm } from 'react-hook-form';
 import { toast } from 'react-toastify';
 import { isRtkApiError } from '@/shared/api';
 import { useFieldProps } from '@/shared/form';
 import { useTranslate } from '@/shared/i18n';
-import { Input } from '@/shared/ui';
+import { Input, ListResultError, Loading } from '@/shared/ui';
 import {
   useCreateGenderMutation,
+  useGenderQuery,
   useUpdateGenderMutation,
 } from '../api/genders';
-import { type GenderInput, genderInputSchema } from '../model/gender-input';
-import type { Gender } from '../types/gender';
+import {
+  genderFormDefaults,
+  type GenderInput,
+  genderInputSchema,
+} from '../model/gender-input';
 import { GenderDeleteButton } from './gender-delete-button';
+import styles from './gender-form-dialog.module.scss';
+
+// Built once: a new resolver each render is wasted work.
+const resolver = yupResolver(genderInputSchema);
 
 const CONFLICT = 409;
 
 export interface GenderFormDialogProps {
-  /** The gender to edit; without it the dialog creates a new one. */
-  gender?: Gender;
+  /** The gender to edit, loaded by the dialog; without it the dialog creates one. */
+  genderId?: string;
   onClose: () => void;
 }
 
 // Create and edit in one dialog: a gender has a single field, so it needs no
 // page. Mount it only while open, so each opening starts from fresh values.
-export function GenderFormDialog({ gender, onClose }: GenderFormDialogProps) {
+export function GenderFormDialog({ genderId, onClose }: GenderFormDialogProps) {
   const { t } = useTranslate();
   const getFieldProps = useFieldProps();
   const titleId = useId();
   const [createGender] = useCreateGenderMutation();
   const [updateGender] = useUpdateGenderMutation();
-  const isEdit = gender !== undefined;
+  const isEdit = genderId !== undefined;
+  const {
+    data: gender,
+    isLoading,
+    isError,
+    refetch,
+  } = useGenderQuery(genderId ?? skipToken);
+
+  // The loaded gender as form values; undefined until it arrives.
+  const loadedValues = useMemo(() => {
+    if (!gender) return undefined;
+
+    // Drops the id and other fields the form doesn't hold; the API refuses them.
+    return genderInputSchema.cast(gender, { stripUnknown: true });
+  }, [gender]);
 
   const { control, handleSubmit, formState, setError } = useForm({
-    defaultValues: { title: gender?.title ?? '' },
-    resolver: yupResolver(genderInputSchema),
+    defaultValues: genderFormDefaults,
+    // Fills the form once the gender loads; a refetch keeps what was typed.
+    values: loadedValues,
+    resetOptions: { keepDirtyValues: true },
+    resolver,
   });
   const { isSubmitting, isDirty } = formState;
+  // Editing waits for the gender; a failed load leaves only Cancel.
+  const isReady = !isEdit || gender !== undefined;
+  const showError = isEdit && isError && !gender;
 
   const submit = handleSubmit(async (values: GenderInput) => {
     const result = isEdit
-      ? await updateGender({ id: gender.id, body: values })
+      ? await updateGender({ id: genderId, body: values })
       : await createGender(values);
 
     if (isRtkApiError(result)) {
@@ -95,25 +124,30 @@ export function GenderFormDialog({ gender, onClose }: GenderFormDialogProps) {
         <DialogTitle id={titleId}>
           {t(isEdit ? 'gender-edit-title' : 'gender-create-title')}
         </DialogTitle>
-        <DialogContent>
-          <Controller
-            control={control}
-            name="title"
-            render={(renderProps) => (
-              <Input
-                {...getFieldProps(renderProps)}
-                placeholder={t('gender-title-placeholder')}
-                readOnly={isSubmitting}
-                required
-                autoFocus
-                autoComplete="off"
-                data-testid="gender-title-input"
-              />
-            )}
-          />
+        <DialogContent className={styles.content}>
+          {showError ? (
+            <ListResultError onRetry={refetch} />
+          ) : (
+            <Controller
+              control={control}
+              name="title"
+              render={(renderProps) => (
+                <Input
+                  {...getFieldProps(renderProps)}
+                  placeholder={t('gender-title-placeholder')}
+                  readOnly={isSubmitting || !isReady}
+                  required
+                  autoFocus
+                  autoComplete="off"
+                  data-testid="gender-title-input"
+                />
+              )}
+            />
+          )}
+          {isLoading && <Loading data-testid="gender-form-loading" />}
         </DialogContent>
         <DialogActions>
-          {isEdit && (
+          {gender && (
             <GenderDeleteButton
               gender={gender}
               // The gender is gone, so its edit dialog closes too.
@@ -133,7 +167,7 @@ export function GenderFormDialog({ gender, onClose }: GenderFormDialogProps) {
             variant="contained"
             loading={isSubmitting}
             // Saving an untouched gender would change nothing.
-            disabled={isEdit && !isDirty}
+            disabled={!isReady || (isEdit && !isDirty)}
             data-testid="gender-form-submit"
           >
             {t(isEdit ? 'action-save' : 'action-create')}

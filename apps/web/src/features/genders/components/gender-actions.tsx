@@ -38,7 +38,7 @@ export function GenderActions({ gender }: GenderActionsProps) {
         <DeleteOutlined fontSize="small" />
       </IconButton>
       {editDialog.isOpen && (
-        <GenderFormDialog gender={gender} onClose={editDialog.onClose} />
+        <GenderFormDialog genderId={gender.id} onClose={editDialog.onClose} />
       )}
       {deleteDialog}
     </div>

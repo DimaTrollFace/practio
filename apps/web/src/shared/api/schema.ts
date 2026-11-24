@@ -276,6 +276,38 @@ export interface paths {
     patch: operations['PatientsController_update'];
     trace?: never;
   };
+  '/api/appointments': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['AppointmentsController_list'];
+    put?: never;
+    post: operations['AppointmentsController_create'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
+  '/api/appointments/{id}': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['AppointmentsController_get'];
+    put?: never;
+    post?: never;
+    delete: operations['AppointmentsController_remove'];
+    options?: never;
+    head?: never;
+    patch: operations['AppointmentsController_update'];
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -567,6 +599,104 @@ export interface components {
       notes?: string | null;
       firstName?: string;
       lastName?: string;
+    };
+    AppointmentPatientResponseDto: {
+      /** Format: uuid */
+      id: string;
+      firstName: string;
+      lastName: string;
+      middleName: string | null;
+    };
+    /** @enum {string} */
+    AppointmentStatus:
+      | 'scheduled'
+      | 'confirmed'
+      | 'arrived'
+      | 'completed'
+      | 'cancelled'
+      | 'no-show';
+    AppointmentResponseDto: {
+      /** Format: uuid */
+      id: string;
+      /** Format: uuid */
+      patientId: string;
+      /** @description Enough to show and search the patient by name. */
+      patient: components['schemas']['AppointmentPatientResponseDto'];
+      /** Format: uuid */
+      employeeId: string;
+      /**
+       * @description Clinic calendar date.
+       * @example 2026-11-23
+       */
+      date: string;
+      /**
+       * @description Clinic wall-clock time.
+       * @example 10:00
+       */
+      startTime: string;
+      /**
+       * @description Clinic wall-clock time.
+       * @example 10:30
+       */
+      endTime: string;
+      status: components['schemas']['AppointmentStatus'];
+      reason: string | null;
+      notes: string | null;
+      cancellationReason: string | null;
+    };
+    CreateAppointmentRequestDto: {
+      /** Format: uuid */
+      patientId: string;
+      /**
+       * Format: uuid
+       * @description The user who sees the patient.
+       */
+      employeeId: string;
+      /**
+       * @description Clinic calendar date.
+       * @example 2026-11-23
+       */
+      date: string;
+      /** @example 10:00 */
+      startTime: string;
+      /**
+       * @description Exclusive; must be after startTime on the same day.
+       * @example 10:30
+       */
+      endTime: string;
+      /** @description scheduled when left out. */
+      status?: components['schemas']['AppointmentStatus'];
+      /** @description Why the patient is coming. */
+      reason?: string | null;
+      notes?: string | null;
+      cancellationReason?: string | null;
+    };
+    UpdateAppointmentRequestDto: {
+      /** Format: uuid */
+      patientId?: string;
+      /**
+       * Format: uuid
+       * @description The user who sees the patient.
+       */
+      employeeId?: string;
+      /**
+       * @description Clinic calendar date.
+       * @example 2026-11-23
+       */
+      date?: string;
+      /** @example 10:00 */
+      startTime?: string;
+      /**
+       * @description Exclusive; must be after startTime on the same day.
+       * @example 10:30
+       */
+      endTime?: string;
+      /** @description scheduled when left out. */
+      status?: components['schemas']['AppointmentStatus'];
+      /** @description Why the patient is coming. */
+      reason?: string | null;
+      notes?: string | null;
+      cancellationReason?: string | null;
     };
   };
   responses: never;
@@ -957,7 +1087,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description The caller cannot delete themselves. */
+      /** @description The caller cannot delete themselves, or the user has appointments. */
       409: {
         headers: {
           [name: string]: unknown;
@@ -1864,7 +1994,7 @@ export interface operations {
           'application/json': components['schemas']['PatientResponseDto'];
         };
       };
-      /** @description Invalid body, unknown gender or future date of birth. */
+      /** @description Invalid body, unknown gender (code `patient-gender-not-found`) or future date of birth (code `patient-date-of-birth-future`). */
       400: {
         headers: {
           [name: string]: unknown;
@@ -1983,6 +2113,13 @@ export interface operations {
         };
         content?: never;
       };
+      /** @description The patient has appointments. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
     };
   };
   PatientsController_update: {
@@ -2009,7 +2146,7 @@ export interface operations {
           'application/json': components['schemas']['PatientResponseDto'];
         };
       };
-      /** @description Invalid id, body, gender or future date of birth. */
+      /** @description Invalid id or body, unknown gender (code `patient-gender-not-found`) or future date of birth (code `patient-date-of-birth-future`). */
       400: {
         headers: {
           [name: string]: unknown;
@@ -2031,6 +2168,248 @@ export interface operations {
         content?: never;
       };
       /** @description No patient has this id. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  AppointmentsController_list: {
+    parameters: {
+      query: {
+        /** @description First clinic date, included. */
+        from: string;
+        /** @description Last clinic date, included; not before from, at most 42 days in all. */
+        to: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description Every appointment dated from–to, by date and start. Not filtered or paged: the calendar filters on the client. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AppointmentResponseDto'][];
+        };
+      };
+      /** @description Invalid dates, from is after to, or the period is too long. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing or invalid access token. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The role lacks calendar:read. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  AppointmentsController_create: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['CreateAppointmentRequestDto'];
+      };
+    };
+    responses: {
+      /** @description The created appointment. */
+      201: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AppointmentResponseDto'];
+        };
+      };
+      /** @description Invalid body, start is not before end, or no patient or user has the id given. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing or invalid access token. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The role lacks calendar:write. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  AppointmentsController_get: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AppointmentResponseDto'];
+        };
+      };
+      /** @description The id is not a UUID. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing or invalid access token. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The role lacks calendar:read. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No appointment has this id. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  AppointmentsController_remove: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description The appointment was deleted. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The id is not a UUID. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing or invalid access token. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The role lacks calendar:write. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No appointment has this id. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
+  AppointmentsController_update: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path: {
+        id: string;
+      };
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateAppointmentRequestDto'];
+      };
+    };
+    responses: {
+      /** @description The appointment after the change. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AppointmentResponseDto'];
+        };
+      };
+      /** @description Invalid id or body, start is not before end, or no patient or user has the id given. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing or invalid access token. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The role lacks calendar:write. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description No appointment has this id. */
       404: {
         headers: {
           [name: string]: unknown;
@@ -2080,3 +2459,6 @@ export const updateWorkingSlotRequestDtoDayOfWeekValues: ReadonlyArray<
 export const patientSortFieldValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['PatientSortField']
 > = ['name', 'dateOfBirth', 'createdAt'];
+export const appointmentStatusValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['AppointmentStatus']
+> = ['scheduled', 'confirmed', 'arrived', 'completed', 'cancelled', 'no-show'];

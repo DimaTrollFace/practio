@@ -13,6 +13,9 @@ import { InputEmail } from '../components/input-email';
 import { InputPassword } from '../components/input-password';
 import { loginInputDefaults, loginInputSchema } from '../model/login-input';
 
+// Built once: a new resolver each render is wasted work.
+const resolver = yupResolver(loginInputSchema);
+
 const ERROR_MAPS: Record<number, string> = {
   401: 'login-invalid-credentials',
   429: 'login-too-many-requests',
@@ -26,7 +29,7 @@ export function LoginPage() {
 
   const { handleSubmit, formState, control } = useForm({
     defaultValues: loginInputDefaults,
-    resolver: yupResolver(loginInputSchema),
+    resolver,
   });
 
   const getFieldProps = useFieldProps();

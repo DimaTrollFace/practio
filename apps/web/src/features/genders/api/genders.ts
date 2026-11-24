@@ -29,6 +29,25 @@ export const gendersApi = rtkApi
         },
         providesTags: [GENDERS_TAG],
       }),
+      gender: build.query<Gender, string>({
+        async queryFn(id) {
+          try {
+            const { data, error, response } = await fetchApi.GET(
+              '/api/genders/{id}',
+              { params: { path: { id } } },
+            );
+
+            if (!response.ok || !data) {
+              return { error: { code: response.status, data: error } };
+            }
+
+            return { data };
+          } catch (cause) {
+            return { error: networkError(cause) };
+          }
+        },
+        providesTags: (_result, _error, id) => [{ type: GENDERS_TAG, id }],
+      }),
       createGender: build.mutation<Gender, CreateGenderInput>({
         async queryFn(body) {
           try {
@@ -95,6 +114,7 @@ export const gendersApi = rtkApi
 
 export const {
   useGendersQuery,
+  useGenderQuery,
   useCreateGenderMutation,
   useUpdateGenderMutation,
   useDeleteGenderMutation,
