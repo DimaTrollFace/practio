@@ -1,4 +1,4 @@
-import type { Patient } from '../types/patient';
+import type { Patient } from '@/entities/patient';
 import { PatientCard } from './patient-card';
 import styles from './patients-mobile-view.module.scss';
 

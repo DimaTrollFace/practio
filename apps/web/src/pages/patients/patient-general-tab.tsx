@@ -15,20 +15,19 @@ import { useGoBack } from '@/shared/hooks/use-go-back';
 import { useHasPermission } from '@/shared/session';
 import { InnerPageFooter } from '@/shared/components/inner-page';
 import { Loading } from '@/shared/components/loading';
-import { usePatientQuery, useUpdatePatientMutation } from '../api/patients';
+import type { Patient } from '@/entities/patient';
 import {
   PatientGeneralForm,
-  type PatientFormResult,
-} from '../components/patient-general-form';
-import { PatientLoadError } from '../components/patient-load-error';
-import { usePatientDelete } from '../hooks/use-patient-delete';
-import {
-  type PatientInput,
   patientInputSchema,
+  PatientLoadError,
   toPatientBody,
-} from '../model/patient-input';
-import { toPatientFormErrors } from '../model/patient-server-errors';
-import type { Patient } from '../types/patient';
+  toPatientFormErrors,
+  usePatientDelete,
+  usePatientQuery,
+  useUpdatePatientMutation,
+  type PatientFormResult,
+  type PatientInput,
+} from '@/features/patients';
 import styles from './patient-general-tab.module.scss';
 
 // Built once: a new resolver each render is wasted work.

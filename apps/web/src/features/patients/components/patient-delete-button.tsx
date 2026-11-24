@@ -2,7 +2,7 @@ import { DeleteOutlined } from '@mui/icons-material';
 import { IconButton } from '@mui/material';
 import { useTranslate } from '@/shared/i18n';
 import { usePatientDelete } from '../hooks/use-patient-delete';
-import type { Patient } from '../types/patient';
+import type { Patient } from '@/entities/patient';
 import styles from './patient-delete-button.module.scss';
 
 export interface PatientDeleteButtonProps {

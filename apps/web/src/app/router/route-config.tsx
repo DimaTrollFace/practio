@@ -21,7 +21,7 @@ import {
   loadPatientGeneralTab,
   loadPatientLayout,
   loadPatientsPage,
-} from '@/features/patients';
+} from '@/pages/patients';
 import { loadPermissionsPage } from '@/features/permissions';
 import { App } from '@/app/app';
 import {

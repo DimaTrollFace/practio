@@ -5,7 +5,7 @@ import {
   type PatientSortField,
   type PatientsListFilters,
   patientsListParamsSchema,
-} from '../model/patients-list-params';
+} from '../utils/patients-list-params';
 
 interface Props {
   children: ReactNode;

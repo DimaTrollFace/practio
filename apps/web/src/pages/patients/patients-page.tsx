@@ -15,15 +15,15 @@ import { HeaderSlotContent } from '@/shared/components/header-slot';
 import { ListResult } from '@/shared/components/list-result';
 import { Pagination } from '@/shared/components/pagination';
 import { RefreshButton } from '@/shared/components/refresh-button';
-import { usePatientsQuery } from '../api/patients';
-import { PatientsDataProvider } from '../components/patients-data-provider';
-import { PatientsDesktopView } from '../components/patients-desktop-view';
-import { PatientsFilters } from '../components/patients-filters';
-import { PatientsMobileView } from '../components/patients-mobile-view';
 import {
-  type PatientsListFilters,
+  PatientsDataProvider,
+  PatientsDesktopView,
+  PatientsFilters,
+  PatientsMobileView,
   toPatientsSort,
-} from '../model/patients-list-params';
+  usePatientsQuery,
+  type PatientsListFilters,
+} from '@/features/patients';
 
 function PatientsView() {
   const { t } = useTranslate();

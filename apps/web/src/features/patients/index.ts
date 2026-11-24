@@ -1,26 +1,24 @@
-export function loadPatientsPage() {
-  return import('./views/patients-page').then((module) => module.PatientsPage);
-}
-
-export function loadPatientCreatePage() {
-  return import('./views/patient-create-page').then(
-    (module) => module.PatientCreatePage,
-  );
-}
-
-export function loadPatientLayout() {
-  return import('./views/patient-layout').then(
-    (module) => module.PatientLayout,
-  );
-}
-
-export function loadPatientGeneralTab() {
-  return import('./views/patient-general-tab').then(
-    (module) => module.PatientGeneralTab,
-  );
-}
-
-export { SelectPatient } from './components/select-patient';
-export type { SelectPatientProps } from './components/select-patient';
-export type { PatientSource } from './types/patient';
-export { formatPatientName } from './api/patients';
+export {
+  useCreatePatientMutation,
+  usePatientQuery,
+  usePatientsQuery,
+  useUpdatePatientMutation,
+} from './api/patients-api';
+export { PatientGeneralForm } from './components/patient-general-form';
+export type { PatientFormResult } from './components/patient-general-form';
+export { PatientLoadError } from './components/patient-load-error';
+export { PatientShell } from './components/patient-shell';
+export { PatientsDataProvider } from './components/patients-data-provider';
+export { PatientsDesktopView } from './components/patients-desktop-view';
+export { PatientsFilters } from './components/patients-filters';
+export { PatientsMobileView } from './components/patients-mobile-view';
+export { usePatientDelete } from './hooks/use-patient-delete';
+export {
+  patientFormDefaults,
+  patientInputSchema,
+  toPatientBody,
+} from './utils/patient-input';
+export type { PatientInput } from './utils/patient-input';
+export { toPatientFormErrors } from './utils/patient-server-errors';
+export { toPatientsSort } from './utils/patients-list-params';
+export type { PatientsListFilters } from './utils/patients-list-params';

@@ -9,9 +9,9 @@ import {
   TemplateUser,
 } from '@/shared/components/templates';
 import { PatientActions } from '../components/patient-actions';
-import { TemplateBirthDate } from '../components/template-birth-date';
-import { patientsTableFeatures } from '../model/patients-table-features';
-import type { Patient } from '../types/patient';
+import { TemplateBirthDate } from '@/entities/patient';
+import { patientsTableFeatures } from '../constants/patients-table-features';
+import type { Patient } from '@/entities/patient';
 
 export const PATIENT_ACTIONS_COLUMN = 'actions';
 

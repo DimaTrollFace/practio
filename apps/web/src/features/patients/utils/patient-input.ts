@@ -1,6 +1,6 @@
 import { type Dayjs, dayjs } from '@practio/dates';
 import { type InferType, mixed, object, string } from 'yup';
-import type { CreatePatientInput } from '../api/patients';
+import type { CreatePatientInput } from '../api/patients-api';
 
 // The same characters the API's CreatePatientRequestDto accepts.
 const PHONE = /^[+0-9 ()-]+$/;

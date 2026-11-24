@@ -1,8 +1,8 @@
 import { useTable } from '@tanstack/react-table';
 import { useServerSorting } from '@/shared/hooks/list-state';
-import { PATIENT_SORT_FIELDS } from '../model/patients-list-params';
-import { patientsTableFeatures } from '../model/patients-table-features';
-import type { Patient } from '../types/patient';
+import { PATIENT_SORT_FIELDS } from '../utils/patients-list-params';
+import { patientsTableFeatures } from '../constants/patients-table-features';
+import type { Patient } from '@/entities/patient';
 import {
   PATIENT_ACTIONS_COLUMN,
   usePatientsColumns,

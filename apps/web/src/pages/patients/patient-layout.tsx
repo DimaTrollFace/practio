@@ -2,8 +2,7 @@ import { Outlet } from 'react-router';
 import { useTypedParams } from 'react-router-typesafe-routes';
 import { useTranslate } from '@/shared/i18n';
 import { routes } from '@/shared/config/routes';
-import { usePatientQuery } from '../api/patients';
-import { PatientShell } from '../components/patient-shell';
+import { PatientShell, usePatientQuery } from '@/features/patients';
 
 // The frame of one patient. Each tab loads its own data and shows its own
 // loading and error states; the layout only needs the name for the title.

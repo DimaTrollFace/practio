@@ -10,19 +10,17 @@ import { useTranslate } from '@/shared/i18n';
 import { routes } from '@/shared/config/routes';
 import { useGoBack } from '@/shared/hooks/use-go-back';
 import { InnerPageFooter } from '@/shared/components/inner-page';
-import { useCreatePatientMutation } from '../api/patients';
 import {
-  PatientGeneralForm,
-  type PatientFormResult,
-} from '../components/patient-general-form';
-import { PatientShell } from '../components/patient-shell';
-import {
-  type PatientInput,
   patientFormDefaults,
+  PatientGeneralForm,
   patientInputSchema,
+  PatientShell,
   toPatientBody,
-} from '../model/patient-input';
-import { toPatientFormErrors } from '../model/patient-server-errors';
+  toPatientFormErrors,
+  useCreatePatientMutation,
+  type PatientFormResult,
+  type PatientInput,
+} from '@/features/patients';
 
 // Built once: a new resolver each render is wasted work.
 const resolver = yupResolver(patientInputSchema);

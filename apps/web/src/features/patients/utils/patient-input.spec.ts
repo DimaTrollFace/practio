@@ -1,7 +1,7 @@
 import { dayjs } from '@practio/dates';
 import { ValidationError } from 'yup';
 import { describe, expect, it } from 'vitest';
-import type { Patient } from '../types/patient';
+import type { Patient } from '@/entities/patient';
 import {
   patientFormDefaults,
   patientInputSchema,

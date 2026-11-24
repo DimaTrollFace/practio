@@ -6,7 +6,7 @@ import {
 import {
   useLazyPatientsSourceByIdsQuery,
   useLazyPatientsSourceQuery,
-} from '../api/patients';
+} from '../api/patient-api';
 import type { PatientSource } from '../types/patient';
 import { renderSelectPatientOption } from './select-patient-option';
 

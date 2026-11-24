@@ -3,9 +3,9 @@ import { Chip } from '@mui/material';
 import { useSourceGenders } from '@/entities/gender';
 import { useTranslate } from '@/shared/i18n';
 import { TemplateEmail, TemplateUser } from '@/shared/components/templates';
-import type { Patient } from '../types/patient';
+import type { Patient } from '@/entities/patient';
 import { PatientActions } from './patient-actions';
-import { TemplateBirthDate } from './template-birth-date';
+import { TemplateBirthDate } from '@/entities/patient';
 import styles from './patient-card.module.scss';
 
 export interface PatientCardProps {

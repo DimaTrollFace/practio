@@ -1,6 +1,6 @@
 import { DataTable } from '@/shared/components/table';
 import { usePatientsTable } from '../hooks/use-patients-table';
-import type { Patient } from '../types/patient';
+import type { Patient } from '@/entities/patient';
 
 interface Props {
   /** One page of patients, already sorted and paged by the server. */

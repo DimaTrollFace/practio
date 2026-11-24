@@ -6,8 +6,8 @@ import { useTranslate } from '@/shared/i18n';
 import { useHasPermission } from '@/shared/session';
 import { DialogConfirm } from '@/shared/components/confirm-dialog';
 import { useOpen } from '@/shared/hooks/use-open';
-import { useDeletePatientMutation } from '../api/patients';
-import type { Patient } from '../types/patient';
+import { useDeletePatientMutation } from '../api/patients-api';
+import type { Patient } from '@/entities/patient';
 
 export interface UsePatientDeleteOptions {
   patient: Pick<Patient, 'id' | 'name'>;

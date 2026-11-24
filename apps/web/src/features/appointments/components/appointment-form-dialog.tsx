@@ -14,7 +14,7 @@ import { useId, useMemo, useState } from 'react';
 import { Controller, useForm, useWatch } from 'react-hook-form';
 import { toast } from 'react-toastify';
 import { useSourceEmployees } from '@/features/employees';
-import { SelectPatient } from '@/features/patients';
+import { SelectPatient } from '@/entities/patient';
 import { isRtkApiError } from '@/shared/api';
 import { useFieldProps } from '@/shared/hooks/use-field-props';
 import { useTranslate } from '@/shared/i18n';

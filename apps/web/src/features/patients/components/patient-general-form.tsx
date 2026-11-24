@@ -9,8 +9,8 @@ import { useTranslate } from '@/shared/i18n';
 import { DatePicker } from '@/shared/components/date-picker';
 import { Input } from '@/shared/components/input';
 import { Select } from '@/shared/components/select';
-import type { PatientInput } from '../model/patient-input';
-import type { PatientFormErrors } from '../model/patient-server-errors';
+import type { PatientInput } from '../utils/patient-input';
+import type { PatientFormErrors } from '../utils/patient-server-errors';
 import styles from './patient-general-form.module.scss';
 
 /** `ok: false` keeps the form dirty; `errors` are shown under their fields. */

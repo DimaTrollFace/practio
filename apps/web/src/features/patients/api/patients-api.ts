@@ -7,11 +7,10 @@ import {
   type components,
 } from '@/shared/api';
 import type { SortOrder } from '@/shared/hooks/list-state';
-import type { PatientSortField } from '../model/patients-list-params';
-import type { Patient, PatientSource } from '../types/patient';
+import type { PatientSortField } from '../utils/patients-list-params';
+import { formatPatientName, type Patient } from '@/entities/patient';
 
 type PatientResponse = components['schemas']['PatientResponseDto'];
-type PatientSourceResponse = components['schemas']['PatientSourceResponseDto'];
 export type CreatePatientInput =
   components['schemas']['CreatePatientRequestDto'];
 export type UpdatePatientInput =
@@ -31,21 +30,7 @@ export type PatientsPage = {
   total: number;
 };
 
-// Last name first, as the API sorts by name; a missing middle name is skipped.
-export function formatPatientName(
-  patient: Pick<PatientResponse, 'firstName' | 'lastName' | 'middleName'>,
-): string {
-  return [patient.lastName, patient.firstName, patient.middleName]
-    .map((part) => part?.trim())
-    .filter(Boolean)
-    .join(' ');
-}
-
 export function toPatient(patient: PatientResponse): Patient {
-  return { ...patient, name: formatPatientName(patient) };
-}
-
-export function toPatientSource(patient: PatientSourceResponse): PatientSource {
   return { ...patient, name: formatPatientName(patient) };
 }
 
@@ -84,45 +69,6 @@ export const patientsApi = baseApi.injectEndpoints({
       providesTags: [RTK_TAGS.PatientList],
     }),
     // Select options matching the search. Saving a patient refreshes them.
-    patientsSource: build.query<PatientSource[], string>({
-      async queryFn(search) {
-        try {
-          const { data, error, response } = await fetchApi.GET(
-            '/api/patients/source',
-            { params: { query: { search: search || undefined } } },
-          );
-
-          if (!response.ok || !data) {
-            return { error: { code: response.status, data: error } };
-          }
-
-          return { data: data.map(toPatientSource) };
-        } catch (cause) {
-          return { error: networkError(cause) };
-        }
-      },
-      providesTags: [RTK_TAGS.PatientList],
-    }),
-    // Select options for the given ids; unknown ids are left out.
-    patientsSourceByIds: build.query<PatientSource[], string[]>({
-      async queryFn(ids) {
-        try {
-          const { data, error, response } = await fetchApi.GET(
-            '/api/patients/source/by-ids',
-            { params: { query: { ids } } },
-          );
-
-          if (!response.ok || !data) {
-            return { error: { code: response.status, data: error } };
-          }
-
-          return { data: data.map(toPatientSource) };
-        } catch (cause) {
-          return { error: networkError(cause) };
-        }
-      },
-      providesTags: [RTK_TAGS.PatientList],
-    }),
     createPatient: build.mutation<Patient, CreatePatientInput>({
       async queryFn(body) {
         try {
@@ -213,8 +159,6 @@ export const patientsApi = baseApi.injectEndpoints({
 
 export const {
   usePatientsQuery,
-  useLazyPatientsSourceQuery,
-  useLazyPatientsSourceByIdsQuery,
   useCreatePatientMutation,
   usePatientQuery,
   useUpdatePatientMutation,

@@ -1,7 +1,7 @@
 import { dayjs } from '@practio/dates';
 import type { ReactNode } from 'react';
 import { toast } from 'react-toastify';
-import { formatPatientName } from '@/features/patients';
+import { formatPatientName } from '@/entities/patient';
 import { isRtkApiError } from '@/shared/api';
 import { useTranslate } from '@/shared/i18n';
 import { DialogConfirm } from '@/shared/components/confirm-dialog';

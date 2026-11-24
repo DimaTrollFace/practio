@@ -12,7 +12,7 @@ import { useListStateContext } from '@/shared/hooks/list-state';
 import { FilterPanel } from '@/shared/components/filter-panel';
 import { Input } from '@/shared/components/input';
 import { Select } from '@/shared/components/select';
-import type { PatientsListFilters } from '../model/patients-list-params';
+import type { PatientsListFilters } from '../utils/patients-list-params';
 
 interface Props {
   /** Disables the panel while the list is loading. */
