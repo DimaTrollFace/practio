@@ -101,17 +101,14 @@ const scroll = ({
 
   if (axis === 'x') {
     const max = container.scrollWidth - container.clientWidth;
-    container.scrollLeft = Math.max(
-      0,
-      Math.min(max, container.scrollLeft + delta),
-    );
-  } else {
-    const max = container.scrollHeight - container.clientHeight;
-    container.scrollTop = Math.max(
-      0,
-      Math.min(max, container.scrollTop + delta),
-    );
+    const target = container.scrollLeft + delta;
+    container.scrollLeft = Math.max(0, Math.min(max, target));
+    return;
   }
+
+  const max = container.scrollHeight - container.clientHeight;
+  const target = container.scrollTop + delta;
+  container.scrollTop = Math.max(0, Math.min(max, target));
 };
 
 /**

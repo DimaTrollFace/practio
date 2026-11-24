@@ -21,11 +21,12 @@ export function mergeTouchingRanges(ranges: readonly TimeRange[]): TimeRange[] {
   const merged: TimeRange[] = [];
   for (const { start, end } of sorted) {
     const last = merged.at(-1);
-    if (last && start <= last.end) {
+    const touchesLast = last !== undefined && start <= last.end;
+    if (touchesLast) {
       last.end = Math.max(last.end, end);
-    } else {
-      merged.push({ start, end });
+      continue;
     }
+    merged.push({ start, end });
   }
 
   return merged;

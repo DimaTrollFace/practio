@@ -160,9 +160,9 @@ export class UsersService {
     SORT_COLUMNS[orderBy].forEach((column, index) => {
       if (index === 0) {
         builder.orderBy(column, direction);
-      } else {
-        builder.addOrderBy(column, direction);
+        return;
       }
+      builder.addOrderBy(column, direction);
     });
     // Rows with equal sort values keep a fixed order across pages.
     builder.addOrderBy('account.id', direction);

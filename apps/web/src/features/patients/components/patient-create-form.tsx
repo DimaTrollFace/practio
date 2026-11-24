@@ -49,10 +49,10 @@ export function PatientCreateForm({
       if (isRtkApiError(result)) {
         // A field error shows under its field; anything else gets a toast.
         const errors = toPatientFormErrors(result.error);
-        if (!errors) {
-          toast.error(t('patient-create-failed'));
-        }
-        return { ok: false, errors };
+        if (errors) return { ok: false, errors };
+
+        toast.error(t('patient-create-failed'));
+        return { ok: false };
       }
 
       toast.success(t('patient-created'));

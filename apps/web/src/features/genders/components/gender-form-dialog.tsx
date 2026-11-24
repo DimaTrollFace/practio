@@ -83,7 +83,9 @@ export function GenderFormDialog({ genderId, onClose }: GenderFormDialogProps) {
       : await createGender(values);
 
     if (isRtkApiError(result)) {
-      if ('code' in result.error && result.error.code === CONFLICT) {
+      const isTitleTaken =
+        'code' in result.error && result.error.code === CONFLICT;
+      if (isTitleTaken) {
         setError('title', { message: 'gender-title-taken' });
         return;
       }
@@ -92,11 +94,8 @@ export function GenderFormDialog({ genderId, onClose }: GenderFormDialogProps) {
       return;
     }
 
-    toast.success(
-      t(isEdit ? 'gender-updated' : 'gender-created', {
-        title: result.data.title,
-      }),
-    );
+    const successKey = isEdit ? 'gender-updated' : 'gender-created';
+    toast.success(t(successKey, { title: result.data.title }));
     onClose();
   });
 

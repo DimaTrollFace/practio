@@ -47,7 +47,9 @@ export function EmployeeCreateForm({
       const result = await createEmployee(values);
 
       if (isRtkApiError(result)) {
-        if ('code' in result.error && result.error.code === CONFLICT) {
+        const isEmailTaken =
+          'code' in result.error && result.error.code === CONFLICT;
+        if (isEmailTaken) {
           return { ok: false, errors: { email: 'employee-email-taken' } };
         }
 

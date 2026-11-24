@@ -62,11 +62,9 @@ export function usePatientsColumns() {
           enableSorting: false,
           cell: (info) => {
             const value = info.getValue();
-            return value ? (
-              <TemplateEmail value={value} />
-            ) : (
-              renderSecondary(null)
-            );
+            if (!value) return renderSecondary(null);
+
+            return <TemplateEmail value={value} />;
           },
         }),
         helper.accessor('createdAt', {

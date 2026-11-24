@@ -239,9 +239,9 @@ function applyOrder({
   SORT_COLUMNS[orderBy].forEach((column, index) => {
     if (index === 0) {
       builder.orderBy(column, direction, 'NULLS LAST');
-    } else {
-      builder.addOrderBy(column, direction, 'NULLS LAST');
+      return;
     }
+    builder.addOrderBy(column, direction, 'NULLS LAST');
   });
   // Rows with equal sort values keep a fixed order across pages.
   builder.addOrderBy('patient.id', direction);
@@ -252,16 +252,20 @@ function applyOrder({
 function toColumns(input: UpdatePatientInput): Partial<PatientOrmEntity> {
   const { email, ...rest } = input;
   const columns: Partial<PatientOrmEntity> = { ...rest };
-  if (email) {
-    columns.email = normalizeEmail(email);
-  } else if (email !== undefined) {
-    // null (or an empty string) clears the email as given.
-    columns.email = email;
+  if (email !== undefined) {
+    columns.email = toStoredEmail(email);
   }
 
   return Object.fromEntries(
     Object.entries(columns).filter(([, value]) => value !== undefined),
   );
+}
+
+// null (or an empty string) clears the email as given.
+function toStoredEmail(email: string | null): string | null {
+  if (!email) return email;
+
+  return normalizeEmail(email);
 }
 
 // The gender foreign key refused the row: no gender has that id.

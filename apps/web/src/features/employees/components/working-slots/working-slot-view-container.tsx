@@ -32,12 +32,14 @@ export function WorkingSlotViewContainer({
     }
   };
 
+  const canWrite = hasPermission(Permission.EmployeesWrite);
+
   return (
     <BaseWorkingSlotView
       slot={slot}
       onEdit={onEdit}
       onDelete={onDelete}
-      disabled={!hasPermission(Permission.EmployeesWrite)}
+      disabled={!canWrite}
     />
   );
 }

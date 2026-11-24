@@ -25,14 +25,14 @@ export const createColumnCollisionDetection =
 
     for (const container of droppableContainers) {
       const rect = droppableRects.get(container.id);
+      if (!rect) continue;
+      if (!contains(rect, x, y)) continue;
 
-      if (rect && contains(rect, x, y)) {
-        const row = Math.floor((y - rect.top) / rowHeight);
+      const row = Math.floor((y - rect.top) / rowHeight);
 
-        return [
-          { id: container.id, data: { droppableContainer: container, row } },
-        ];
-      }
+      return [
+        { id: container.id, data: { droppableContainer: container, row } },
+      ];
     }
 
     return [];

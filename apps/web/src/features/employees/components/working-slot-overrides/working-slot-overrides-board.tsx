@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { type ComponentProps, type ReactNode, useMemo } from 'react';
+import { type ComponentProps, useMemo } from 'react';
 import { Loading } from '@/shared/components/loading';
 import { useWorkingSlotOverridesQuery } from '../../api/working-slot-overrides';
 import type { Week } from '@/shared/hooks/use-week';
@@ -39,15 +39,28 @@ export function WorkingSlotOverridesBoard({
     [data],
   );
 
-  let content: ReactNode;
+  const rootProps = { ...rest, className: clsx(styles.root, className) };
+
   if (isLoading) {
-    content = (
-      <div className={styles.loading}>
-        <Loading data-testid="working-slot-overrides-loading" />
+    return (
+      <div {...rootProps}>
+        <div className={styles.loading}>
+          <Loading data-testid="working-slot-overrides-loading" />
+        </div>
       </div>
     );
-  } else if (schedules) {
-    content = (
+  }
+
+  if (!schedules) {
+    return (
+      <div {...rootProps}>
+        <EmployeeLoadError error={error} onRetry={refetch} />
+      </div>
+    );
+  }
+
+  return (
+    <div {...rootProps}>
       <BaseWorkingSlots
         schedules={schedules}
         dates={week.dates}
@@ -58,14 +71,6 @@ export function WorkingSlotOverridesBoard({
         ComponentViewContainer={WorkingSlotOverrideViewContainer}
         ComponentEditContainer={WorkingSlotOverrideEditContainer}
       />
-    );
-  } else {
-    content = <EmployeeLoadError error={error} onRetry={refetch} />;
-  }
-
-  return (
-    <div {...rest} className={clsx(styles.root, className)}>
-      {content}
     </div>
   );
 }

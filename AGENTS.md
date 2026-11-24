@@ -45,6 +45,7 @@ Write code that reads plainly. No compact "shortcuts":
 - No nested ternaries (lint enforces this), and no ternary inside a longer expression (`(a ? b : c).method()`, a template literal, a JSX prop). Compute a named const.
 - A guard clause (`if (…) return …;`, `throw`, `continue`, `break`) may stay on one line. Any other `if` body (an assignment, a call, a state update) goes in braces.
 - `{flag && <X />}` is fine when `flag` is a single name. Otherwise name the condition first.
+- Prefer early returns: handle the edge case first (`if (!x) return …;`, `continue` in a loop) and keep the main path unindented. No `else` after a branch that returns, no `let` that an `if / else` fills in, no `if` that wraps the whole rest of a function.
 - Build return objects from named consts, not from expressions written inline in the object.
 - Two or more parameters of the same type become one named object argument.
 
