@@ -12,11 +12,37 @@ export type CreateAppointmentInput =
 export type UpdateAppointmentInput =
   components['schemas']['UpdateAppointmentRequestDto'];
 
+/** Clinic dates `from` to `to`, both included, `YYYY-MM-DD`; at most 42 days. */
+export interface DateRangeArgs {
+  from: string;
+  to: string;
+}
+
 // Every cached range of the calendar, as the id of an Appointment tag.
 const LIST = 'LIST';
 
 export const appointmentsApi = baseApi.injectEndpoints({
   endpoints: (build) => ({
+    // Ordered by date and start time; the calendar filters on the client.
+    appointments: build.query<Appointment[], DateRangeArgs>({
+      async queryFn({ from, to }) {
+        try {
+          const { data, error, response } = await fetchApi.GET(
+            '/api/appointments',
+            { params: { query: { from, to } } },
+          );
+
+          if (!response.ok || !data) {
+            return { error: { code: response.status, data: error } };
+          }
+
+          return { data };
+        } catch (cause) {
+          return { error: networkError(cause) };
+        }
+      },
+      providesTags: [{ type: RTK_TAGS.Appointment, id: LIST }],
+    }),
     appointment: build.query<Appointment, string>({
       async queryFn(id) {
         try {
@@ -107,6 +133,7 @@ export const appointmentsApi = baseApi.injectEndpoints({
 });
 
 export const {
+  useAppointmentsQuery,
   useAppointmentQuery,
   useCreateAppointmentMutation,
   useUpdateAppointmentMutation,

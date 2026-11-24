@@ -43,7 +43,7 @@ export const employeesApi = baseApi.injectEndpoints({
           return { error: networkError(cause) };
         }
       },
-      invalidatesTags: [RTK_TAGS.EmployeeList],
+      invalidatesTags: [RTK_TAGS.EmployeeList, RTK_TAGS.EmployeeSchedules],
     }),
     employee: build.query<EmployeeDetails, string>({
       async queryFn(id) {
@@ -89,6 +89,7 @@ export const employeesApi = baseApi.injectEndpoints({
         // Saving yourself refreshes /me.
         { type: RTK_TAGS.CurrentUser, id },
         RTK_TAGS.EmployeeList,
+        RTK_TAGS.EmployeeSchedules,
       ],
     }),
     deleteEmployee: build.mutation<void, string>({
@@ -111,6 +112,7 @@ export const employeesApi = baseApi.injectEndpoints({
       invalidatesTags: (_result, _error, id) => [
         { type: RTK_TAGS.Employee, id },
         RTK_TAGS.EmployeeList,
+        RTK_TAGS.EmployeeSchedules,
       ],
     }),
   }),

@@ -75,6 +75,7 @@ export const workingSlotOverridesApi = baseApi.injectEndpoints({
       },
       invalidatesTags: (_result, _error, { employeeId }) => [
         { type: RTK_TAGS.WorkingSlotOverrides, id: employeeId },
+        RTK_TAGS.EmployeeSchedules,
       ],
     }),
     updateWorkingSlotOverride: build.mutation<
@@ -103,6 +104,7 @@ export const workingSlotOverridesApi = baseApi.injectEndpoints({
       },
       invalidatesTags: (_result, _error, { employeeId }) => [
         { type: RTK_TAGS.WorkingSlotOverrides, id: employeeId },
+        RTK_TAGS.EmployeeSchedules,
       ],
     }),
     deleteWorkingSlotOverride: build.mutation<
@@ -128,6 +130,7 @@ export const workingSlotOverridesApi = baseApi.injectEndpoints({
       },
       invalidatesTags: (_result, _error, { employeeId }) => [
         { type: RTK_TAGS.WorkingSlotOverrides, id: employeeId },
+        RTK_TAGS.EmployeeSchedules,
       ],
     }),
   }),

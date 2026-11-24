@@ -6,7 +6,7 @@ import { useHasPermission } from '@/entities/session';
 import { Loading } from '@/shared/components/loading';
 import { WeekPicker } from '@/shared/components/week-picker';
 import { useWorkingSlotsQuery } from '../api/working-slots';
-import { useWeek } from '../hooks/use-week';
+import { useWeek } from '@/shared/hooks/use-week';
 import { BaseWorkingSlots } from './base-working-slots';
 import { EmployeeLoadError } from './employee-load-error';
 import { WorkingSlotOverridesBoard } from './working-slot-overrides';

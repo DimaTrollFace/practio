@@ -2,7 +2,7 @@ import clsx from 'clsx';
 import { type ComponentProps, useMemo } from 'react';
 import { Loading } from '@/shared/components/loading';
 import { useWorkingSlotOverridesQuery } from '../../api/working-slot-overrides';
-import type { Week } from '../../hooks/use-week';
+import type { Week } from '@/shared/hooks/use-week';
 import { toWorkingSlotOverrideSchedule } from '../../utils/working-slot-override-schedule';
 import { BaseWorkingSlots } from '../base-working-slots';
 import { EmployeeLoadError } from '../employee-load-error';

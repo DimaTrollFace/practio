@@ -82,6 +82,7 @@ export const workingSlotsApi = baseApi.injectEndpoints({
       },
       invalidatesTags: (_result, _error, { employeeId }) => [
         { type: RTK_TAGS.WorkingSlots, id: employeeId },
+        RTK_TAGS.EmployeeSchedules,
       ],
     }),
     updateWorkingSlot: build.mutation<
@@ -106,6 +107,7 @@ export const workingSlotsApi = baseApi.injectEndpoints({
       },
       invalidatesTags: (_result, _error, { employeeId }) => [
         { type: RTK_TAGS.WorkingSlots, id: employeeId },
+        RTK_TAGS.EmployeeSchedules,
       ],
     }),
     deleteWorkingSlot: build.mutation<
@@ -131,6 +133,7 @@ export const workingSlotsApi = baseApi.injectEndpoints({
       },
       invalidatesTags: (_result, _error, { employeeId }) => [
         { type: RTK_TAGS.WorkingSlots, id: employeeId },
+        RTK_TAGS.EmployeeSchedules,
       ],
     }),
   }),

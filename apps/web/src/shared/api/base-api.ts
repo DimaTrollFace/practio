@@ -33,6 +33,9 @@ export enum RTK_TAGS {
   WorkingSlotOverrides = 'WorkingSlotOverrides',
   // One appointment by id; the id `LIST` is every cached range of the calendar.
   Appointment = 'Appointment',
+  // Every employee's working days, as the calendar reads them: any change to
+  // an employee, a working slot or an override refetches every cached range.
+  EmployeeSchedules = 'EmployeeSchedules',
 }
 
 export const baseApi = createApi({
