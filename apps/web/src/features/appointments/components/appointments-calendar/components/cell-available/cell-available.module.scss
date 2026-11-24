@@ -1,0 +1,21 @@
+$inset: 8px;
+
+.root {
+  background-color: var(--mui-palette-background-paper);
+}
+
+// The "+" that books the cell; it shows only under the pointer or focus.
+.create {
+  width: calc(100% - #{$inset * 2});
+  height: calc(100% - #{$inset * 2});
+  margin: $inset;
+  border-radius: 8px;
+  color: var(--mui-palette-text-primary);
+  background-color: var(--mui-palette-grey-200);
+  opacity: 0;
+
+  &:hover,
+  &:focus-visible {
+    opacity: 1;
+  }
+}

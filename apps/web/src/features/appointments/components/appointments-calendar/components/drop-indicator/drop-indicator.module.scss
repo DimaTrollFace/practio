@@ -1,0 +1,11 @@
+// A block in the status tint where the appointment would land.
+.root {
+  position: absolute;
+  top: 0;
+  inset-inline: 0;
+  z-index: var(--calendar-layer-drop-indicator);
+  pointer-events: none;
+  opacity: 0.75;
+  // --status-light is set inline from the status.
+  background-color: var(--status-light);
+}

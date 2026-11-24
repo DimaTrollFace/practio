@@ -7,6 +7,8 @@ import type { EmployeeSchedule } from '../types/employee-schedule';
 import {
   filterByPatient,
   hasOverlap,
+  isAppointmentLocked,
+  isPastInterval,
   toCalendarEvents,
   toCalendarResources,
 } from './calendar-mapping';
@@ -210,5 +212,60 @@ describe('hasOverlap', () => {
         interval: { date: '2026-11-23', start: 600, end: 660 },
       }),
     ).toBe(false);
+  });
+});
+
+describe('isAppointmentLocked', () => {
+  const withStatus = (status: AppointmentStatus) => ({ status }) as Appointment;
+
+  it('locks finished and called-off appointments', () => {
+    expect(isAppointmentLocked(withStatus(AppointmentStatus.Completed))).toBe(
+      true,
+    );
+    expect(isAppointmentLocked(withStatus(AppointmentStatus.Cancelled))).toBe(
+      true,
+    );
+    expect(isAppointmentLocked(withStatus(AppointmentStatus.NoShow))).toBe(
+      true,
+    );
+  });
+
+  it('leaves upcoming appointments movable', () => {
+    expect(isAppointmentLocked(withStatus(AppointmentStatus.Scheduled))).toBe(
+      false,
+    );
+    expect(isAppointmentLocked(withStatus(AppointmentStatus.Arrived))).toBe(
+      false,
+    );
+  });
+});
+
+describe('isPastInterval', () => {
+  const now = { date: '2026-11-24', minutes: parseTime('10:15') };
+  const at = (date: string, start: string) => ({
+    date,
+    start: parseTime(start),
+    end: parseTime(start) + 30,
+  });
+
+  it('is past on an earlier day, whatever the time', () => {
+    expect(isPastInterval({ interval: at('2026-11-23', '20:00'), now })).toBe(
+      true,
+    );
+  });
+
+  it('is not past on a later day, whatever the time', () => {
+    expect(isPastInterval({ interval: at('2026-11-25', '08:00'), now })).toBe(
+      false,
+    );
+  });
+
+  it('compares the start with the time today', () => {
+    expect(isPastInterval({ interval: at('2026-11-24', '10:00'), now })).toBe(
+      true,
+    );
+    expect(isPastInterval({ interval: at('2026-11-24', '10:15'), now })).toBe(
+      false,
+    );
   });
 });

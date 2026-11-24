@@ -1,0 +1,94 @@
+$margin: 4px;
+
+// The card over the grid: outlined and tinted in the status colors, an icon
+// column beside the text. Long text is cut, never wrapped past the card.
+.root {
+  position: relative;
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  gap: 0.8rem;
+  width: calc(100% - #{$margin * 2});
+  height: calc(100% - #{$margin * 2});
+  margin: $margin;
+  padding: 0.6rem 0.8rem;
+  box-sizing: border-box;
+  overflow: hidden;
+  border: 1px solid var(--status-main);
+  border-radius: var(--mui-shape-borderRadius);
+  font-size: 1.3rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--mui-palette-text-primary);
+  // --status-main and --status-light are set inline from the status. The
+  // tint sits over the paper color, so the grid never shows through.
+  background:
+    linear-gradient(var(--status-light), var(--status-light)),
+    var(--mui-palette-background-paper);
+  cursor: pointer;
+  transition: box-shadow 0.2s;
+}
+
+// Can be picked up and moved.
+.draggable {
+  cursor: grab;
+}
+
+// Lifted while it is being dragged.
+.dragging {
+  box-shadow: 0 0 1rem 0 var(--status-main);
+  cursor: grabbing;
+}
+
+.icon {
+  font-size: 2rem;
+  color: var(--status-main);
+}
+
+.content {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+// The patient and the menu.
+.header {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.patient {
+  flex-grow: 1;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+// The status and the length, at either end.
+.row {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.8rem;
+  min-width: 0;
+  color: var(--mui-palette-text-secondary);
+}
+
+.ellipsis {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  color: var(--mui-palette-text-secondary);
+}
+
+.nowrap {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+// Cancelled or no-show: the time is free again.
+.freed .patient {
+  color: var(--mui-palette-text-secondary);
+  text-decoration: line-through;
+}

@@ -138,3 +138,36 @@ export function hasOverlap({
       timeRangesOverlap(other, interval),
   );
 }
+
+// Statuses after which an appointment stays where it is.
+const LOCKED_STATUSES = new Set<string>([
+  ...FREEING_STATUSES,
+  AppointmentStatus.Completed,
+]);
+
+/** True when the appointment is done or called off: it can't be moved or resized. */
+export function isAppointmentLocked(appointment: Appointment): boolean {
+  return LOCKED_STATUSES.has(appointment.status);
+}
+
+/** A moment on the clinic's clocks. */
+export interface ClinicNow {
+  /** `YYYY-MM-DD`. */
+  date: string;
+  /** Minutes since midnight. */
+  minutes: number;
+}
+
+/** True when `interval` starts before `now`: that time can't be booked or moved to. */
+export function isPastInterval({
+  interval,
+  now,
+}: {
+  interval: CalendarInterval;
+  now: ClinicNow;
+}): boolean {
+  // `YYYY-MM-DD` strings compare in calendar order.
+  if (interval.date !== now.date) return interval.date < now.date;
+
+  return interval.start < now.minutes;
+}

@@ -1,0 +1,14 @@
+// Sits at the end of the card's first line without making it taller.
+.root {
+  display: inline-flex;
+  flex-shrink: 0;
+  margin-inline-start: auto;
+}
+
+.trigger {
+  margin-block: -0.6rem -0.2rem;
+  margin-inline-end: -0.6rem;
+  padding: 0.4rem;
+  font-size: 2rem;
+  color: inherit;
+}

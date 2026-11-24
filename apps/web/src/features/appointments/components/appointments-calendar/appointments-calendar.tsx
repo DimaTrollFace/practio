@@ -1,17 +1,16 @@
-import { formatTime, parseTime } from '@practio/dates';
+import { parseTime } from '@practio/dates';
 import { Permission } from '@practio/permissions';
-import { useCallback, useDeferredValue, useMemo, useState } from 'react';
+import { useCallback, useDeferredValue, useMemo } from 'react';
 import {
   Calendar,
   type CalendarAdjustIntervalProps,
   type CalendarDragEndProps,
-  type CalendarRenderCellProps,
-  type CalendarRenderEventProps,
-  type CalendarRenderGroupHeaderProps,
+  type CalendarInterval,
   type CalendarResizeEndProps,
   type CalendarValidatorProps,
   type CalendarValidators,
   defaultValidateCanDrop,
+  defaultValidateCellAvailable,
   defaultValidResize,
 } from '@/shared/components/calendar';
 import {
@@ -19,32 +18,39 @@ import {
   type ListResultProps,
 } from '@/shared/components/list-result';
 import type { Week } from '@/shared/hooks/use-week';
-import { useDayjs, useToday } from '@/shared/i18n';
+import { useDayjs } from '@/shared/i18n';
 import { useHasPermission } from '@/entities/session';
 import { useAppointmentsQuery } from '../../api/appointments-api';
 import { useEmployeeSchedulesQuery } from '../../api/employee-schedules-api';
 import { useAppointmentMove } from '../../hooks/use-appointment-move';
 import type { Appointment } from '../../types/appointment';
 import type { EmployeeSchedule } from '../../types/employee-schedule';
-import type { AppointmentPrefill } from '../../utils/appointment-input';
 import {
   type AppointmentResource,
   type CalendarColumnData,
+  type ClinicNow,
   filterByPatient,
   hasOverlap,
+  isAppointmentLocked,
+  isPastInterval,
   toCalendarEvents,
   toCalendarResources,
 } from '../../utils/calendar-mapping';
-import { AppointmentFormDialog } from '../appointment-form-dialog';
-import { AppointmentCell } from './appointment-cell';
-import { AppointmentEvent } from './appointment-event';
-import { CalendarDayHeader } from './calendar-day-header';
+import { renderCell } from './components/render-cell';
+import { renderDropIndicator } from './components/render-drop-indicator';
+import { renderEvent } from './components/render-event';
+import { renderGroupHeader } from './components/render-group-header';
+import { renderInterval } from './components/render-interval';
+import { renderResizeHandler } from './components/render-resize-handler';
+import { renderResizeIndicator } from './components/render-resize-indicator';
+import { renderResource } from './components/render-resource';
+import { AppointmentsCalendarProvider } from './context/appointments-calendar-context';
 
 const GRID_START = parseTime('08:00');
 const GRID_END = parseTime('20:00');
 const INTERVAL_DIMENSIONS = { width: 64, height: 48 };
 // Narrower columns can't fit a name; the calendar scrolls sideways instead.
-const MIN_COLUMN_WIDTH = 120;
+const MIN_COLUMN_WIDTH = 200;
 
 const NO_SCHEDULES: EmployeeSchedule[] = [];
 const NO_APPOINTMENTS: Appointment[] = [];
@@ -61,9 +67,6 @@ const toColumnDay = ({
   ...interval,
   date: resource.data.date,
 });
-
-/** What the appointment dialog opens with: an appointment, or a new one's prefill. */
-type DialogState = { appointmentId?: string; prefill?: AppointmentPrefill };
 
 /** Any `ListResult` props but its state; they go to the scrolling root. */
 export type AppointmentsCalendarProps = Omit<
@@ -88,8 +91,16 @@ export function AppointmentsCalendar({
   const can = useHasPermission();
   const canWrite = can(Permission.CalendarWrite);
   const toDayjs = useDayjs();
-  const today = toDayjs(useToday()).format('YYYY-MM-DD');
-  const [dialog, setDialog] = useState<DialogState | null>(null);
+  // Read when the week changes, not on a timer: a slot that passes while the
+  // page stays open is still offered until the next week switch or reload.
+  const now = useMemo((): ClinicNow => {
+    const moment = toDayjs();
+
+    return {
+      date: moment.format('YYYY-MM-DD'),
+      minutes: moment.hour() * 60 + moment.minute(),
+    };
+  }, [toDayjs, week.from]);
 
   const range = useMemo(
     () => ({ from: week.from, to: week.to }),
@@ -128,15 +139,31 @@ export function AppointmentsCalendar({
       }),
     [allEvents],
   );
-  const validators = useMemo(
-    (): Partial<CalendarValidators<Appointment, CalendarColumnData>> => ({
-      canDrag: () => canWrite,
-      canResize: () => canWrite,
-      canDrop: (props) => defaultValidateCanDrop(props) && isFree(props),
-      validResize: (props) => defaultValidResize(props) && isFree(props),
-    }),
-    [canWrite, isFree],
+  const isFuture = useCallback(
+    (interval: CalendarInterval) => !isPastInterval({ interval, now }),
+    [now],
   );
+  const validators = useMemo((): Partial<
+    CalendarValidators<Appointment, CalendarColumnData>
+  > => {
+    const canChange = ({ event }: Validator) =>
+      canWrite && !isAppointmentLocked(event.data) && isFuture(event);
+
+    return {
+      canDrag: canChange,
+      canResize: canChange,
+      canDrop: (props) =>
+        defaultValidateCanDrop(props) &&
+        isFuture(props.toInterval) &&
+        isFree(props),
+      validResize: (props) =>
+        defaultValidResize(props) &&
+        isFuture(props.toInterval) &&
+        isFree(props),
+      cellAvailable: (props) =>
+        defaultValidateCellAvailable(props) && isFuture(props.interval),
+    };
+  }, [canWrite, isFree, isFuture]);
 
   const handleMove = useCallback(
     ({
@@ -146,7 +173,7 @@ export function AppointmentsCalendar({
     }:
       | CalendarDragEndProps<Appointment, CalendarColumnData>
       | CalendarResizeEndProps<Appointment, CalendarColumnData>) => {
-      void moveAppointment({
+      moveAppointment({
         appointmentId: event.id,
         employeeId: resource.data.employee.id,
         interval,
@@ -155,52 +182,9 @@ export function AppointmentsCalendar({
     [moveAppointment],
   );
 
-  const handleOpen = useCallback(
-    (appointmentId: string) => setDialog({ appointmentId }),
-    [],
-  );
-  const handleCreate = useCallback(
-    ({
-      resource,
-      interval,
-    }: CalendarRenderCellProps<Appointment, CalendarColumnData>) =>
-      setDialog({
-        prefill: {
-          employeeId: resource.data.employee.id,
-          date: resource.data.date,
-          startTime: formatTime(interval.start),
-          endTime: formatTime(interval.end),
-        },
-      }),
-    [],
-  );
-  const handleClose = useCallback(() => setDialog(null), []);
-
-  const renderEvent = useCallback(
-    (props: CalendarRenderEventProps<Appointment>) => (
-      <AppointmentEvent {...props} onOpen={handleOpen} />
-    ),
-    [handleOpen],
-  );
-  const renderCell = useCallback(
-    (props: CalendarRenderCellProps<Appointment, CalendarColumnData>) => (
-      <AppointmentCell
-        {...props}
-        onCreate={canWrite ? handleCreate : undefined}
-      />
-    ),
-    [canWrite, handleCreate],
-  );
-  const renderGroupHeader = useCallback(
-    ({ group }: CalendarRenderGroupHeaderProps<CalendarColumnData>) => (
-      <CalendarDayHeader date={group} isToday={group === today} />
-    ),
-    [today],
-  );
-
   const retry = useCallback(() => {
-    if (schedulesQuery.isError) void schedulesQuery.refetch();
-    if (appointmentsQuery.isError) void appointmentsQuery.refetch();
+    if (schedulesQuery.isError) schedulesQuery.refetch();
+    if (appointmentsQuery.isError) appointmentsQuery.refetch();
   }, [schedulesQuery, appointmentsQuery]);
 
   const isError = schedulesQuery.isError || appointmentsQuery.isError;
@@ -212,7 +196,7 @@ export function AppointmentsCalendar({
     (appointmentsQuery.isFetching && !appointmentsQuery.currentData);
 
   return (
-    <>
+    <AppointmentsCalendarProvider canWrite={canWrite}>
       <ListResult
         data-testid="appointments-calendar"
         {...rest}
@@ -235,16 +219,20 @@ export function AppointmentsCalendar({
             intervalDimensions={INTERVAL_DIMENSIONS}
             validators={validators}
             groupResources={byDate}
-            renderGroupHeader={renderGroupHeader}
             adjustInterval={toColumnDay}
-            renderEvent={renderEvent}
+            renderGroupHeader={renderGroupHeader}
+            renderResource={renderResource}
+            renderInterval={renderInterval}
             renderCell={renderCell}
+            renderEvent={renderEvent}
+            renderDropIndicator={renderDropIndicator}
+            renderResizeIndicator={renderResizeIndicator}
+            renderResizeHandler={renderResizeHandler}
             onDragEnd={handleMove}
             onResizeEnd={handleMove}
           />
         )}
       </ListResult>
-      {dialog && <AppointmentFormDialog {...dialog} onClose={handleClose} />}
-    </>
+    </AppointmentsCalendarProvider>
   );
 }

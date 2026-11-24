@@ -1,0 +1,29 @@
+import { dayjs } from '@practio/dates';
+import clsx from 'clsx';
+import { useDateLocale, useDayjs, useToday } from '@/shared/i18n';
+import styles from './day-header.module.scss';
+
+export interface DayHeaderProps {
+  /** `YYYY-MM-DD`. */
+  date: string;
+}
+
+/** The title over one day's employee columns: the weekday over the date; today is marked. */
+export function DayHeader({ date }: DayHeaderProps) {
+  const locale = useDateLocale();
+  const toDayjs = useDayjs();
+  const isToday = toDayjs(useToday()).format('YYYY-MM-DD') === date;
+  // A plain calendar day: no time zone, so it never shifts.
+  const day = dayjs(date).locale(locale);
+
+  return (
+    <div
+      className={clsx(styles.root, isToday && styles.today)}
+      data-testid="calendar-day"
+      data-today={isToday || undefined}
+    >
+      <span className={styles.weekday}>{day.format('ddd')}</span>
+      <span className={styles.date}>{day.format('D MMM')}</span>
+    </div>
+  );
+}

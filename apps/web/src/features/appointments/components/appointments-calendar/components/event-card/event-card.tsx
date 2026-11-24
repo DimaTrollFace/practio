@@ -8,25 +8,28 @@ import {
   useRef,
 } from 'react';
 import type { CalendarRenderEventProps } from '@/shared/components/calendar';
+import { useTranslate } from '@/shared/i18n';
 import { formatPatientName } from '@/entities/patient';
-import type { Appointment } from '../../types/appointment';
-import { getAppointmentStatusConfig } from '../../utils/appointment-status-config';
-import styles from './appointment-event.module.scss';
+import type { Appointment } from '../../../../types/appointment';
+import { getAppointmentStatusConfig } from '../../../../utils/appointment-status-config';
+import { EventMenu } from '../event-menu';
+import { useAppointmentsCalendar } from '../../context/appointments-calendar-context';
+import styles from './event-card.module.scss';
 
 // A pointer that moved further than this, in pixels, dragged or resized: the
 // click that follows the drop must not open the dialog.
 const CLICK_SLOP = 4;
 
-export type AppointmentEventProps = CalendarRenderEventProps<Appointment> & {
-  onOpen: (appointmentId: string) => void;
-};
+export type EventCardProps = CalendarRenderEventProps<Appointment>;
 
-/** An appointment on the calendar, tinted by its status: the patient and the times; a click opens it. */
-export function AppointmentEvent({
-  event,
-  isDragging,
-  onOpen,
-}: AppointmentEventProps) {
+/**
+ * An appointment on the calendar, outlined and tinted by its status: the
+ * status icon, the patient and a "⋯" menu, then the status and length, then
+ * the times. A click opens it.
+ */
+export function EventCard({ event, isCanDrag, isDragging }: EventCardProps) {
+  const { t } = useTranslate();
+  const { openAppointment } = useAppointmentsCalendar();
   const pointerStart = useRef<{ x: number; y: number } | null>(null);
   const { data: appointment } = event;
   const isFreed =
@@ -50,7 +53,7 @@ export function AppointmentEvent({
       start !== null &&
       Math.hypot(e.clientX - start.x, e.clientY - start.y) > CLICK_SLOP;
 
-    if (!moved) onOpen(appointment.id);
+    if (!moved) openAppointment(appointment.id);
   };
 
   return (
@@ -60,6 +63,7 @@ export function AppointmentEvent({
       className={clsx(
         styles.root,
         isFreed && styles.freed,
+        isCanDrag && styles.draggable,
         isDragging && styles.dragging,
       )}
       style={statusStyle}
@@ -67,14 +71,27 @@ export function AppointmentEvent({
       onClick={handleClick}
       data-testid="calendar-appointment"
     >
-      <span className={styles.header}>
-        <Icon className={styles.icon} />
-        <span className={styles.patient}>
-          {formatPatientName(appointment.patient)}
+      <Icon className={styles.icon} />
+      <span className={styles.content}>
+        <span className={styles.header}>
+          <span className={styles.patient}>
+            {formatPatientName(appointment.patient)}
+          </span>
+          <EventMenu appointment={appointment} />
         </span>
-      </span>
-      <span className={styles.time}>
-        {formatTime(event.start)} – {formatTime(event.end)}
+        <span className={styles.row}>
+          <span className={styles.ellipsis}>
+            {t(`appointment-status-${appointment.status}`)}
+          </span>
+          <span className={styles.nowrap}>
+            {t('appointment-duration-minutes', {
+              count: event.end - event.start,
+            })}
+          </span>
+        </span>
+        <span className={styles.ellipsis}>
+          {formatTime(event.start)} – {formatTime(event.end)}
+        </span>
       </span>
     </div>
   );

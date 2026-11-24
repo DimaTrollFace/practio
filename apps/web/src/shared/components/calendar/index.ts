@@ -26,6 +26,7 @@ export type {
   CalendarValidators,
 } from './calendar-types';
 export { useCalendarDragSource } from './use-calendar-drag-source';
+export { useCalendarIsResizing } from './use-calendar-is-resizing';
 export {
   defaultValidateCanDrag,
   defaultValidateCanDrop,

@@ -1,0 +1,22 @@
+.root {
+  position: relative;
+  height: 100%;
+  border-inline-end: 1px solid var(--mui-palette-grey-300);
+  text-align: center;
+  background-color: var(--mui-palette-background-default);
+}
+
+// Centred on the row's top line.
+.time {
+  position: absolute;
+  top: 0;
+  inset-inline: 0;
+  transform: translateY(-50%);
+  font-size: 1.4rem;
+  font-weight: 500;
+  color: var(--mui-palette-text-secondary);
+}
+
+.hour {
+  color: var(--mui-palette-text-primary);
+}

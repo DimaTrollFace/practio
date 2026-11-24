@@ -1,7 +1,7 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
 
-void i18n.use(initReactI18next).init({
+i18n.use(initReactI18next).init({
   lng: 'en',
   fallbackLng: 'en',
   keySeparator: false,
@@ -270,6 +270,8 @@ void i18n.use(initReactI18next).init({
         'appointment-delete-failed':
           'Could not delete the appointment. Try again.',
         'appointment-notes-placeholder': 'Anything the team should know.',
+        'appointment-duration-minutes': '{{count}} min',
+        'appointment-actions': 'Appointment actions',
         'appointment-status-scheduled': 'Scheduled',
         'appointment-status-confirmed': 'Confirmed',
         'appointment-status-arrived': 'Arrived',
@@ -298,6 +300,7 @@ void i18n.use(initReactI18next).init({
         'action-create': 'Create',
         'action-delete': 'Delete',
         'action-edit': 'Edit',
+        'action-open': 'Open',
         'action-save': 'Save',
         'action-close': 'Close',
         'unsaved-changes-title': 'Discard changes?',

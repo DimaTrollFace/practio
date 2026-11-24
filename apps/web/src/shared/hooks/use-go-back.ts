@@ -13,9 +13,9 @@ export function useGoBack(fallback: string): () => void {
 
   return useCallback(() => {
     if (isFirstPage) {
-      void navigate(fallback);
+      navigate(fallback);
     } else {
-      void navigate(-1);
+      navigate(-1);
     }
   }, [fallback, isFirstPage, navigate]);
 }

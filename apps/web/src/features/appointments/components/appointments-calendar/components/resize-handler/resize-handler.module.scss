@@ -1,0 +1,53 @@
+// Kept off the card's corners: the "⋯" menu sits at the top end.
+$side: 34px;
+// The card's margin: the grip sits just inside its edge.
+$edge: 4px;
+
+.root {
+  position: absolute;
+  inset-inline: $side;
+  z-index: var(--calendar-layer-resize-handle);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  // Set on the calendar's root.
+  height: var(--calendar-resize-handle-height);
+  border-radius: 8px;
+  cursor: ns-resize;
+  // Otherwise a finger on the handle scrolls the page and the browser cancels the resize.
+  touch-action: none;
+  opacity: 0;
+  transition: opacity 0.2s;
+
+  // A pointer-type query, not a width breakpoint: fingers need a larger target.
+  @media (pointer: coarse) {
+    height: var(--calendar-resize-handle-height-coarse);
+  }
+
+  &:hover {
+    opacity: 1;
+    background-color: rgba(
+      var(--mui-palette-common-onBackgroundChannel) / 0.05
+    );
+  }
+
+  &:active {
+    opacity: 0;
+  }
+}
+
+.top {
+  top: $edge;
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
+.bottom {
+  bottom: $edge;
+  border-bottom-left-radius: 0;
+  border-bottom-right-radius: 0;
+}
+
+.icon {
+  font-size: 1.6rem;
+}

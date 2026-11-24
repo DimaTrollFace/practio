@@ -133,15 +133,13 @@ export class AuthController {
     // Not awaited. A known email writes a token and sends a notification, an
     // unknown one does neither, so waiting would let response time reveal
     // whether the account exists.
-    void this.requestPasswordResetUseCase
-      .execute(body)
-      .catch((error: unknown) => {
-        // No email or token in the log line.
-        this.logger.error(
-          'Password reset request failed',
-          error instanceof Error ? error.stack : undefined,
-        );
-      });
+    this.requestPasswordResetUseCase.execute(body).catch((error: unknown) => {
+      // No email or token in the log line.
+      this.logger.error(
+        'Password reset request failed',
+        error instanceof Error ? error.stack : undefined,
+      );
+    });
 
     return { message: FORGOT_PASSWORD_RESPONSE_MESSAGE };
   }

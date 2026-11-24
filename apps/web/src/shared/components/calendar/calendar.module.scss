@@ -1,5 +1,11 @@
+@use 'layers';
+
 .root {
   width: 100%;
+  // Custom renderers place their overlays with these, in the calendar's order.
+  --calendar-layer-drop-indicator: #{layers.$drop-indicator};
+  --calendar-layer-resize-indicator: #{layers.$resize-indicator};
+  --calendar-layer-resize-handle: #{layers.$resize-handle};
 }
 
 .body {
