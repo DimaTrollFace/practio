@@ -14,6 +14,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
+  ApiConflictResponse,
   ApiBearerAuth,
   ApiCreatedResponse,
   ApiForbiddenResponse,
@@ -39,6 +40,9 @@ import { UpdateAppointmentRequestDto } from './dto/update-appointment.request.dt
 
 const toMinutes = (time: string | undefined) =>
   time === undefined ? undefined : parseTime(time);
+
+const BOOKING_CONFLICT =
+  "EMPLOYEE_BUSY or PATIENT_BUSY: another appointment of the employee or the patient overlaps it. OUTSIDE_WORKING_HOURS: it is outside the employee's working hours. Cancelled and no-show appointments are not checked.";
 
 // Protected by the global access token guard.
 @ApiTags('appointments')
@@ -102,6 +106,7 @@ export class AppointmentsController {
   })
   @ApiUnauthorizedResponse({ description: 'Missing or invalid access token.' })
   @ApiForbiddenResponse({ description: 'The role lacks calendar:write.' })
+  @ApiConflictResponse({ description: BOOKING_CONFLICT })
   async create(
     @Body() body: CreateAppointmentRequestDto,
   ): Promise<AppointmentResponseDto> {
@@ -133,6 +138,7 @@ export class AppointmentsController {
   @ApiUnauthorizedResponse({ description: 'Missing or invalid access token.' })
   @ApiForbiddenResponse({ description: 'The role lacks calendar:write.' })
   @ApiNotFoundResponse({ description: 'No appointment has this id.' })
+  @ApiConflictResponse({ description: BOOKING_CONFLICT })
   async update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: UpdateAppointmentRequestDto,

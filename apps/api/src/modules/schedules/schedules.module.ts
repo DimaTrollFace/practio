@@ -14,6 +14,7 @@ import { TypeOrmWorkingSlotRepository } from './adapters/out/persistence/typeorm
 import { WorkingSlotOverrideOrmEntity } from './adapters/out/persistence/working-slot-override.orm-entity';
 import { WorkingSlotOrmEntity } from './adapters/out/persistence/working-slot.orm-entity';
 import { UsersModuleEmployeeLookup } from './adapters/out/users/users-module-employee-lookup';
+import { EMPLOYEE_WORKING_HOURS } from './application/ports/in/employee-working-hours';
 import {
   EMPLOYEE_SCHEDULE_LOCK,
   EmployeeScheduleLock,
@@ -33,6 +34,7 @@ import {
 import { CreateWorkingSlotOverrideUseCase } from './application/use-cases/create-working-slot-override.use-case';
 import { CreateWorkingSlotUseCase } from './application/use-cases/create-working-slot.use-case';
 import { DeleteWorkingSlotOverrideUseCase } from './application/use-cases/delete-working-slot-override.use-case';
+import { GetEmployeeWorkingDayUseCase } from './application/use-cases/get-employee-working-day.use-case';
 import { DeleteWorkingSlotUseCase } from './application/use-cases/delete-working-slot.use-case';
 import { ListEmployeeSchedulesUseCase } from './application/use-cases/list-employee-schedules.use-case';
 import { ListWorkingSlotOverridesUseCase } from './application/use-cases/list-working-slot-overrides.use-case';
@@ -179,6 +181,15 @@ import { UpdateWorkingSlotUseCase } from './application/use-cases/update-working
         WORKING_SLOT_OVERRIDE_REPOSITORY,
       ],
     },
+    {
+      provide: EMPLOYEE_WORKING_HOURS,
+      useFactory: (
+        slots: WorkingSlotRepository,
+        overrides: WorkingSlotOverrideRepository,
+      ) => new GetEmployeeWorkingDayUseCase(slots, overrides),
+      inject: [WORKING_SLOT_REPOSITORY, WORKING_SLOT_OVERRIDE_REPOSITORY],
+    },
   ],
+  exports: [EMPLOYEE_WORKING_HOURS],
 })
 export class SchedulesModule {}

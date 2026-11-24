@@ -1,14 +1,21 @@
 import { AppointmentStatus } from '@practio/appointments';
 import { describe, expect, it } from 'vitest';
 import { InMemoryAppointmentRepository } from '../../adapters/out/persistence/in-memory-appointment.repository';
+import { Appointment } from '../../domain/entities/appointment';
 import { buildAppointment } from '../../domain/entities/appointment.fixture';
 import { AppointmentNotFoundError } from '../../domain/errors/appointment-not-found.error';
+import { EmployeeBusyError } from '../../domain/errors/employee-busy.error';
 import { EmployeeNotFoundError } from '../../domain/errors/employee-not-found.error';
 import { InvalidTimeRangeError } from '../../domain/errors/invalid-time-range.error';
+import { OutsideWorkingHoursError } from '../../domain/errors/outside-working-hours.error';
+import { PatientBusyError } from '../../domain/errors/patient-busy.error';
 import { PatientNotFoundError } from '../../domain/errors/patient-not-found.error';
+import { FakeAppointmentBookingLock } from './appointment-booking-lock.fake';
 import { FakeEmployeeLookup } from './employee-lookup.fake';
 import { buildPatientSummary, FakePatientLookup } from './patient-lookup.fake';
+import { FakeTransactionRunner } from './transaction-runner.fake';
 import { UpdateAppointmentUseCase } from './update-appointment.use-case';
+import { FakeWorkingHoursLookup } from './working-hours-lookup.fake';
 
 const at = (hours: number) => hours * 60;
 const appointment = buildAppointment({
@@ -17,16 +24,29 @@ const appointment = buildAppointment({
   reason: 'Back pain',
 });
 
-function setup() {
-  const appointments = new InMemoryAppointmentRepository([appointment]);
+function setup(others: Appointment[] = []) {
+  const appointments = new InMemoryAppointmentRepository([
+    appointment,
+    ...others,
+  ]);
+  const workingHours = new FakeWorkingHoursLookup([
+    { start: at(8), end: at(20) },
+  ]);
+  const transactions = new FakeTransactionRunner();
+  const bookingLock = new FakeAppointmentBookingLock(transactions);
 
   return {
     appointments,
-    useCase: new UpdateAppointmentUseCase(
+    workingHours,
+    bookingLock,
+    useCase: new UpdateAppointmentUseCase({
       appointments,
-      new FakePatientLookup(['patient-1', 'patient-2']),
-      new FakeEmployeeLookup(['employee-1', 'employee-2']),
-    ),
+      patients: new FakePatientLookup(['patient-1', 'patient-2']),
+      employees: new FakeEmployeeLookup(['employee-1', 'employee-2']),
+      workingHours,
+      transactions,
+      bookingLock,
+    }),
   };
 }
 
@@ -100,5 +120,140 @@ describe('UpdateAppointmentUseCase', () => {
     await expect(
       useCase.execute({ id: 'missing', status: AppointmentStatus.Arrived }),
     ).rejects.toBeInstanceOf(AppointmentNotFoundError);
+  });
+
+  describe('booking checks', () => {
+    const elsewhere = { patientId: 'patient-2', employeeId: 'employee-2' };
+
+    it('does not clash with itself', async () => {
+      const { useCase } = setup();
+
+      await expect(
+        useCase.execute({ id: appointment.id, end: at(12) }),
+      ).resolves.toMatchObject({ end: at(12) });
+    });
+
+    it('rejects a move onto another appointment of the employee', async () => {
+      const other = buildAppointment({
+        id: 'other',
+        patientId: 'patient-2',
+        start: at(12),
+        end: at(13),
+      });
+      const { appointments, useCase } = setup([other]);
+
+      await expect(
+        useCase.execute({ id: appointment.id, start: at(12), end: at(13) }),
+      ).rejects.toBeInstanceOf(EmployeeBusyError);
+      expect(appointments.all()).toEqual([appointment, other]);
+    });
+
+    it('rejects a move to an employee who is busy then', async () => {
+      const { useCase } = setup([
+        buildAppointment({
+          id: 'other',
+          ...elsewhere,
+          start: at(10),
+          end: at(11),
+        }),
+      ]);
+
+      await expect(
+        useCase.execute({ id: appointment.id, employeeId: 'employee-2' }),
+      ).rejects.toBeInstanceOf(EmployeeBusyError);
+    });
+
+    it('rejects a move to a patient who is busy then', async () => {
+      const { useCase } = setup([
+        buildAppointment({
+          id: 'other',
+          ...elsewhere,
+          start: at(10),
+          end: at(11),
+        }),
+      ]);
+
+      await expect(
+        useCase.execute({ id: appointment.id, patientId: 'patient-2' }),
+      ).rejects.toBeInstanceOf(PatientBusyError);
+    });
+
+    it('rejects a move outside working hours', async () => {
+      const { useCase } = setup();
+
+      await expect(
+        useCase.execute({ id: appointment.id, start: at(19), end: at(21) }),
+      ).rejects.toBeInstanceOf(OutsideWorkingHoursError);
+    });
+
+    it('locks the old and the new employee and patient', async () => {
+      const { bookingLock, useCase } = setup();
+
+      await useCase.execute({
+        id: appointment.id,
+        patientId: 'patient-2',
+        employeeId: 'employee-2',
+      });
+
+      expect(bookingLock.locked).toEqual([
+        {
+          employeeIds: ['employee-1', 'employee-2'],
+          patientIds: ['patient-1', 'patient-2'],
+        },
+      ]);
+    });
+
+    it('skips the checks when only details change', async () => {
+      const { bookingLock, workingHours, useCase } = setup([
+        buildAppointment({ id: 'clash', patientId: 'patient-2' }),
+      ]);
+      workingHours.set(
+        { employeeId: 'employee-1', date: appointment.date },
+        [],
+      );
+
+      await expect(
+        useCase.execute({
+          id: appointment.id,
+          notes: 'Bring scans',
+          status: AppointmentStatus.Confirmed,
+        }),
+      ).resolves.toMatchObject({ notes: 'Bring scans' });
+      expect(bookingLock.locked).toEqual([]);
+    });
+
+    it('lets a cancelled appointment move anywhere', async () => {
+      const cancelled = { ...appointment, status: AppointmentStatus.Cancelled };
+      const { useCase } = setup();
+      await useCase.execute(cancelled);
+
+      await expect(
+        useCase.execute({ id: appointment.id, start: at(22), end: at(23) }),
+      ).resolves.toMatchObject({ start: at(22) });
+    });
+
+    it('checks an appointment that holds its time again', async () => {
+      const { useCase } = setup([
+        buildAppointment({
+          id: 'cancelled',
+          status: AppointmentStatus.Cancelled,
+          start: at(10),
+          end: at(11),
+        }),
+        buildAppointment({
+          id: 'booked-over',
+          patientId: 'patient-2',
+          start: at(10),
+          end: at(11),
+        }),
+      ]);
+
+      await expect(
+        useCase.execute({
+          id: 'cancelled',
+          status: AppointmentStatus.Scheduled,
+        }),
+      ).rejects.toBeInstanceOf(EmployeeBusyError);
+    });
   });
 });

@@ -1,15 +1,23 @@
 import { AppointmentStatus } from '@practio/appointments';
 import { describe, expect, it } from 'vitest';
 import { InMemoryAppointmentRepository } from '../../adapters/out/persistence/in-memory-appointment.repository';
+import { Appointment } from '../../domain/entities/appointment';
+import { buildAppointment } from '../../domain/entities/appointment.fixture';
+import { EmployeeBusyError } from '../../domain/errors/employee-busy.error';
 import { EmployeeNotFoundError } from '../../domain/errors/employee-not-found.error';
 import { InvalidTimeRangeError } from '../../domain/errors/invalid-time-range.error';
+import { OutsideWorkingHoursError } from '../../domain/errors/outside-working-hours.error';
+import { PatientBusyError } from '../../domain/errors/patient-busy.error';
 import { PatientNotFoundError } from '../../domain/errors/patient-not-found.error';
+import { FakeAppointmentBookingLock } from './appointment-booking-lock.fake';
 import {
   CreateAppointmentCommand,
   CreateAppointmentUseCase,
 } from './create-appointment.use-case';
 import { FakeEmployeeLookup } from './employee-lookup.fake';
 import { buildPatientSummary, FakePatientLookup } from './patient-lookup.fake';
+import { FakeTransactionRunner } from './transaction-runner.fake';
+import { FakeWorkingHoursLookup } from './working-hours-lookup.fake';
 
 const at = (hours: number) => hours * 60;
 const command: CreateAppointmentCommand = {
@@ -20,16 +28,26 @@ const command: CreateAppointmentCommand = {
   end: at(11),
 };
 
-function setup() {
-  const appointments = new InMemoryAppointmentRepository();
+function setup(existing: Appointment[] = []) {
+  const appointments = new InMemoryAppointmentRepository(existing);
+  const workingHours = new FakeWorkingHoursLookup([
+    { start: at(8), end: at(20) },
+  ]);
+  const transactions = new FakeTransactionRunner();
+  const bookingLock = new FakeAppointmentBookingLock(transactions);
 
   return {
     appointments,
-    useCase: new CreateAppointmentUseCase(
+    workingHours,
+    bookingLock,
+    useCase: new CreateAppointmentUseCase({
       appointments,
-      new FakePatientLookup(['patient-1']),
-      new FakeEmployeeLookup(['employee-1']),
-    ),
+      patients: new FakePatientLookup(['patient-1', 'patient-2']),
+      employees: new FakeEmployeeLookup(['employee-1', 'employee-2']),
+      workingHours,
+      transactions,
+      bookingLock,
+    }),
   };
 }
 
@@ -73,10 +91,10 @@ describe('CreateAppointmentUseCase', () => {
   });
 
   it.each([
-    ['an unknown patient', { patientId: 'patient-2' }, PatientNotFoundError],
+    ['an unknown patient', { patientId: 'patient-3' }, PatientNotFoundError],
     [
       'an unknown employee',
-      { employeeId: 'employee-2' },
+      { employeeId: 'employee-3' },
       EmployeeNotFoundError,
     ],
     ['a start after the end', { start: at(12) }, InvalidTimeRangeError],
@@ -87,5 +105,130 @@ describe('CreateAppointmentUseCase', () => {
       useCase.execute({ ...command, ...change }),
     ).rejects.toBeInstanceOf(error);
     expect(appointments.all()).toEqual([]);
+  });
+
+  it("locks the booking's employee and patient inside the transaction", async () => {
+    const { bookingLock, useCase } = setup();
+
+    await useCase.execute(command);
+
+    expect(bookingLock.locked).toEqual([
+      { employeeIds: ['employee-1'], patientIds: ['patient-1'] },
+    ]);
+  });
+
+  describe('overlaps', () => {
+    const otherPatient = { patientId: 'patient-2' };
+    const otherEmployee = { employeeId: 'employee-2' };
+
+    it.each([
+      ['the employee', otherPatient, EmployeeBusyError],
+      ['the patient', otherEmployee, PatientBusyError],
+      ['both, reporting the employee', {}, EmployeeBusyError],
+    ])('rejects a clash with %s', async (_label, change, error) => {
+      const existing = buildAppointment({
+        ...change,
+        id: 'existing',
+        start: at(10) + 30,
+        end: at(12),
+      });
+      const { appointments, useCase } = setup([existing]);
+
+      await expect(useCase.execute(command)).rejects.toBeInstanceOf(error);
+      expect(appointments.all()).toEqual([existing]);
+    });
+
+    it('accepts appointments that only touch', async () => {
+      const { appointments, useCase } = setup([
+        buildAppointment({ id: 'before', start: at(9), end: at(10) }),
+        buildAppointment({ id: 'after', start: at(11), end: at(12) }),
+      ]);
+
+      await useCase.execute(command);
+
+      expect(appointments.all()).toHaveLength(3);
+    });
+
+    it('accepts a clash with another employee and patient, or another date', async () => {
+      const { appointments, useCase } = setup([
+        buildAppointment({ id: 'others', ...otherPatient, ...otherEmployee }),
+        buildAppointment({ id: 'tomorrow', date: '2026-11-24' }),
+      ]);
+
+      await useCase.execute(command);
+
+      expect(appointments.all()).toHaveLength(3);
+    });
+
+    it.each([AppointmentStatus.Cancelled, AppointmentStatus.NoShow])(
+      'ignores an existing %s appointment',
+      async (status) => {
+        const { appointments, useCase } = setup([
+          buildAppointment({ id: 'freed', status }),
+        ]);
+
+        await useCase.execute(command);
+
+        expect(appointments.all()).toHaveLength(2);
+      },
+    );
+
+    it.each([AppointmentStatus.Cancelled, AppointmentStatus.NoShow])(
+      'stores a %s appointment over a clash',
+      async (status) => {
+        const { appointments, useCase } = setup([
+          buildAppointment({ id: 'existing' }),
+        ]);
+
+        await useCase.execute({ ...command, status });
+
+        expect(appointments.all()).toHaveLength(2);
+      },
+    );
+  });
+
+  describe('working hours', () => {
+    it.each([
+      ['before work', { start: at(7) + 30, end: at(8) + 30 }],
+      ['after work', { start: at(19) + 30, end: at(20) + 30 }],
+    ])('rejects an appointment %s', async (_label, change) => {
+      const { appointments, useCase } = setup();
+
+      await expect(
+        useCase.execute({ ...command, ...change }),
+      ).rejects.toBeInstanceOf(OutsideWorkingHoursError);
+      expect(appointments.all()).toEqual([]);
+    });
+
+    it('rejects an appointment on a day off', async () => {
+      const { workingHours, useCase } = setup();
+      workingHours.set({ employeeId: 'employee-1', date: command.date }, []);
+
+      await expect(useCase.execute(command)).rejects.toBeInstanceOf(
+        OutsideWorkingHoursError,
+      );
+    });
+
+    it('accepts an appointment across intervals that touch', async () => {
+      const { workingHours, useCase } = setup();
+      workingHours.set({ employeeId: 'employee-1', date: command.date }, [
+        { start: at(9), end: at(10) + 30 },
+        { start: at(10) + 30, end: at(13) },
+      ]);
+
+      await expect(useCase.execute(command)).resolves.toMatchObject({
+        start: at(10),
+        end: at(11),
+      });
+    });
+
+    it('does not check a cancelled appointment', async () => {
+      const { workingHours, useCase } = setup();
+      workingHours.set({ employeeId: 'employee-1', date: command.date }, []);
+
+      await expect(
+        useCase.execute({ ...command, status: AppointmentStatus.Cancelled }),
+      ).resolves.toMatchObject({ status: AppointmentStatus.Cancelled });
+    });
   });
 });

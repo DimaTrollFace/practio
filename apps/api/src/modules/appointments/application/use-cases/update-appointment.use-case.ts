@@ -1,57 +1,106 @@
+import { TransactionRunner } from '../../../../shared/transaction-runner';
 import {
   Appointment,
   AppointmentDetails,
   assertValidAppointmentTimes,
+  blocksTime,
 } from '../../domain/entities/appointment';
 import { AppointmentNotFoundError } from '../../domain/errors/appointment-not-found.error';
 import { EmployeeNotFoundError } from '../../domain/errors/employee-not-found.error';
 import { PatientNotFoundError } from '../../domain/errors/patient-not-found.error';
 import { AppointmentView, toViews } from '../appointment-view';
+import { AppointmentBookingLock } from '../ports/out/appointment-booking-lock';
 import { AppointmentRepository } from '../ports/out/appointment.repository';
 import { EmployeeLookup } from '../ports/out/employee-lookup';
 import { PatientLookup } from '../ports/out/patient-lookup';
+import { WorkingHoursLookup } from '../ports/out/working-hours-lookup';
+import { assertBookable } from './assert-bookable';
 
 // Fields left out keep their current value; null clears an optional detail.
 export interface UpdateAppointmentCommand extends Partial<AppointmentDetails> {
   id: string;
 }
 
-// TODO: check overlaps, working hours and status transitions once those rules
-// are agreed.
+export interface UpdateAppointmentDeps {
+  appointments: AppointmentRepository;
+  patients: PatientLookup;
+  employees: EmployeeLookup;
+  workingHours: WorkingHoursLookup;
+  transactions: TransactionRunner;
+  bookingLock: AppointmentBookingLock;
+}
+
+// Fields that decide where the appointment sits in the calendar.
+const PLACEMENT_FIELDS = [
+  'date',
+  'start',
+  'end',
+  'employeeId',
+  'patientId',
+] as const satisfies readonly (keyof AppointmentDetails)[];
+
+// TODO: check status transitions once those rules are agreed.
 export class UpdateAppointmentUseCase {
-  constructor(
-    private readonly appointments: AppointmentRepository,
-    private readonly patients: PatientLookup,
-    private readonly employees: EmployeeLookup,
-  ) {}
+  constructor(private readonly deps: UpdateAppointmentDeps) {}
 
   async execute(command: UpdateAppointmentCommand): Promise<AppointmentView> {
-    const { id, ...changes } = command;
-    const current = await this.appointments.findById(id);
-    if (!current) throw new AppointmentNotFoundError();
+    const { appointments, patients, transactions } = this.deps;
+    const saved = await transactions.run(async () => {
+      const current = await appointments.findById(command.id);
+      if (!current) throw new AppointmentNotFoundError();
 
+      return this.apply(current, command);
+    });
+    const [view] = await toViews([saved], patients);
+
+    return view;
+  }
+
+  private async apply(
+    current: Appointment,
+    command: UpdateAppointmentCommand,
+  ): Promise<Appointment> {
+    const { appointments, patients, employees, bookingLock } = this.deps;
     const given = Object.fromEntries(
-      Object.entries(changes).filter(([, value]) => value !== undefined),
+      Object.entries(command).filter(
+        ([key, value]) => key !== 'id' && value !== undefined,
+      ),
     ) as Partial<AppointmentDetails>;
     const updated: Appointment = { ...current, ...given };
     assertValidAppointmentTimes(updated);
 
-    if (
-      updated.patientId !== current.patientId &&
-      !(await this.patients.exists(updated.patientId))
-    ) {
-      throw new PatientNotFoundError();
-    }
-    if (
-      updated.employeeId !== current.employeeId &&
-      !(await this.employees.exists(updated.employeeId))
-    ) {
-      throw new EmployeeNotFoundError();
+    const patientChanged = updated.patientId !== current.patientId;
+    if (patientChanged) {
+      const patientExists = await patients.exists(updated.patientId);
+      if (!patientExists) throw new PatientNotFoundError();
     }
 
-    const saved = await this.appointments.update(updated);
-    const [view] = await toViews([saved], this.patients);
+    const employeeChanged = updated.employeeId !== current.employeeId;
+    if (employeeChanged) {
+      const employeeExists = await employees.exists(updated.employeeId);
+      if (!employeeExists) throw new EmployeeNotFoundError();
+    }
 
-    return view;
+    // Only a change that moves the appointment, or makes it hold its time
+    // again, is checked: editing notes must not fail because the employee's
+    // hours changed after it was booked.
+    if (needsBookingCheck(current, updated)) {
+      // The lock makes a concurrent booking of the same employees or patients
+      // wait, so the overlap check still holds when the change is written.
+      await bookingLock.lock({
+        employeeIds: [current.employeeId, updated.employeeId],
+        patientIds: [current.patientId, updated.patientId],
+      });
+      await assertBookable(updated, { ...this.deps, excludeId: updated.id });
+    }
+
+    return appointments.update(updated);
   }
+}
+
+function needsBookingCheck(current: Appointment, updated: Appointment) {
+  if (!blocksTime(updated.status)) return false;
+  if (!blocksTime(current.status)) return true;
+
+  return PLACEMENT_FIELDS.some((field) => current[field] !== updated[field]);
 }

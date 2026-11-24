@@ -9,6 +9,7 @@ import {
   appointmentsRequest,
   login,
   patientsRequest,
+  usersRequest,
 } from '../support/auth-http';
 
 const database = databaseNames.e2e;
@@ -36,6 +37,8 @@ interface AppointmentBody {
 
 // Every role holds calendar:read and calendar:write.
 let actor: SeededUser;
+// Sets the employee's working hours, which needs employees:write.
+let admin: SeededUser;
 let token: string;
 let employee: SeededUser;
 let patientId: string;
@@ -76,15 +79,32 @@ async function listOwn(query: Record<string, string> = WEEK) {
   );
 }
 
+async function loginAs(user: SeededUser): Promise<string> {
+  const loggedIn = await login({ email: user.email, password: user.password });
+  expect(loggedIn.status).toBe(200);
+  return (loggedIn.body as { accessToken: string }).accessToken;
+}
+
+// 08:00–20:00 every day of the week; the slots go with the employee.
+async function giveWorkingHours(employeeId: string) {
+  admin ??= await seedUser(database, { role: 'admin' });
+  const adminToken = await loginAs(admin);
+  for (let dayOfWeek = 1; dayOfWeek <= 7; dayOfWeek += 1) {
+    const response = await usersRequest({
+      method: 'POST',
+      path: `/${employeeId}/working-slots`,
+      accessToken: adminToken,
+      body: { dayOfWeek, startTime: '08:00', endTime: '20:00' },
+    });
+    expect(response.status).toBe(201);
+  }
+}
+
 beforeAll(async () => {
   actor = await seedUser(database, { role: 'receptionist' });
-  const loggedIn = await login({
-    email: actor.email,
-    password: actor.password,
-  });
-  expect(loggedIn.status).toBe(200);
-  token = (loggedIn.body as { accessToken: string }).accessToken;
+  token = await loginAs(actor);
   employee = await seedUser(database, { role: 'doctor' });
+  await giveWorkingHours(employee.id);
 
   const patient = await patientsRequest({
     method: 'POST',
@@ -95,8 +115,7 @@ beforeAll(async () => {
   patientId = (patient.body as { id: string }).id;
 });
 
-// Appointments first: they hold the patient and the employee.
-afterAll(async () => {
+async function deleteCreated() {
   for (const id of createdIds) {
     await appointmentsRequest({
       method: 'DELETE',
@@ -104,6 +123,12 @@ afterAll(async () => {
       accessToken: token,
     });
   }
+  createdIds.clear();
+}
+
+// Appointments first: they hold the patient and the employee.
+afterAll(async () => {
+  await deleteCreated();
   if (patientId) {
     await patientsRequest({
       method: 'DELETE',
@@ -113,6 +138,7 @@ afterAll(async () => {
   }
   await deleteSeededUser(database, employee?.id);
   await deleteSeededUser(database, actor?.id);
+  await deleteSeededUser(database, admin?.id);
 });
 
 describe('appointments', () => {
@@ -255,6 +281,142 @@ describe('appointments', () => {
     });
 
     expect(response.status).toBe(400);
+  });
+
+  describe('booking conflicts', () => {
+    // A date no other test books.
+    const date = '2031-03-05';
+    let otherEmployee: SeededUser;
+    let otherPatientId: string;
+
+    beforeAll(async () => {
+      otherEmployee = await seedUser(database, { role: 'doctor' });
+      await giveWorkingHours(otherEmployee.id);
+      const patient = await patientsRequest({
+        method: 'POST',
+        accessToken: token,
+        body: { firstName: 'Alan', lastName: `E2e${randomUUID().slice(0, 8)}` },
+      });
+      expect(patient.status).toBe(201);
+      otherPatientId = (patient.body as { id: string }).id;
+    });
+
+    // Appointments first: a failed check may have booked the others.
+    afterAll(async () => {
+      await deleteCreated();
+      if (otherPatientId) {
+        await patientsRequest({
+          method: 'DELETE',
+          path: `/${otherPatientId}`,
+          accessToken: token,
+        });
+      }
+      await deleteSeededUser(database, otherEmployee?.id);
+    });
+
+    async function post(body: unknown) {
+      const response = await appointmentsRequest({
+        method: 'POST',
+        accessToken: token,
+        body,
+      });
+      if (response.status === 201) {
+        createdIds.add((response.body as AppointmentBody).id);
+      }
+      return response;
+    }
+
+    it.each([
+      ['the employee', () => ({ patientId: otherPatientId }), 'EMPLOYEE_BUSY'],
+      ['the patient', () => ({ employeeId: otherEmployee.id }), 'PATIENT_BUSY'],
+    ])('rejects an overlap with %s with 409', async (_label, change, code) => {
+      const first = await create(
+        newAppointment({ date, startTime: '09:00', endTime: '10:00' }),
+      );
+
+      const response = await post(
+        newAppointment({
+          ...change(),
+          date,
+          startTime: '09:30',
+          endTime: '10:30',
+        }),
+      );
+
+      expect(response.status).toBe(409);
+      expect(response.body).toMatchObject({ code });
+
+      await appointmentsRequest({
+        method: 'DELETE',
+        path: `/${first.id}`,
+        accessToken: token,
+      });
+      createdIds.delete(first.id);
+    });
+
+    it('frees the time when an appointment is cancelled', async () => {
+      const first = await create(
+        newAppointment({ date, startTime: '11:00', endTime: '12:00' }),
+      );
+      const clash = newAppointment({
+        date,
+        startTime: '11:00',
+        endTime: '11:30',
+      });
+      expect((await post(clash)).status).toBe(409);
+
+      const cancelled = await appointmentsRequest({
+        method: 'PATCH',
+        path: `/${first.id}`,
+        accessToken: token,
+        body: { status: 'cancelled' },
+      });
+      expect(cancelled.status).toBe(200);
+
+      expect((await post(clash)).status).toBe(201);
+    });
+
+    it('accepts back-to-back appointments', async () => {
+      await create(
+        newAppointment({ date, startTime: '13:00', endTime: '14:00' }),
+      );
+
+      expect(
+        (
+          await post(
+            newAppointment({ date, startTime: '14:00', endTime: '15:00' }),
+          )
+        ).status,
+      ).toBe(201);
+    });
+
+    it('rejects a move onto another appointment with 409', async () => {
+      await create(
+        newAppointment({ date, startTime: '16:00', endTime: '17:00' }),
+      );
+      const moving = await create(
+        newAppointment({ date, startTime: '17:00', endTime: '18:00' }),
+      );
+
+      const response = await appointmentsRequest({
+        method: 'PATCH',
+        path: `/${moving.id}`,
+        accessToken: token,
+        body: { startTime: '16:30' },
+      });
+
+      expect(response.status).toBe(409);
+      expect(response.body).toMatchObject({ code: 'EMPLOYEE_BUSY' });
+    });
+
+    it('rejects an appointment outside working hours with 409', async () => {
+      const response = await post(
+        newAppointment({ date, startTime: '19:30', endTime: '20:30' }),
+      );
+
+      expect(response.status).toBe(409);
+      expect(response.body).toMatchObject({ code: 'OUTSIDE_WORKING_HOURS' });
+    });
   });
 
   it('refuses to delete a patient who has appointments', async () => {

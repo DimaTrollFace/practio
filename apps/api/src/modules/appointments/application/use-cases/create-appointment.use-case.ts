@@ -1,4 +1,5 @@
 import { AppointmentStatus } from '@practio/appointments';
+import { TransactionRunner } from '../../../../shared/transaction-runner';
 import {
   AppointmentDetails,
   assertValidAppointmentTimes,
@@ -6,9 +7,12 @@ import {
 import { EmployeeNotFoundError } from '../../domain/errors/employee-not-found.error';
 import { PatientNotFoundError } from '../../domain/errors/patient-not-found.error';
 import { AppointmentView, toViews } from '../appointment-view';
+import { AppointmentBookingLock } from '../ports/out/appointment-booking-lock';
 import { AppointmentRepository } from '../ports/out/appointment.repository';
 import { EmployeeLookup } from '../ports/out/employee-lookup';
 import { PatientLookup } from '../ports/out/patient-lookup';
+import { WorkingHoursLookup } from '../ports/out/working-hours-lookup';
+import { assertBookable } from './assert-bookable';
 
 type OptionalDetail = 'status' | 'reason' | 'notes' | 'cancellationReason';
 
@@ -20,13 +24,17 @@ export type CreateAppointmentCommand = Omit<
 > &
   Partial<Pick<AppointmentDetails, OptionalDetail>>;
 
-// TODO: check overlaps and working hours once those rules are agreed.
+export interface CreateAppointmentDeps {
+  appointments: AppointmentRepository;
+  patients: PatientLookup;
+  employees: EmployeeLookup;
+  workingHours: WorkingHoursLookup;
+  transactions: TransactionRunner;
+  bookingLock: AppointmentBookingLock;
+}
+
 export class CreateAppointmentUseCase {
-  constructor(
-    private readonly appointments: AppointmentRepository,
-    private readonly patients: PatientLookup,
-    private readonly employees: EmployeeLookup,
-  ) {}
+  constructor(private readonly deps: CreateAppointmentDeps) {}
 
   async execute(command: CreateAppointmentCommand): Promise<AppointmentView> {
     const details: AppointmentDetails = {
@@ -38,15 +46,26 @@ export class CreateAppointmentUseCase {
     };
     assertValidAppointmentTimes(details);
 
-    if (!(await this.patients.exists(details.patientId))) {
-      throw new PatientNotFoundError();
-    }
-    if (!(await this.employees.exists(details.employeeId))) {
-      throw new EmployeeNotFoundError();
-    }
+    const { appointments, patients, employees, transactions, bookingLock } =
+      this.deps;
+    const patientExists = await patients.exists(details.patientId);
+    if (!patientExists) throw new PatientNotFoundError();
 
-    const created = await this.appointments.create(details);
-    const [view] = await toViews([created], this.patients);
+    const employeeExists = await employees.exists(details.employeeId);
+    if (!employeeExists) throw new EmployeeNotFoundError();
+
+    // The lock makes a concurrent booking of the same employee or patient
+    // wait, so the overlap check still holds when the appointment is written.
+    const created = await transactions.run(async () => {
+      await bookingLock.lock({
+        employeeIds: [details.employeeId],
+        patientIds: [details.patientId],
+      });
+      await assertBookable(details, this.deps);
+
+      return appointments.create(details);
+    });
+    const [view] = await toViews([created], patients);
 
     return view;
   }

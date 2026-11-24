@@ -1,12 +1,23 @@
 import { Module } from '@nestjs/common';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import {
+  TRANSACTION_RUNNER,
+  TransactionRunner,
+} from '../../shared/transaction-runner';
 import { PatientsModule } from '../patients/patients.module';
+import { SchedulesModule } from '../schedules/schedules.module';
 import { UsersModule } from '../users/users.module';
 import { AppointmentsController } from './adapters/in/http/appointments.controller';
 import { AppointmentOrmEntity } from './adapters/out/persistence/appointment.orm-entity';
+import { PostgresAppointmentBookingLock } from './adapters/out/persistence/postgres-appointment-booking-lock';
 import { TypeOrmAppointmentRepository } from './adapters/out/persistence/typeorm-appointment.repository';
 import { PatientsModulePatientLookup } from './adapters/out/patients/patients-module-patient-lookup';
+import { SchedulesModuleWorkingHoursLookup } from './adapters/out/schedules/schedules-module-working-hours-lookup';
 import { UsersModuleEmployeeLookup } from './adapters/out/users/users-module-employee-lookup';
+import {
+  APPOINTMENT_BOOKING_LOCK,
+  AppointmentBookingLock,
+} from './application/ports/out/appointment-booking-lock';
 import {
   APPOINTMENT_REPOSITORY,
   AppointmentRepository,
@@ -19,6 +30,10 @@ import {
   PATIENT_LOOKUP,
   PatientLookup,
 } from './application/ports/out/patient-lookup';
+import {
+  WORKING_HOURS_LOOKUP,
+  WorkingHoursLookup,
+} from './application/ports/out/working-hours-lookup';
 import { CreateAppointmentUseCase } from './application/use-cases/create-appointment.use-case';
 import { DeleteAppointmentUseCase } from './application/use-cases/delete-appointment.use-case';
 import { GetAppointmentUseCase } from './application/use-cases/get-appointment.use-case';
@@ -28,6 +43,7 @@ import { UpdateAppointmentUseCase } from './application/use-cases/update-appoint
 @Module({
   imports: [
     PatientsModule,
+    SchedulesModule,
     UsersModule,
     TypeOrmModule.forFeature([AppointmentOrmEntity]),
   ],
@@ -36,6 +52,14 @@ import { UpdateAppointmentUseCase } from './application/use-cases/update-appoint
     { provide: APPOINTMENT_REPOSITORY, useClass: TypeOrmAppointmentRepository },
     { provide: PATIENT_LOOKUP, useClass: PatientsModulePatientLookup },
     { provide: EMPLOYEE_LOOKUP, useClass: UsersModuleEmployeeLookup },
+    {
+      provide: WORKING_HOURS_LOOKUP,
+      useClass: SchedulesModuleWorkingHoursLookup,
+    },
+    {
+      provide: APPOINTMENT_BOOKING_LOCK,
+      useClass: PostgresAppointmentBookingLock,
+    },
     {
       provide: ListAppointmentsUseCase,
       useFactory: (
@@ -58,8 +82,26 @@ import { UpdateAppointmentUseCase } from './application/use-cases/update-appoint
         appointments: AppointmentRepository,
         patients: PatientLookup,
         employees: EmployeeLookup,
-      ) => new CreateAppointmentUseCase(appointments, patients, employees),
-      inject: [APPOINTMENT_REPOSITORY, PATIENT_LOOKUP, EMPLOYEE_LOOKUP],
+        workingHours: WorkingHoursLookup,
+        transactions: TransactionRunner,
+        bookingLock: AppointmentBookingLock,
+      ) =>
+        new CreateAppointmentUseCase({
+          appointments,
+          patients,
+          employees,
+          workingHours,
+          transactions,
+          bookingLock,
+        }),
+      inject: [
+        APPOINTMENT_REPOSITORY,
+        PATIENT_LOOKUP,
+        EMPLOYEE_LOOKUP,
+        WORKING_HOURS_LOOKUP,
+        TRANSACTION_RUNNER,
+        APPOINTMENT_BOOKING_LOCK,
+      ],
     },
     {
       provide: UpdateAppointmentUseCase,
@@ -67,8 +109,26 @@ import { UpdateAppointmentUseCase } from './application/use-cases/update-appoint
         appointments: AppointmentRepository,
         patients: PatientLookup,
         employees: EmployeeLookup,
-      ) => new UpdateAppointmentUseCase(appointments, patients, employees),
-      inject: [APPOINTMENT_REPOSITORY, PATIENT_LOOKUP, EMPLOYEE_LOOKUP],
+        workingHours: WorkingHoursLookup,
+        transactions: TransactionRunner,
+        bookingLock: AppointmentBookingLock,
+      ) =>
+        new UpdateAppointmentUseCase({
+          appointments,
+          patients,
+          employees,
+          workingHours,
+          transactions,
+          bookingLock,
+        }),
+      inject: [
+        APPOINTMENT_REPOSITORY,
+        PATIENT_LOOKUP,
+        EMPLOYEE_LOOKUP,
+        WORKING_HOURS_LOOKUP,
+        TRANSACTION_RUNNER,
+        APPOINTMENT_BOOKING_LOCK,
+      ],
     },
     {
       provide: DeleteAppointmentUseCase,

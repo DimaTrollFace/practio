@@ -1,8 +1,9 @@
 import {
   AppointmentRepository,
+  BlockingAppointmentsQuery,
   NewAppointment,
 } from '../../../application/ports/out/appointment.repository';
-import { Appointment } from '../../../domain/entities/appointment';
+import { Appointment, blocksTime } from '../../../domain/entities/appointment';
 import { CalendarPeriod } from '../../../domain/value-objects/calendar-period';
 
 // For use-case tests: the same contract as the TypeORM repository, in memory.
@@ -22,6 +23,24 @@ export class InMemoryAppointmentRepository implements AppointmentRepository {
     return this.rows
       .filter((row) => row.date >= from && row.date <= to)
       .sort((a, b) => a.date.localeCompare(b.date) || a.start - b.start)
+      .map((row) => ({ ...row }));
+  }
+
+  async listBlockingOn({
+    date,
+    employeeId,
+    patientId,
+    excludeId,
+  }: BlockingAppointmentsQuery): Promise<Appointment[]> {
+    return this.rows
+      .filter(
+        (row) =>
+          row.date === date &&
+          row.id !== excludeId &&
+          blocksTime(row.status) &&
+          (row.employeeId === employeeId || row.patientId === patientId),
+      )
+      .sort((a, b) => a.start - b.start)
       .map((row) => ({ ...row }));
   }
 

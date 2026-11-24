@@ -35,7 +35,8 @@ export function ClinicSettingsGeneralForm({
   const isLocked = readOnly || formState.isSubmitting;
 
   const submit = handleSubmit(async (values) => {
-    if (await onSubmit(values)) {
+    const isSaved = await onSubmit(values);
+    if (isSaved) {
       // The saved values become the new baseline, so the form is clean again.
       reset(values);
     }

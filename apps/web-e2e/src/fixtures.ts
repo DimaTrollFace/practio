@@ -111,7 +111,8 @@ export const signedInTest = test.extend<
   page: async ({ page, context, workerSession, playwright, baseURL }, use) => {
     await page.goto('/');
 
-    if (!(await isSignedIn(page))) {
+    const isSessionValid = await isSignedIn(page);
+    if (!isSessionValid) {
       workerSession.state = await logIn(
         playwright,
         baseURL,
@@ -121,7 +122,8 @@ export const signedInTest = test.extend<
       await context.addCookies(workerSession.state.cookies);
       await page.goto('/');
 
-      if (!(await isSignedIn(page))) {
+      const isSessionRestored = await isSignedIn(page);
+      if (!isSessionRestored) {
         throw new Error('E2E session could not be restored after a new login');
       }
     }

@@ -13,6 +13,8 @@ import { TypeOrmAppointmentRepository } from './typeorm-appointment.repository';
 
 const EMPLOYEE_ID = '11111111-1111-4111-8111-111111111111';
 const PATIENT_ID = '22222222-2222-4222-8222-222222222222';
+const OTHER_EMPLOYEE_ID = '33333333-3333-4333-8333-333333333333';
+const OTHER_PATIENT_ID = '44444444-4444-4444-8444-444444444444';
 const DATABASE = 'practio_test_appointments';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const at = (hours: number, minutes = 0) => hours * 60 + minutes;
@@ -68,14 +70,17 @@ describe('TypeOrmAppointmentRepository', () => {
     });
     await dataSource.initialize();
     // Appointments point at a user and a patient (foreign keys).
-    await dataSource.getRepository(UserOrmEntity).save({
-      id: EMPLOYEE_ID,
-      email: `${EMPLOYEE_ID}@example.com`,
-      passwordHash: 'hash',
-    });
-    await dataSource
-      .getRepository(PatientOrmEntity)
-      .save({ id: PATIENT_ID, firstName: 'Ada', lastName: 'Lovelace' });
+    await dataSource.getRepository(UserOrmEntity).save(
+      [EMPLOYEE_ID, OTHER_EMPLOYEE_ID].map((id) => ({
+        id,
+        email: `${id}@example.com`,
+        passwordHash: 'hash',
+      })),
+    );
+    await dataSource.getRepository(PatientOrmEntity).save([
+      { id: PATIENT_ID, firstName: 'Ada', lastName: 'Lovelace' },
+      { id: OTHER_PATIENT_ID, firstName: 'Alan', lastName: 'Turing' },
+    ]);
     rows = dataSource.getRepository(AppointmentOrmEntity);
     repository = new TypeOrmAppointmentRepository(
       await createTransactionHost(dataSource),
@@ -129,6 +134,51 @@ describe('TypeOrmAppointmentRepository', () => {
       ['2026-11-23', at(14)],
       ['2026-11-29', at(9)],
     ]);
+  });
+
+  it("lists the date's blocking appointments of the employee or the patient", async () => {
+    const create = (overrides: Partial<NewAppointment>) =>
+      repository.create(newAppointment(overrides));
+    const others = {
+      employeeId: OTHER_EMPLOYEE_ID,
+      patientId: OTHER_PATIENT_ID,
+    };
+    const withPatient = await create({
+      ...others,
+      patientId: PATIENT_ID,
+      start: at(14),
+      end: at(15),
+    });
+    const withEmployee = await create({
+      ...others,
+      employeeId: EMPLOYEE_ID,
+      start: at(9),
+      end: at(10),
+    });
+    const excluded = await create({ start: at(11), end: at(12) });
+    await create({ status: AppointmentStatus.Cancelled });
+    await create({ status: AppointmentStatus.NoShow });
+    await create({ date: '2026-11-24' });
+    await create(others);
+
+    const listed = await repository.listBlockingOn({
+      date: '2026-11-23',
+      employeeId: EMPLOYEE_ID,
+      patientId: PATIENT_ID,
+      excludeId: excluded.id,
+    });
+
+    expect(listed.map(({ id }) => id)).toEqual([
+      withEmployee.id,
+      withPatient.id,
+    ]);
+    await expect(
+      repository.listBlockingOn({
+        date: '2026-11-23',
+        employeeId: EMPLOYEE_ID,
+        patientId: PATIENT_ID,
+      }),
+    ).resolves.toHaveLength(3);
   });
 
   it('updates and deletes', async () => {

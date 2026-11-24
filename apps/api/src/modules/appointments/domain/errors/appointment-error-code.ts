@@ -5,6 +5,9 @@ export const APPOINTMENT_ERROR_CODES = [
   'APPOINTMENT_NOT_FOUND',
   'PATIENT_NOT_FOUND',
   'EMPLOYEE_NOT_FOUND',
+  'EMPLOYEE_BUSY',
+  'PATIENT_BUSY',
+  'OUTSIDE_WORKING_HOURS',
 ] as const;
 
 export type AppointmentErrorCode = (typeof APPOINTMENT_ERROR_CODES)[number];

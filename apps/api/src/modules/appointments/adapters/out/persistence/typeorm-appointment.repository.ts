@@ -2,14 +2,16 @@ import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterTypeOrm } from '@nestjs-cls/transactional-adapter-typeorm';
 import { formatTime, isCalendarDate, parseTime } from '@practio/dates';
-import { Between } from 'typeorm';
+import { Between, FindOptionsWhere, In, Not } from 'typeorm';
 import {
   AppointmentRepository,
+  BlockingAppointmentsQuery,
   NewAppointment,
 } from '../../../application/ports/out/appointment.repository';
 import {
   Appointment,
   AppointmentDetails,
+  BLOCKING_STATUSES,
 } from '../../../domain/entities/appointment';
 import { CalendarPeriod } from '../../../domain/value-objects/calendar-period';
 import { AppointmentOrmEntity } from './appointment.orm-entity';
@@ -30,6 +32,28 @@ export class TypeOrmAppointmentRepository implements AppointmentRepository {
       where: { date: Between(from, to) },
       // The id keeps appointments that start together in a fixed order.
       order: { date: 'ASC', startTime: 'ASC', id: 'ASC' },
+    });
+
+    return rows.map(toAppointment);
+  }
+
+  async listBlockingOn({
+    date,
+    employeeId,
+    patientId,
+    excludeId,
+  }: BlockingAppointmentsQuery): Promise<Appointment[]> {
+    const common: FindOptionsWhere<AppointmentOrmEntity> = {
+      date,
+      status: In([...BLOCKING_STATUSES]),
+      ...(excludeId ? { id: Not(excludeId) } : {}),
+    };
+    const rows = await this.appointments.find({
+      where: [
+        { ...common, employeeId },
+        { ...common, patientId },
+      ],
+      order: { startTime: 'ASC', id: 'ASC' },
     });
 
     return rows.map(toAppointment);
