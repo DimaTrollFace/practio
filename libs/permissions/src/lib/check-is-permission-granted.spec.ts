@@ -22,6 +22,8 @@ describe('checkIsPermissionGranted', () => {
     [Role.Doctor, Permission.SettingsManage, false],
     [Role.Doctor, Permission.EmployeesWrite, false],
     [Role.Admin, Permission.PermissionsRead, true],
+    [Role.Admin, Permission.PermissionsWrite, true],
+    [Role.Doctor, Permission.PermissionsWrite, false],
   ])('%s has %s: %s', (role, permission, isExpected) => {
     expect(checkIsPermissionGranted(role, permission)).toBe(isExpected);
   });

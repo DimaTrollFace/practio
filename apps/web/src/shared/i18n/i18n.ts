@@ -345,6 +345,7 @@ i18n.use(initReactI18next).init({
         'permission-employees:write': 'Manage employees',
         'permission-settings:manage': 'Manage settings',
         'permission-permissions:read': 'View permissions',
+        'permission-permissions:write': 'Change roles',
         'pagination-page-size': 'Rows per page',
         'pagination-range': '{{from}}–{{to}} of {{count}}',
         'filter-panel-open': 'Filters',
