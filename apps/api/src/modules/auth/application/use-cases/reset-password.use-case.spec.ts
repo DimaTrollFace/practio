@@ -6,13 +6,21 @@ import { InvalidPasswordResetTokenError } from '../../domain/errors/invalid-pass
 import { PasswordUnchangedError } from '../../domain/errors/password-unchanged.error';
 import { PasswordHasher } from '../ports/out/password-hasher';
 import {
-  CompletePasswordResetInput,
-  PasswordResetCompletion,
-} from '../ports/out/password-reset-completion';
-import { PasswordResetTokenRepository } from '../ports/out/password-reset-token.repository';
+  ConsumePasswordResetTokenInput,
+  PasswordResetTokenRepository,
+} from '../ports/out/password-reset-token.repository';
+import {
+  RefreshSessionRepository,
+  RevokeUserSessionsInput,
+} from '../ports/out/refresh-session.repository';
 import { TokenDigest } from '../ports/out/token-digest';
 import { UserLookup } from '../ports/out/user-lookup';
+import {
+  UpdatePasswordHashInput,
+  UserPasswordWriter,
+} from '../ports/out/user-password-writer';
 import { ResetPasswordUseCase } from './reset-password.use-case';
+import { FakeTransactionRunner } from './transaction-runner.fake';
 
 const NOW = new Date('2026-11-09T12:00:00.000Z');
 const RAW_TOKEN = 'raw-token';
@@ -75,18 +83,33 @@ class FakePasswordHasher implements PasswordHasher {
   }
 }
 
+// A write and whether it ran inside TransactionRunner.run.
+interface Recorded<T> {
+  input: T;
+  isInTransaction: boolean;
+}
+
 class FakePasswordResetTokenRepository implements PasswordResetTokenRepository {
   private readonly rows: PasswordResetToken[];
+  readonly consumed: Recorded<ConsumePasswordResetTokenInput>[] = [];
 
-  constructor(rows: readonly PasswordResetToken[]) {
+  constructor(
+    rows: readonly PasswordResetToken[],
+    private readonly transactions: FakeTransactionRunner,
+    private readonly operations: string[],
+  ) {
     this.rows = rows.map((row) => ({ ...row }));
   }
 
-  remove(id: string): boolean {
-    const index = this.rows.findIndex((row) => row.id === id);
+  async consume(input: ConsumePasswordResetTokenInput): Promise<boolean> {
+    this.operations.push('consume');
+    const index = this.rows.findIndex(
+      (row) => row.id === input.id && row.userId === input.userId,
+    );
     if (index < 0) return false;
 
     this.rows.splice(index, 1);
+    this.consumed.push({ input, isInTransaction: this.transactions.isActive });
     return true;
   }
 
@@ -102,45 +125,102 @@ class FakePasswordResetTokenRepository implements PasswordResetTokenRepository {
   }
 }
 
-class FakePasswordResetCompletion implements PasswordResetCompletion {
-  readonly completions: CompletePasswordResetInput[] = [];
+class FakePasswordWriter implements UserPasswordWriter {
+  readonly writes: Recorded<UpdatePasswordHashInput>[] = [];
 
   constructor(
-    private readonly tokens: FakePasswordResetTokenRepository,
+    private readonly transactions: FakeTransactionRunner,
+    private readonly operations: string[],
+    private readonly isAccountPresent: boolean,
+  ) {}
+
+  async updatePasswordHash(input: UpdatePasswordHashInput): Promise<boolean> {
+    this.operations.push('updatePasswordHash');
+    if (!this.isAccountPresent) return false;
+
+    this.writes.push({ input, isInTransaction: this.transactions.isActive });
+    return true;
+  }
+}
+
+// Only revokeUserSessions is used when resetting a password.
+class FakeRefreshSessionRepository implements RefreshSessionRepository {
+  readonly revocations: Recorded<RevokeUserSessionsInput>[] = [];
+
+  constructor(
+    private readonly transactions: FakeTransactionRunner,
     private readonly operations: string[],
   ) {}
 
-  async complete(input: CompletePasswordResetInput): Promise<boolean> {
-    this.operations.push('complete');
-    if (!this.tokens.remove(input.tokenId)) return false;
+  async revokeUserSessions(input: RevokeUserSessionsInput): Promise<void> {
+    this.operations.push('revokeUserSessions');
+    this.revocations.push({
+      input,
+      isInTransaction: this.transactions.isActive,
+    });
+  }
 
-    this.completions.push(input);
-    return true;
+  async save(): Promise<void> {
+    throw new Error('save is not used when resetting a password');
+  }
+
+  async findByTokenHash(): Promise<never> {
+    throw new Error('findByTokenHash is not used when resetting a password');
+  }
+
+  async findFamilyHead(): Promise<never> {
+    throw new Error('findFamilyHead is not used when resetting a password');
+  }
+
+  async rotate(): Promise<boolean> {
+    throw new Error('rotate is not used when resetting a password');
+  }
+
+  async revokeFamily(): Promise<void> {
+    throw new Error('revokeFamily is not used when resetting a password');
+  }
+
+  async deleteExpired(): Promise<void> {
+    throw new Error('deleteExpired is not used when resetting a password');
   }
 }
 
 function createUseCase(options: {
   users?: readonly AuthUser[];
   tokens?: readonly PasswordResetToken[];
+  isAccountPresent?: boolean;
 }) {
   const operations: string[] = [];
+  const transactions = new FakeTransactionRunner();
   const digest = new FakeTokenDigest(operations);
-  const tokens = new FakePasswordResetTokenRepository(options.tokens ?? []);
+  const tokens = new FakePasswordResetTokenRepository(
+    options.tokens ?? [],
+    transactions,
+    operations,
+  );
   const passwords = new FakePasswordHasher(operations);
-  const completion = new FakePasswordResetCompletion(tokens, operations);
+  const passwordWriter = new FakePasswordWriter(
+    transactions,
+    operations,
+    options.isAccountPresent ?? true,
+  );
+  const sessions = new FakeRefreshSessionRepository(transactions, operations);
 
   return {
-    useCase: new ResetPasswordUseCase(
-      tokens,
-      digest,
-      new FakeUserLookup(options.users ?? []),
+    useCase: new ResetPasswordUseCase({
+      resetTokens: tokens,
+      tokenDigest: digest,
+      users: new FakeUserLookup(options.users ?? []),
       passwords,
-      completion,
-    ),
+      passwordWriter,
+      sessions,
+      transactions,
+    }),
     digest,
     tokens,
     passwords,
-    completion,
+    passwordWriter,
+    sessions,
     operations,
   };
 }
@@ -151,13 +231,13 @@ describe('ResetPasswordUseCase', () => {
   });
 
   it('writes nothing for an unknown token', async () => {
-    const { useCase, completion } = createUseCase({});
+    const { useCase, passwordWriter } = createUseCase({});
 
     await expect(
       useCase.execute({ token: RAW_TOKEN, password: NEW_PASSWORD }),
     ).rejects.toBeInstanceOf(InvalidPasswordResetTokenError);
 
-    expect(completion.completions).toEqual([]);
+    expect(passwordWriter.writes).toEqual([]);
   });
 
   it.each([
@@ -168,7 +248,7 @@ describe('ResetPasswordUseCase', () => {
     vi.setSystemTime(NOW);
     const user = buildAuthUser();
     const digest = new FakeTokenDigest([]);
-    const { useCase, completion } = createUseCase({
+    const { useCase, passwordWriter } = createUseCase({
       users: [user],
       tokens: [
         buildToken(user, digest, {
@@ -181,7 +261,7 @@ describe('ResetPasswordUseCase', () => {
       useCase.execute({ token: RAW_TOKEN, password: NEW_PASSWORD }),
     ).rejects.toBeInstanceOf(InvalidPasswordResetTokenError);
 
-    expect(completion.completions).toEqual([]);
+    expect(passwordWriter.writes).toEqual([]);
   });
 
   it('writes nothing when the account no longer exists', async () => {
@@ -189,7 +269,7 @@ describe('ResetPasswordUseCase', () => {
     vi.setSystemTime(NOW);
     const deleted = buildAuthUser();
     const digest = new FakeTokenDigest([]);
-    const { useCase, completion } = createUseCase({
+    const { useCase, passwordWriter } = createUseCase({
       users: [],
       tokens: [buildToken(deleted, digest)],
     });
@@ -198,7 +278,7 @@ describe('ResetPasswordUseCase', () => {
       useCase.execute({ token: RAW_TOKEN, password: NEW_PASSWORD }),
     ).rejects.toBeInstanceOf(InvalidPasswordResetTokenError);
 
-    expect(completion.completions).toEqual([]);
+    expect(passwordWriter.writes).toEqual([]);
   });
 
   it('writes nothing when the password is unchanged', async () => {
@@ -206,7 +286,7 @@ describe('ResetPasswordUseCase', () => {
     vi.setSystemTime(NOW);
     const user = buildAuthUser();
     const digest = new FakeTokenDigest([]);
-    const { useCase, completion, passwords } = createUseCase({
+    const { useCase, passwordWriter, passwords } = createUseCase({
       users: [user],
       tokens: [buildToken(user, digest)],
     });
@@ -218,19 +298,20 @@ describe('ResetPasswordUseCase', () => {
     expect(passwords.comparisons).toEqual([
       { password: CURRENT_PASSWORD, hash: user.passwordHash },
     ]);
-    expect(completion.completions).toEqual([]);
+    expect(passwordWriter.writes).toEqual([]);
   });
 
-  it('completes the reset with the new hash for that token and user', async () => {
+  it('consumes the token, writes the hash and revokes every session in one transaction', async () => {
     vi.useFakeTimers();
     vi.setSystemTime(NOW);
     const user = buildAuthUser();
     const digest = new FakeTokenDigest([]);
     const token = buildToken(user, digest);
-    const { useCase, completion, tokens, operations } = createUseCase({
-      users: [user],
-      tokens: [token],
-    });
+    const { useCase, tokens, passwordWriter, sessions, operations } =
+      createUseCase({
+        users: [user],
+        tokens: [token],
+      });
 
     await useCase.execute({ token: RAW_TOKEN, password: NEW_PASSWORD });
 
@@ -238,16 +319,45 @@ describe('ResetPasswordUseCase', () => {
       'digest',
       'checkIsMatching',
       'hash',
-      'complete',
+      'consume',
+      'updatePasswordHash',
+      'revokeUserSessions',
     ]);
-    expect(completion.completions).toEqual([
+    expect(tokens.consumed).toEqual([
+      { input: { id: token.id, userId: user.id }, isInTransaction: true },
+    ]);
+    expect(passwordWriter.writes).toEqual([
       {
-        tokenId: token.id,
-        userId: user.id,
-        passwordHash: `hashed:${NEW_PASSWORD}`,
+        input: { userId: user.id, passwordHash: `hashed:${NEW_PASSWORD}` },
+        isInTransaction: true,
+      },
+    ]);
+    expect(sessions.revocations).toEqual([
+      {
+        input: { userId: user.id, exceptFamilyId: null },
+        isInTransaction: true,
       },
     ]);
     await expect(tokens.findByTokenHash(token.tokenHash)).resolves.toBeNull();
+  });
+
+  // The throw rolls the consumed token back in the real runner.
+  it('revokes no session when the account is deleted before the write', async () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(NOW);
+    const user = buildAuthUser();
+    const digest = new FakeTokenDigest([]);
+    const { useCase, sessions } = createUseCase({
+      users: [user],
+      tokens: [buildToken(user, digest)],
+      isAccountPresent: false,
+    });
+
+    await expect(
+      useCase.execute({ token: RAW_TOKEN, password: NEW_PASSWORD }),
+    ).rejects.toBeInstanceOf(InvalidPasswordResetTokenError);
+
+    expect(sessions.revocations).toEqual([]);
   });
 
   it('rejects the second of two concurrent resets with the same token', async () => {
@@ -255,7 +365,7 @@ describe('ResetPasswordUseCase', () => {
     vi.setSystemTime(NOW);
     const user = buildAuthUser();
     const digest = new FakeTokenDigest([]);
-    const { useCase, completion } = createUseCase({
+    const { useCase, passwordWriter } = createUseCase({
       users: [user],
       tokens: [buildToken(user, digest)],
     });
@@ -272,6 +382,6 @@ describe('ResetPasswordUseCase', () => {
     expect(results[1]).toMatchObject({
       reason: expect.any(InvalidPasswordResetTokenError),
     });
-    expect(completion.completions).toHaveLength(1);
+    expect(passwordWriter.writes).toHaveLength(1);
   });
 });

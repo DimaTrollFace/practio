@@ -69,6 +69,10 @@ class FakePasswordResetTokenRepository implements PasswordResetTokenRepository {
   async findByTokenHash(): Promise<PasswordResetToken | null> {
     return null;
   }
+
+  async consume(): Promise<boolean> {
+    throw new Error('consume is not used when requesting a reset');
+  }
 }
 
 class FakePasswordResetConfig implements PasswordResetConfig {

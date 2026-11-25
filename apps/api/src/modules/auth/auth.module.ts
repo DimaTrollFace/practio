@@ -14,7 +14,6 @@ import { EnvPasswordResetConfig } from './adapters/out/config/env-password-reset
 import { LoggingPasswordResetNotifier } from './adapters/out/mail/logging-password-reset-notifier';
 import { PasswordResetTokenOrmEntity } from './adapters/out/persistence/password-reset-token.orm-entity';
 import { RefreshSessionOrmEntity } from './adapters/out/persistence/refresh-session.orm-entity';
-import { TypeOrmPasswordResetCompletion } from './adapters/out/persistence/typeorm-password-reset-completion';
 import { TypeOrmPasswordResetTokenRepository } from './adapters/out/persistence/typeorm-password-reset-token.repository';
 import { TypeOrmRefreshSessionRepository } from './adapters/out/persistence/typeorm-refresh-session.repository';
 import { BcryptPasswordHasher } from './adapters/out/security/bcrypt-password-hasher';
@@ -56,10 +55,6 @@ import {
   PASSWORD_RESET_CONFIG,
   PasswordResetConfig,
 } from './application/ports/out/password-reset-config';
-import {
-  PASSWORD_RESET_COMPLETION,
-  PasswordResetCompletion,
-} from './application/ports/out/password-reset-completion';
 import {
   PASSWORD_RESET_NOTIFIER,
   PasswordResetNotifier,
@@ -117,10 +112,6 @@ import { RotateRefreshTokenUseCase } from './application/use-cases/rotate-refres
     {
       provide: PASSWORD_RESET_TOKEN_REPOSITORY,
       useClass: TypeOrmPasswordResetTokenRepository,
-    },
-    {
-      provide: PASSWORD_RESET_COMPLETION,
-      useClass: TypeOrmPasswordResetCompletion,
     },
     {
       provide: GetCurrentUserUseCase,
@@ -212,24 +203,30 @@ import { RotateRefreshTokenUseCase } from './application/use-cases/rotate-refres
       provide: ResetPasswordUseCase,
       useFactory: (
         resetTokens: PasswordResetTokenRepository,
-        digest: TokenDigest,
+        tokenDigest: TokenDigest,
         users: UserLookup,
         passwords: PasswordHasher,
-        completion: PasswordResetCompletion,
+        passwordWriter: UserPasswordWriter,
+        sessions: RefreshSessionRepository,
+        transactions: TransactionRunner,
       ) =>
-        new ResetPasswordUseCase(
+        new ResetPasswordUseCase({
           resetTokens,
-          digest,
+          tokenDigest,
           users,
           passwords,
-          completion,
-        ),
+          passwordWriter,
+          sessions,
+          transactions,
+        }),
       inject: [
         PASSWORD_RESET_TOKEN_REPOSITORY,
         TOKEN_DIGEST,
         USER_LOOKUP,
         PASSWORD_HASHER,
-        PASSWORD_RESET_COMPLETION,
+        USER_PASSWORD_WRITER,
+        REFRESH_SESSION_REPOSITORY,
+        TRANSACTION_RUNNER,
       ],
     },
     {

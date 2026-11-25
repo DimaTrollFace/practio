@@ -1,5 +1,7 @@
 import 'reflect-metadata';
 import { ensureDatabase } from '@practio/testing-db';
+import type { TransactionHost } from '@nestjs-cls/transactional';
+import type { TransactionalAdapterTypeOrm } from '@nestjs-cls/transactional-adapter-typeorm';
 import { DataSource, Repository } from 'typeorm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createTransactionHost } from '../../../../../shared/database/testing/create-transaction-host';
@@ -52,6 +54,7 @@ describe('TypeOrmPasswordResetTokenRepository', () => {
   let dataSource: DataSource;
   let rows: Repository<PasswordResetTokenOrmEntity>;
   let repository: TypeOrmPasswordResetTokenRepository;
+  let txHost: TransactionHost<TransactionalAdapterTypeOrm>;
 
   beforeAll(async () => {
     await ensureDatabase(DATABASE);
@@ -72,9 +75,8 @@ describe('TypeOrmPasswordResetTokenRepository', () => {
     await dataSource.initialize();
     await seedUsers(dataSource);
     rows = dataSource.getRepository(PasswordResetTokenOrmEntity);
-    repository = new TypeOrmPasswordResetTokenRepository(
-      await createTransactionHost(dataSource),
-    );
+    txHost = await createTransactionHost(dataSource);
+    repository = new TypeOrmPasswordResetTokenRepository(txHost);
   }, 30_000);
 
   afterAll(async () => {
@@ -116,6 +118,97 @@ describe('TypeOrmPasswordResetTokenRepository', () => {
         tokenHash: other.tokenHash,
         expiresAt: EXPIRES_AT,
       });
+    });
+  });
+
+  describe('consume', () => {
+    const HOUR_MS = 60 * 60 * 1000;
+
+    async function saveToken(overrides: Partial<NewPasswordResetToken> = {}) {
+      const token = createToken({
+        expiresAt: new Date(Date.now() + HOUR_MS),
+        ...overrides,
+      });
+      await repository.replace(token);
+      const stored = await repository.findByTokenHash(token.tokenHash);
+      if (!stored) throw new Error('The token was not saved.');
+
+      return stored;
+    }
+
+    it("deletes the user's token", async () => {
+      const token = await saveToken();
+      const other = await saveToken({ userId: OTHER_USER_ID });
+
+      const isConsumed = await repository.consume({
+        id: token.id,
+        userId: USER_ID,
+      });
+
+      expect(isConsumed).toBe(true);
+      await expect(
+        repository.findByTokenHash(token.tokenHash),
+      ).resolves.toBeNull();
+      await expect(
+        repository.findByTokenHash(other.tokenHash),
+      ).resolves.toEqual(other);
+    });
+
+    it('keeps a token that belongs to another user', async () => {
+      const token = await saveToken();
+
+      const isConsumed = await repository.consume({
+        id: token.id,
+        userId: OTHER_USER_ID,
+      });
+
+      expect(isConsumed).toBe(false);
+      await expect(
+        repository.findByTokenHash(token.tokenHash),
+      ).resolves.toEqual(token);
+    });
+
+    it('keeps an expired token', async () => {
+      const token = await saveToken({ expiresAt: new Date(Date.now() - 1000) });
+
+      const isConsumed = await repository.consume({
+        id: token.id,
+        userId: USER_ID,
+      });
+
+      expect(isConsumed).toBe(false);
+      await expect(
+        repository.findByTokenHash(token.tokenHash),
+      ).resolves.toEqual(token);
+    });
+
+    it('lets only one of two concurrent transactions consume the token', async () => {
+      const token = await saveToken();
+
+      const results = await Promise.all(
+        [1, 2].map(() =>
+          txHost.withTransaction(() =>
+            repository.consume({ id: token.id, userId: USER_ID }),
+          ),
+        ),
+      );
+
+      expect(results.filter(Boolean)).toHaveLength(1);
+    });
+
+    it('keeps the token when the transaction rolls back', async () => {
+      const token = await saveToken();
+
+      await expect(
+        txHost.withTransaction(async () => {
+          await repository.consume({ id: token.id, userId: USER_ID });
+          throw new Error('a later write failed');
+        }),
+      ).rejects.toThrow('a later write failed');
+
+      await expect(
+        repository.findByTokenHash(token.tokenHash),
+      ).resolves.toEqual(token);
     });
   });
 });

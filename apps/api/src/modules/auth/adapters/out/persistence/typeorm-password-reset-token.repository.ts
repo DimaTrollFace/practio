@@ -1,7 +1,9 @@
 import { Injectable } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterTypeOrm } from '@nestjs-cls/transactional-adapter-typeorm';
+import { MoreThan } from 'typeorm';
 import {
+  ConsumePasswordResetTokenInput,
   NewPasswordResetToken,
   PasswordResetTokenRepository,
 } from '../../../application/ports/out/password-reset-token.repository';
@@ -37,6 +39,18 @@ export class TypeOrmPasswordResetTokenRepository
         }),
       );
     });
+  }
+
+  async consume(input: ConsumePasswordResetTokenInput): Promise<boolean> {
+    const { id, userId } = input;
+    const result = await this.tokens.delete({
+      id,
+      userId,
+      expiresAt: MoreThan(new Date()),
+    });
+    const affected = result.affected ?? 0;
+
+    return affected > 0;
   }
 
   async findByTokenHash(tokenHash: string): Promise<PasswordResetToken | null> {
