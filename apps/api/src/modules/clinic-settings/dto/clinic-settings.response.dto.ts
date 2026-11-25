@@ -1,5 +1,5 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { CALENDAR_STEP_MINUTES } from '../clinic-settings.orm-entity';
+import { CALENDAR_STEP_MINUTES } from '@practio/dates';
 
 export class ClinicSettingsResponseDto {
   @ApiProperty({

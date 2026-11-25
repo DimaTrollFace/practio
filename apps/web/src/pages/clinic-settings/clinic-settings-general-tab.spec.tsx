@@ -1,4 +1,4 @@
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { createMemoryRouter, RouterProvider } from 'react-router';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { baseApi, clearAccessToken } from '@/shared/api';
@@ -28,6 +28,9 @@ const settings = {
   timeZone: 'Europe/Warsaw',
   title: 'Practio Clinic',
   description: 'Family clinic in Kyiv.',
+  calendarStartTime: '08:00',
+  calendarEndTime: '20:00',
+  calendarStepMinutes: 30,
   updatedAt: '2026-01-02T03:04:05.000Z',
 };
 
@@ -102,6 +105,14 @@ function renderPage() {
 const textbox = (testId: string) =>
   within(screen.getByTestId(testId)).getByRole('textbox') as HTMLInputElement;
 
+// MUI's time field keeps its value in a hidden input under the sections.
+const timeInput = (testId: string) =>
+  screen.getByTestId(testId).querySelector('input') as HTMLInputElement;
+
+// An Autocomplete: its input is a combobox, not a textbox.
+const combobox = (testId: string) =>
+  within(screen.getByTestId(testId)).getByRole('combobox') as HTMLInputElement;
+
 const form = () => screen.findByTestId('clinic-settings-general-form');
 
 const button = (testId: string) =>
@@ -139,14 +150,15 @@ describe('ClinicSettingsGeneralTab', () => {
     expect(textbox('clinic-settings-description').value).toBe(
       'Family clinic in Kyiv.',
     );
-    // An Autocomplete: its input is a combobox, not a textbox.
-    expect(
-      (
-        within(screen.getByTestId('clinic-settings-time-zone')).getByRole(
-          'combobox',
-        ) as HTMLInputElement
-      ).value,
-    ).toBe('Europe/Warsaw');
+    expect(combobox('clinic-settings-time-zone').value).toBe('Europe/Warsaw');
+    expect(timeInput('clinic-settings-calendar-start-time').value).toBe(
+      '08:00',
+    );
+    expect(timeInput('clinic-settings-calendar-end-time').value).toBe('20:00');
+    // Tests run in cimode, so the option label is its translation key.
+    expect(combobox('clinic-settings-calendar-step').value).toBe(
+      'appointment-duration-minutes',
+    );
   });
 
   it('saves the changes', async () => {
@@ -164,6 +176,9 @@ describe('ClinicSettingsGeneralTab', () => {
       title: 'Kyiv Clinic',
       description: 'Family clinic in Kyiv.',
       timeZone: 'Europe/Warsaw',
+      calendarStartTime: '08:00',
+      calendarEndTime: '20:00',
+      calendarStepMinutes: 30,
     });
     // Saved, so there is nothing left to cancel.
     await waitFor(() =>
@@ -181,6 +196,47 @@ describe('ClinicSettingsGeneralTab', () => {
     await user.click(button('clinic-settings-submit'));
 
     expect(await screen.findByText('rule-required')).toBeTruthy();
+    expect(patchRequests()).toHaveLength(0);
+  });
+
+  it('saves the calendar settings', async () => {
+    const user = setupUser();
+    respond();
+    renderPage();
+    await editableForm();
+
+    fireEvent.change(timeInput('clinic-settings-calendar-start-time'), {
+      target: { value: '07:30' },
+    });
+    fireEvent.change(timeInput('clinic-settings-calendar-end-time'), {
+      target: { value: '21:00' },
+    });
+    await user.click(combobox('clinic-settings-calendar-step'));
+    // In display order: 5, 10, 15, 20, 30, 60.
+    const fifteenMinutes = screen.getAllByRole('option')[2];
+    await user.click(fifteenMinutes);
+    await user.click(button('clinic-settings-submit'));
+
+    await waitFor(() => expect(patchRequests()).toHaveLength(1));
+    await expect(patchRequests()[0].json()).resolves.toMatchObject({
+      calendarStartTime: '07:30',
+      calendarEndTime: '21:00',
+      calendarStepMinutes: 15,
+    });
+  });
+
+  it('does not send a calendar end before its start', async () => {
+    const user = setupUser();
+    respond();
+    renderPage();
+    await editableForm();
+
+    fireEvent.change(timeInput('clinic-settings-calendar-end-time'), {
+      target: { value: '07:00' },
+    });
+    await user.click(button('clinic-settings-submit'));
+
+    expect(await screen.findByText('calendar-end-after-start')).toBeTruthy();
     expect(patchRequests()).toHaveLength(0);
   });
 
@@ -222,6 +278,7 @@ describe('ClinicSettingsGeneralTab', () => {
     await form();
     expect(button('clinic-settings-submit').disabled).toBe(true);
     expect(textbox('clinic-settings-title-input').readOnly).toBe(true);
+    expect(combobox('clinic-settings-calendar-step').readOnly).toBe(true);
   });
 
   it('offers a retry when the settings did not load', async () => {

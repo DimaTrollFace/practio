@@ -1,8 +1,8 @@
+import { CALENDAR_STEP_MINUTES } from '@practio/dates';
 import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { describe, expect, it } from 'vitest';
 import {
-  CALENDAR_STEP_MINUTES,
   DESCRIPTION_MAX_LENGTH,
   TITLE_MAX_LENGTH,
 } from '../clinic-settings.orm-entity';

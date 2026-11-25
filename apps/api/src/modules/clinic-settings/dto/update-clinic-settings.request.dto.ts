@@ -1,5 +1,5 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { TIME_PATTERN } from '@practio/dates';
+import { CALENDAR_STEP_MINUTES, TIME_PATTERN } from '@practio/dates';
 import { Transform } from 'class-transformer';
 import {
   IsIn,
@@ -12,7 +12,6 @@ import {
   ValidateIf,
 } from 'class-validator';
 import {
-  CALENDAR_STEP_MINUTES,
   DESCRIPTION_MAX_LENGTH,
   TITLE_MAX_LENGTH,
 } from '../clinic-settings.orm-entity';
