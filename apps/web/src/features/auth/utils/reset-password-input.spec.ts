@@ -29,7 +29,7 @@ describe('resetPasswordInputSchema', () => {
         password: 'short',
         confirmPassword: 'short',
       }),
-    ).rejects.toMatchObject({ message: 'reset-password-min-length' });
+    ).rejects.toMatchObject({ message: 'password-min-length' });
   });
 
   it.each([
@@ -41,7 +41,7 @@ describe('resetPasswordInputSchema', () => {
         password,
         confirmPassword: password,
       }),
-    ).rejects.toMatchObject({ message: 'reset-password-max-length' });
+    ).rejects.toMatchObject({ message: 'password-max-length' });
   });
 
   it('rejects a missing confirmation', async () => {
@@ -59,6 +59,6 @@ describe('resetPasswordInputSchema', () => {
         password: 'new-secret',
         confirmPassword: 'other-secret',
       }),
-    ).rejects.toMatchObject({ message: 'reset-password-mismatch' });
+    ).rejects.toMatchObject({ message: 'password-mismatch' });
   });
 });

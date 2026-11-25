@@ -9,13 +9,13 @@ import { routes } from '@/shared/config/routes';
 import { useFieldProps } from '@/shared/hooks/use-field-props';
 import { useTranslate } from '@/shared/i18n';
 import { isRtkApiError } from '@/shared/api';
-import { apiErrorCode } from '../api/api-error-code';
+import { InputPassword } from '@/shared/components/input-password';
+import { apiErrorCode } from '@/entities/session';
 import { useResetPasswordMutation } from '../api/auth-api';
 import {
   resetPasswordInputDefaults,
   resetPasswordInputSchema,
 } from '../utils/reset-password-input';
-import { InputPassword } from './input-password';
 
 // Built once: a new resolver each render is wasted work.
 const resolver = yupResolver(resetPasswordInputSchema);

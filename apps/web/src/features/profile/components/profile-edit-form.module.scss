@@ -1,0 +1,6 @@
+// Fills the tab's height; the spinner overlays its nearest positioned parent.
+.loading {
+  position: relative;
+  flex: 1;
+  min-height: 16rem;
+}

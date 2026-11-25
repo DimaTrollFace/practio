@@ -20,6 +20,22 @@ export interface paths {
     patch?: never;
     trace?: never;
   };
+  '/api/auth/change-password': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post: operations['AuthController_changePassword'];
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
   '/api/auth/login': {
     parameters: {
       query?: never;
@@ -114,6 +130,22 @@ export interface paths {
     options?: never;
     head?: never;
     patch?: never;
+    trace?: never;
+  };
+  '/api/users/me': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get?: never;
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch: operations['UsersController_updateMe'];
     trace?: never;
   };
   '/api/users/{id}': {
@@ -371,6 +403,28 @@ export interface components {
       lastName: string;
       role: components['schemas']['Role'];
     };
+    ChangePasswordRequestDto: {
+      /** @example current-password */
+      currentPassword: string;
+      /**
+       * @description At most 72 bytes in UTF-8.
+       * @example new-password
+       */
+      newPassword: string;
+    };
+    /** @enum {string} */
+    AuthErrorCode:
+      | 'INVALID_CREDENTIALS'
+      | 'INVALID_REFRESH_TOKEN'
+      | 'USER_NOT_FOUND'
+      | 'INVALID_PASSWORD_RESET_TOKEN'
+      | 'PASSWORD_UNCHANGED'
+      | 'INVALID_CURRENT_PASSWORD';
+    AuthErrorResponseDto: {
+      statusCode: number;
+      code: components['schemas']['AuthErrorCode'];
+      message: string;
+    };
     LoginRequestDto: {
       /** @example user@example.com */
       email: string;
@@ -379,18 +433,6 @@ export interface components {
     };
     LoginResponseDto: {
       accessToken: string;
-    };
-    /** @enum {string} */
-    AuthErrorCode:
-      | 'INVALID_CREDENTIALS'
-      | 'INVALID_REFRESH_TOKEN'
-      | 'USER_NOT_FOUND'
-      | 'INVALID_PASSWORD_RESET_TOKEN'
-      | 'PASSWORD_UNCHANGED';
-    AuthErrorResponseDto: {
-      statusCode: number;
-      code: components['schemas']['AuthErrorCode'];
-      message: string;
     };
     ForgotPasswordRequestDto: {
       /** @example user@example.com */
@@ -864,6 +906,51 @@ export interface operations {
       };
     };
   };
+  AuthController_changePassword: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['ChangePasswordRequestDto'];
+      };
+    };
+    responses: {
+      /** @description Password changed. Other devices lose their refresh sessions; their access tokens work until they expire. */
+      204: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Invalid body, a wrong current password, or the password is unchanged. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['AuthErrorResponseDto'];
+        };
+      };
+      /** @description Missing or invalid access token, or the account no longer exists. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Too Many Requests */
+      429: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   AuthController_login: {
     parameters: {
       query?: never;
@@ -1121,6 +1208,65 @@ export interface operations {
       };
     };
   };
+  UsersController_updateMe: {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody: {
+      content: {
+        'application/json': components['schemas']['UpdateUserRequestDto'];
+      };
+    };
+    responses: {
+      /** @description The caller after the change. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['UserListItemResponseDto'];
+        };
+      };
+      /** @description Invalid body. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing or invalid access token. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The role changes, and the caller lacks permissions:write. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The account no longer exists. */
+      404: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The email is already taken, or the change would leave no admin. */
+      409: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
   UsersController_get: {
     parameters: {
       query?: never;
@@ -1264,7 +1410,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description The role lacks employees:write. */
+      /** @description The role lacks employees:write, or the role changes and it lacks permissions:write. */
       403: {
         headers: {
           [name: string]: unknown;
@@ -1278,7 +1424,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description The email is already taken. */
+      /** @description The email is already taken, or the change would leave no admin. */
       409: {
         headers: {
           [name: string]: unknown;
@@ -2719,6 +2865,7 @@ export const authErrorCodeValues: ReadonlyArray<
   'USER_NOT_FOUND',
   'INVALID_PASSWORD_RESET_TOKEN',
   'PASSWORD_UNCHANGED',
+  'INVALID_CURRENT_PASSWORD',
 ];
 export const userSortFieldValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['UserSortField']

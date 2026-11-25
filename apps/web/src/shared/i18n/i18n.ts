@@ -71,10 +71,10 @@ i18n.use(initReactI18next).init({
         'reset-password-confirm': 'Confirm password',
         'reset-password-submit': 'Update password',
         'reset-password-back': 'Back to sign in',
-        'reset-password-min-length': 'Use at least 8 characters.',
-        'reset-password-max-length':
+        'password-min-length': 'Use at least 8 characters.',
+        'password-max-length':
           'Too long. Use at most 72 characters, fewer with accents or emoji.',
-        'reset-password-mismatch': 'Passwords do not match.',
+        'password-mismatch': 'Passwords do not match.',
         'reset-password-invalid-token':
           'This reset link is invalid or has expired.',
         'reset-password-unchanged': 'Choose a different password.',
@@ -148,6 +148,40 @@ i18n.use(initReactI18next).init({
         'employee-save-submit': 'Save changes',
         'employee-saved': 'Changes saved.',
         'employee-save-failed': 'Could not save the changes. Try again.',
+        'profile-title': 'My profile',
+        'profile-tabs-label': 'Profile sections',
+        'profile-tab-general': 'General',
+        'profile-tab-security': 'Security',
+        'profile-form-section': 'Personal information',
+        'profile-form-hint':
+          'Your name and the email you sign in with. Only an admin can change roles.',
+        'profile-cancel': 'Cancel',
+        'profile-save-submit': 'Save changes',
+        'profile-saved': 'Changes saved.',
+        'profile-save-failed': 'Could not save the changes. Try again.',
+        'profile-email-taken': 'Another user already has this email.',
+        'profile-last-admin':
+          'The clinic needs at least one admin. Make someone else an admin first.',
+        'profile-load-failed-title': "Couldn't load your profile",
+        'profile-load-failed': 'Check your connection and try again.',
+        'profile-password-section': 'Password',
+        'profile-password-hint':
+          'Use at least 8 characters. Other devices will be signed out.',
+        'profile-password-submit': 'Change password',
+        'profile-password-changed':
+          'Password changed. Other devices were signed out.',
+        'profile-current-password-wrong': 'The current password is wrong.',
+        'profile-password-unchanged': 'Choose a different password.',
+        'profile-password-too-many-requests':
+          'Too many attempts. Wait a few minutes and try again.',
+        'profile-password-change-failed':
+          'Could not change the password. Try again.',
+        'current-password-label': 'Current password',
+        'current-password-placeholder': '',
+        'new-password-label': 'New password',
+        'new-password-placeholder': '',
+        'confirm-password-label': 'Repeat new password',
+        'confirm-password-placeholder': '',
         'clinic-settings-title': 'Clinic settings',
         'clinic-settings-tabs-label': 'Clinic settings sections',
         'clinic-settings-tab-general': 'General',

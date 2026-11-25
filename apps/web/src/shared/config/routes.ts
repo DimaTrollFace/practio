@@ -74,8 +74,17 @@ export const routes = route({
     permissions: route({
       path: 'permissions',
     }),
+    // The signed-in user's own account; each tab is a child route.
     profile: route({
       path: 'profile',
+      children: {
+        general: route({
+          path: 'general',
+        }),
+        security: route({
+          path: 'security',
+        }),
+      },
     }),
   },
 });

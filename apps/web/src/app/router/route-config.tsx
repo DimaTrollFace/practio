@@ -24,6 +24,11 @@ import {
   loadPatientsPage,
 } from '@/pages/patients';
 import { loadPermissionsPage } from '@/pages/permissions';
+import {
+  loadProfileGeneralTab,
+  loadProfileLayout,
+  loadProfileSecurityTab,
+} from '@/pages/profile';
 import { App } from '@/app/app';
 import {
   loadLoginLayout,
@@ -237,7 +242,35 @@ export function createRouteConfig(): RouteObject[] {
                 },
                 {
                   path: routes.profile.$path(),
-                  element: null,
+                  lazy: {
+                    Component: loadProfileLayout,
+                  },
+                  children: [
+                    {
+                      // /profile opens its first tab.
+                      index: true,
+                      element: (
+                        <Navigate
+                          to={routes.profile.$.general.$path({
+                            relative: true,
+                          })}
+                          replace
+                        />
+                      ),
+                    },
+                    {
+                      path: routes.profile.general.$path(),
+                      lazy: {
+                        Component: loadProfileGeneralTab,
+                      },
+                    },
+                    {
+                      path: routes.profile.security.$path(),
+                      lazy: {
+                        Component: loadProfileSecurityTab,
+                      },
+                    },
+                  ],
                 },
               ],
             },

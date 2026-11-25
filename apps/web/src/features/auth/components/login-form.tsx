@@ -11,7 +11,7 @@ import { useLazyCurrentUserQuery } from '@/entities/session';
 import { useLoginMutation } from '../api/auth-api';
 import { loginInputDefaults, loginInputSchema } from '../utils/login-input';
 import { InputEmail } from './input-email';
-import { InputPassword } from './input-password';
+import { InputPassword } from '@/shared/components/input-password';
 
 // Built once: a new resolver each render is wasted work.
 const resolver = yupResolver(loginInputSchema);

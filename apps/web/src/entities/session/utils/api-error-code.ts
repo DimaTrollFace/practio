@@ -11,6 +11,7 @@ const AUTH_ERROR_CODES: Record<AuthErrorCode, true> = {
   USER_NOT_FOUND: true,
   INVALID_PASSWORD_RESET_TOKEN: true,
   PASSWORD_UNCHANGED: true,
+  INVALID_CURRENT_PASSWORD: true,
 };
 
 function isAuthErrorCode(value: unknown): value is AuthErrorCode {
