@@ -6,7 +6,10 @@ export {
   isCalendarDate,
   isoDayOfWeek,
 } from './lib/calendar-date.js';
-export { CALENDAR_STEP_MINUTES } from './lib/calendar-step.js';
+export {
+  CALENDAR_STEP_MINUTES,
+  type CalendarStepMinutes,
+} from './lib/calendar-step.js';
 export { DAYS_OF_WEEK, DayOfWeek, isDayOfWeek } from './lib/day-of-week.js';
 export { type ConfigType, type Dayjs, dayjs } from './lib/dayjs.js';
 export {

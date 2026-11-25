@@ -1,5 +1,9 @@
-import { CALENDAR_STEP_MINUTES, TIME_PATTERN } from '@practio/dates';
-import { type InferType, number, object, string } from 'yup';
+import {
+  CALENDAR_STEP_MINUTES,
+  type CalendarStepMinutes,
+  TIME_PATTERN,
+} from '@practio/dates';
+import { type InferType, mixed, object, string } from 'yup';
 import { TIME_ZONES } from '@/shared/hooks/use-source-timezones';
 
 const time = () =>
@@ -27,9 +31,9 @@ export const clinicSettingsInputSchema = object({
       return isEndAfterStart;
     },
   ),
-  calendarStepMinutes: number()
-    .default(30)
+  calendarStepMinutes: mixed<CalendarStepMinutes>()
     .oneOf(CALENDAR_STEP_MINUTES)
+    .default(30)
     .required(),
 });
 

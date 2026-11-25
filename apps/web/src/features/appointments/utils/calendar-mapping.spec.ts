@@ -12,6 +12,7 @@ import {
   checkIsAppointmentLocked,
   checkIsPastInterval,
   toCalendarEvents,
+  toCalendarGrid,
   toCalendarResources,
 } from './calendar-mapping';
 
@@ -363,5 +364,25 @@ describe('checkIsPastInterval', () => {
     expect(
       checkIsPastInterval({ interval: at('2026-11-24', '10:15'), now }),
     ).toBe(false);
+  });
+});
+
+describe('toCalendarGrid', () => {
+  it('turns the clinic settings into minutes', () => {
+    const settings = {
+      timeZone: 'Europe/Kyiv',
+      title: 'Practio',
+      description: '',
+      calendarStartTime: '07:30',
+      calendarEndTime: '21:00',
+      calendarStepMinutes: 15,
+      updatedAt: '2026-01-02T03:04:05.000Z',
+    } as const;
+
+    expect(toCalendarGrid(settings)).toEqual({
+      start: 450,
+      end: 1260,
+      step: 15,
+    });
   });
 });

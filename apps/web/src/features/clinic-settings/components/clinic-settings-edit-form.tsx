@@ -10,10 +10,10 @@ import { useCheckPermission } from '@/entities/session';
 import { InnerPageFooter } from '@/shared/components/inner-page';
 import { Loading } from '@/shared/components/loading';
 import {
+  type ClinicSettings,
   useClinicSettingsQuery,
-  useUpdateClinicSettingsMutation,
-} from '../api/clinic-settings-api';
-import type { ClinicSettings } from '../types/clinic-settings';
+} from '@/entities/clinic-settings';
+import { useUpdateClinicSettingsMutation } from '../api/clinic-settings-api';
 import {
   type ClinicSettingsInput,
   clinicSettingsInputSchema,

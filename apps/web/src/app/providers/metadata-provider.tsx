@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useClinicSettingsQuery } from '@/features/clinic-settings';
+import { useClinicSettingsQuery } from '@/entities/clinic-settings';
 
 // Shown while the settings load or when they fail to load.
 const DEFAULT_TITLE = 'Practio';

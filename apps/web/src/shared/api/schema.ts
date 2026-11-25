@@ -596,6 +596,22 @@ export interface components {
        * @example Family clinic in Kyiv.
        */
       description: string;
+      /**
+       * @description When the calendar grid starts, clinic wall-clock time.
+       * @example 08:00
+       */
+      calendarStartTime: string;
+      /**
+       * @description When the calendar grid ends, clinic wall-clock time. Exclusive; after calendarStartTime.
+       * @example 20:00
+       */
+      calendarEndTime: string;
+      /**
+       * @description Minutes per calendar row.
+       * @example 30
+       * @enum {number}
+       */
+      calendarStepMinutes: 5 | 10 | 15 | 20 | 30 | 60;
       /** Format: date-time */
       updatedAt: string;
     };
@@ -615,6 +631,22 @@ export interface components {
        * @example Family clinic in Kyiv.
        */
       description?: string;
+      /**
+       * @description When the calendar grid starts, clinic wall-clock time. Must stay before calendarEndTime.
+       * @example 08:00
+       */
+      calendarStartTime?: string;
+      /**
+       * @description When the calendar grid ends, clinic wall-clock time. Exclusive; must stay after calendarStartTime.
+       * @example 20:00
+       */
+      calendarEndTime?: string;
+      /**
+       * @description Minutes per calendar row.
+       * @example 30
+       * @enum {number}
+       */
+      calendarStepMinutes?: 5 | 10 | 15 | 20 | 30 | 60;
     };
     GenderResponseDto: {
       id: string;
@@ -1792,7 +1824,7 @@ export interface operations {
           'application/json': components['schemas']['ClinicSettingsResponseDto'];
         };
       };
-      /** @description Invalid body. */
+      /** @description Invalid body, or calendarEndTime is not after calendarStartTime. */
       400: {
         headers: {
           [name: string]: unknown;
@@ -2706,6 +2738,12 @@ export const updateWorkingSlotRequestDtoDayOfWeekValues: ReadonlyArray<
 export const workingDaySourceValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['WorkingDaySource']
 > = ['weekly', 'override'];
+export const clinicSettingsResponseDtoCalendarStepMinutesValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['ClinicSettingsResponseDto']['calendarStepMinutes']
+> = [5, 10, 15, 20, 30, 60];
+export const updateClinicSettingsRequestDtoCalendarStepMinutesValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['UpdateClinicSettingsRequestDto']['calendarStepMinutes']
+> = [5, 10, 15, 20, 30, 60];
 export const patientSortFieldValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['PatientSortField']
 > = ['name', 'dateOfBirth', 'createdAt'];

@@ -8,8 +8,6 @@ import {
 import { useListStateContext } from '@/shared/hooks/list-state';
 import { useCheckPermission } from '@/entities/session';
 import {
-  CALENDAR_GRID_END,
-  CALENDAR_GRID_START,
   CALENDAR_INTERVAL_DIMENSIONS,
   CALENDAR_MIN_COLUMN_WIDTH,
 } from '../../constants/calendar-grid';
@@ -73,7 +71,7 @@ export function AppointmentsCalendar(props: AppointmentsCalendarProps) {
     () => ({ from: week.from, to: week.to }),
     [week.from, week.to],
   );
-  const { schedules, appointments, isError, isRangeLoading, retry } =
+  const { schedules, appointments, grid, isError, isRangeLoading, retry } =
     useCalendarData(range);
   const handleMove = useCalendarMove(range);
   const validators = useCalendarValidators({
@@ -97,6 +95,8 @@ export function AppointmentsCalendar(props: AppointmentsCalendarProps) {
   );
 
   const isAnyColumn = resources.length > 0;
+  // The rows come from the clinic settings, so there is no grid before they load.
+  const isGridShown = isAnyColumn && grid !== null;
   // While a week loads it has no columns yet; that isn't empty.
   const isEmpty = !isRangeLoading && !isAnyColumn;
   const minWidth =
@@ -117,11 +117,12 @@ export function AppointmentsCalendar(props: AppointmentsCalendarProps) {
         isError={isError}
         onRetry={retry}
       >
-        {isAnyColumn && (
+        {isGridShown && (
           <Calendar<Appointment, CalendarColumnData>
             style={{ minWidth }}
-            start={CALENDAR_GRID_START}
-            end={CALENDAR_GRID_END}
+            start={grid.start}
+            end={grid.end}
+            step={grid.step}
             date={week.from}
             events={events}
             resources={resources}

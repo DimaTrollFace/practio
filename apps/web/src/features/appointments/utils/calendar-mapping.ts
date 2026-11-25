@@ -17,6 +17,7 @@ import type {
   CalendarInterval,
   CalendarResource,
 } from '@/shared/components/calendar';
+import type { ClinicSettings } from '@/entities/clinic-settings';
 import { formatFullName } from '@/entities/employee';
 import { formatPatientName } from '@/entities/patient';
 import type { Appointment } from '../types/appointment';
@@ -31,6 +32,23 @@ export interface CalendarColumnData {
 
 export type AppointmentResource = CalendarResource<CalendarColumnData>;
 export type AppointmentEvent = CalendarEvent<Appointment>;
+
+/** The rows the calendar draws: start and end in minutes since midnight. */
+export interface CalendarGrid {
+  start: number;
+  end: number;
+  /** Minutes per row. */
+  step: number;
+}
+
+/** The clinic's calendar settings in the units the calendar takes. */
+export function toCalendarGrid(settings: ClinicSettings): CalendarGrid {
+  const start = parseTime(settings.calendarStartTime);
+  const end = parseTime(settings.calendarEndTime);
+  const step = settings.calendarStepMinutes;
+
+  return { start, end, step };
+}
 
 /** The id of an employee's column on a day. */
 export function toResourceId({

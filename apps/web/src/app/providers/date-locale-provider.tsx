@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { useClinicSettingsQuery } from '@/features/clinic-settings';
+import { useClinicSettingsQuery } from '@/entities/clinic-settings';
 import { DateLocaleProvider as SharedDateLocaleProvider } from '@/shared/i18n';
 
 type DateLocaleProviderProps = {

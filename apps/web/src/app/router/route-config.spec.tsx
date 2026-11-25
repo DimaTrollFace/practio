@@ -56,6 +56,9 @@ const clinicSettings = {
   timeZone: 'Europe/Warsaw',
   title: 'Practio Clinic',
   description: 'Family clinic in Kyiv.',
+  calendarStartTime: '08:00',
+  calendarEndTime: '20:00',
+  calendarStepMinutes: 30,
   updatedAt: '2026-01-02T03:04:05.000Z',
 };
 
@@ -137,7 +140,7 @@ function answerAsSignedIn(user: CurrentUser) {
       });
     }
 
-    // The clinic settings page loads the settings.
+    // The clinic settings page and the calendar's grid load the settings.
     if (pathOf(input) === '/api/clinic-settings') {
       return new Response(JSON.stringify(clinicSettings), {
         status: 200,
