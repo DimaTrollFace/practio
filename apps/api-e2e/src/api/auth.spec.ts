@@ -588,7 +588,8 @@ describe('change password', () => {
   });
 
   it('rejects an unchanged password', async () => {
-    const user = await seedUser(database);
+    // Long enough for the new-password rules, so the use case sees it.
+    const user = await seedUser(database, { password: 'current-secret' });
 
     try {
       const device = await signIn(user.email, user.password);
