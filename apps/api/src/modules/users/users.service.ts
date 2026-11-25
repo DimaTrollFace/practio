@@ -1,12 +1,20 @@
 import { randomBytes } from 'node:crypto';
 import {
   ConflictException,
+  ForbiddenException,
   Injectable,
   NotFoundException,
 } from '@nestjs/common';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterTypeOrm } from '@nestjs-cls/transactional-adapter-typeorm';
+import {
+  checkIsPermissionGranted,
+  Permission,
+  type Role,
+  ROLES,
+} from '@practio/permissions';
 import { hash } from 'bcrypt';
+import { In, Not } from 'typeorm';
 import {
   checkIsForeignKeyViolation,
   checkIsUniqueViolation,
@@ -27,6 +35,18 @@ import { UserOrmEntity } from './user.orm-entity';
 
 // Same cost as the auth hasher, so the hash passes its bcrypt check.
 const BCRYPT_COST = 10;
+
+// The roles that may change roles. The clinic always keeps one user with such
+// a role, or nobody could change roles any more.
+const ROLE_MANAGER_ROLES: readonly Role[] = ROLES.filter((role) =>
+  checkIsPermissionGranted(role, Permission.PermissionsWrite),
+);
+
+interface RoleChange {
+  row: UserOrmEntity;
+  role: Role;
+  actorId: string;
+}
 
 // Columns per sort field. Each list ends before the id tie-breaker.
 const SORT_COLUMNS: Record<UserSortField, string[]> = {
@@ -81,10 +101,28 @@ export class UsersService {
     return toUserSummary(row);
   }
 
-  async update(id: string, input: UpdateUserInput): Promise<UserSummary> {
-    const row = await this.findRowOrThrow(id);
-    const { email, firstName, lastName, role } = input;
+  // A role change is checked against the actor's stored role, not the one in
+  // their access token, which may be stale until it is refreshed.
+  update(input: UpdateUserInput): Promise<UserSummary> {
+    return this.txHost.withTransaction(() => this.applyUpdate(input));
+  }
 
+  private async applyUpdate(input: UpdateUserInput): Promise<UserSummary> {
+    const { id, changes, actorId } = input;
+    const { email, firstName, lastName, role } = changes;
+
+    const isRoleSent = role !== undefined;
+    if (isRoleSent) {
+      // Before any read, so the role checks below see committed roles only.
+      await this.lockRoles();
+    }
+
+    const row = await this.findRowOrThrow(id);
+    const isRoleChanged = role !== undefined && role !== row.role;
+    if (isRoleChanged) {
+      await this.assertRoleChangeAllowed({ row, role, actorId });
+      row.role = role;
+    }
     if (email !== undefined) {
       row.email = normalizeEmail(email);
     }
@@ -94,9 +132,6 @@ export class UsersService {
     if (lastName !== undefined) {
       row.lastName = lastName;
     }
-    if (role !== undefined) {
-      row.role = role;
-    }
 
     try {
       const saved = await this.users.save(row);
@@ -104,6 +139,42 @@ export class UsersService {
       return toUserSummary(saved);
     } catch (error) {
       throw toConflict(error);
+    }
+  }
+
+  // One transaction-scoped lock for every role change. Without it, two admins
+  // demoting each other at once would both see the other one still in place.
+  private async lockRoles(): Promise<void> {
+    await this.txHost.tx.query('SELECT pg_advisory_xact_lock(hashtext($1))', [
+      'user-roles',
+    ]);
+  }
+
+  private async assertRoleChangeAllowed(change: RoleChange): Promise<void> {
+    const { row, role, actorId } = change;
+
+    const actor = await this.users.findOneBy({ id: actorId });
+    if (!actor) throw new ForbiddenException();
+
+    const isActorRoleManager = checkIsPermissionGranted(
+      actor.role,
+      Permission.PermissionsWrite,
+    );
+    if (!isActorRoleManager) {
+      throw new ForbiddenException('Only an admin can change roles.');
+    }
+
+    const isRoleManager = ROLE_MANAGER_ROLES.includes(row.role);
+    const isStillRoleManager = ROLE_MANAGER_ROLES.includes(role);
+    const isLosingRoleManagement = isRoleManager && !isStillRoleManager;
+    if (!isLosingRoleManagement) return;
+
+    const otherRoleManagers = await this.users.countBy({
+      id: Not(row.id),
+      role: In([...ROLE_MANAGER_ROLES]),
+    });
+    if (otherRoleManagers === 0) {
+      throw new ConflictException('The clinic needs at least one admin.');
     }
   }
 

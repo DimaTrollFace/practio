@@ -33,6 +33,7 @@ import {
   UsersPageResponseDto,
 } from './dto/users-page.response.dto';
 import { UpdateUserRequestDto } from './dto/update-user.request.dto';
+import type { UserChanges } from './user';
 import { UsersService } from './users.service';
 
 // Protected by the global access token guard.
@@ -81,6 +82,35 @@ export class UsersController {
     });
   }
 
+  // Any signed-in user may change their own name and email. Changing the role
+  // still needs permissions:write. Declared before ':id', which would
+  // otherwise take "me" as an id.
+  @Patch('me')
+  @ApiOkResponse({
+    type: UserListItemResponseDto,
+    description: 'The caller after the change.',
+  })
+  @ApiBadRequestResponse({ description: 'Invalid body.' })
+  @ApiUnauthorizedResponse({ description: 'Missing or invalid access token.' })
+  @ApiForbiddenResponse({
+    description: 'The role changes, and the caller lacks permissions:write.',
+  })
+  @ApiNotFoundResponse({ description: 'The account no longer exists.' })
+  @ApiConflictResponse({
+    description:
+      'The email is already taken, or the change would leave no admin.',
+  })
+  updateMe(
+    @Body() body: UpdateUserRequestDto,
+    @CurrentUser() actor: RequestUser,
+  ): Promise<UserListItemResponseDto> {
+    return this.usersService.update({
+      id: actor.userId,
+      changes: toUserChanges(body),
+      actorId: actor.userId,
+    });
+  }
+
   @Get(':id')
   @RequirePermissions(Permission.EmployeesRead)
   @ApiOkResponse({ type: UserListItemResponseDto, description: 'The user.' })
@@ -102,18 +132,24 @@ export class UsersController {
   })
   @ApiBadRequestResponse({ description: 'Invalid id or body.' })
   @ApiUnauthorizedResponse({ description: 'Missing or invalid access token.' })
-  @ApiForbiddenResponse({ description: 'The role lacks employees:write.' })
+  @ApiForbiddenResponse({
+    description:
+      'The role lacks employees:write, or the role changes and it lacks permissions:write.',
+  })
   @ApiNotFoundResponse({ description: 'No user has this id.' })
-  @ApiConflictResponse({ description: 'The email is already taken.' })
+  @ApiConflictResponse({
+    description:
+      'The email is already taken, or the change would leave no admin.',
+  })
   update(
     @Param('id', ParseUUIDPipe) id: string,
     @Body() body: UpdateUserRequestDto,
+    @CurrentUser() actor: RequestUser,
   ): Promise<UserListItemResponseDto> {
-    return this.usersService.update(id, {
-      email: body.email,
-      firstName: body.firstName,
-      lastName: body.lastName,
-      role: body.role,
+    return this.usersService.update({
+      id,
+      changes: toUserChanges(body),
+      actorId: actor.userId,
     });
   }
 
@@ -135,4 +171,14 @@ export class UsersController {
   ): Promise<void> {
     return this.usersService.remove({ id, actorId: actor.userId });
   }
+}
+
+// Only the known fields, so nothing else in the body reaches the service.
+function toUserChanges(body: UpdateUserRequestDto): UserChanges {
+  return {
+    email: body.email,
+    firstName: body.firstName,
+    lastName: body.lastName,
+    role: body.role,
+  };
 }

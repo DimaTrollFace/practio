@@ -29,7 +29,14 @@ export interface CreateUserInput {
 }
 
 // Only the fields given are changed.
-export type UpdateUserInput = Partial<CreateUserInput>;
+export type UserChanges = Partial<CreateUserInput>;
+
+// The actor is the caller. Changing a role needs permissions:write.
+export interface UpdateUserInput {
+  id: string;
+  changes: UserChanges;
+  actorId: string;
+}
 
 // The actor is the caller; nobody may delete their own account.
 export interface RemoveUserInput {

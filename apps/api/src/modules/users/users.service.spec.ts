@@ -1,11 +1,16 @@
 import 'reflect-metadata';
-import { ConflictException, NotFoundException } from '@nestjs/common';
+import {
+  ConflictException,
+  ForbiddenException,
+  NotFoundException,
+} from '@nestjs/common';
 import { Role } from '@practio/permissions';
 import { ensureDatabase } from '@practio/testing-db';
 import { compare, getRounds } from 'bcrypt';
 import { DataSource, Repository } from 'typeorm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createTransactionHost } from '../../shared/database/testing/create-transaction-host';
+import type { UserSummary } from './user';
 import { UserOrmEntity } from './user.orm-entity';
 import { UsersService } from './users.service';
 
@@ -162,12 +167,24 @@ describe('UsersService', () => {
   });
 
   describe('update', () => {
+    // The caller of every update below, unless a test names another.
+    let admin: UserSummary;
+
+    beforeEach(async () => {
+      admin = await service.create({
+        ...input,
+        email: 'admin@example.com',
+        role: Role.Admin,
+      });
+    });
+
     it('changes only the fields it is given', async () => {
       const created = await service.create(input);
 
-      const updated = await service.update(created.id, {
-        lastName: 'King',
-        role: Role.Nurse,
+      const updated = await service.update({
+        id: created.id,
+        changes: { lastName: 'King', role: Role.Nurse },
+        actorId: admin.id,
       });
 
       expect(updated).toEqual({
@@ -183,8 +200,10 @@ describe('UsersService', () => {
     it('stores a new email in its normalized form', async () => {
       const created = await service.create(input);
 
-      const updated = await service.update(created.id, {
-        email: ' Ada.King@Example.com',
+      const updated = await service.update({
+        id: created.id,
+        changes: { email: ' Ada.King@Example.com' },
+        actorId: admin.id,
       });
 
       expect(updated.email).toBe('ada.king@example.com');
@@ -194,7 +213,11 @@ describe('UsersService', () => {
       const { id } = await service.create(input);
       const before = await repository.findOneByOrFail({ id });
 
-      await service.update(id, { firstName: 'Augusta' });
+      await service.update({
+        id,
+        changes: { firstName: 'Augusta' },
+        actorId: admin.id,
+      });
 
       const after = await repository.findOneByOrFail({ id });
       expect(after.passwordHash).toBe(before.passwordHash);
@@ -204,7 +227,11 @@ describe('UsersService', () => {
       const created = await service.create(input);
 
       await expect(
-        service.update(created.id, { email: created.email }),
+        service.update({
+          id: created.id,
+          changes: { email: created.email },
+          actorId: admin.id,
+        }),
       ).resolves.toEqual(created);
     });
 
@@ -216,7 +243,11 @@ describe('UsersService', () => {
       });
 
       await expect(
-        service.update(grace.id, { email: 'ADA.LOVELACE@example.com' }),
+        service.update({
+          id: grace.id,
+          changes: { email: 'ADA.LOVELACE@example.com' },
+          actorId: admin.id,
+        }),
       ).rejects.toBeInstanceOf(ConflictException);
       await expect(
         repository.findOneByOrFail({ id: grace.id }),
@@ -225,8 +256,111 @@ describe('UsersService', () => {
 
     it('throws not found for an unknown id', async () => {
       await expect(
-        service.update(MISSING_ID, { firstName: 'Nobody' }),
+        service.update({
+          id: MISSING_ID,
+          changes: { firstName: 'Nobody' },
+          actorId: admin.id,
+        }),
       ).rejects.toBeInstanceOf(NotFoundException);
+    });
+
+    describe('role', () => {
+      it('lets anyone change their own name and send their role unchanged', async () => {
+        const doctor = await service.create(input);
+
+        const updated = await service.update({
+          id: doctor.id,
+          changes: { firstName: 'Augusta', role: Role.Doctor },
+          actorId: doctor.id,
+        });
+
+        expect(updated).toMatchObject({
+          firstName: 'Augusta',
+          role: Role.Doctor,
+        });
+      });
+
+      it('forbids a role change by a caller without permissions:write', async () => {
+        const doctor = await service.create(input);
+
+        await expect(
+          service.update({
+            id: doctor.id,
+            changes: { firstName: 'Augusta', role: Role.Admin },
+            actorId: doctor.id,
+          }),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+        await expect(
+          repository.findOneByOrFail({ id: doctor.id }),
+        ).resolves.toMatchObject({ firstName: 'Ada', role: Role.Doctor });
+      });
+
+      it("reads the caller's role from the database, not from the caller", async () => {
+        const doctor = await service.create(input);
+        // An admin demoted after their access token was issued.
+        await repository.update({ id: admin.id }, { role: Role.Nurse });
+
+        await expect(
+          service.update({
+            id: doctor.id,
+            changes: { role: Role.Nurse },
+            actorId: admin.id,
+          }),
+        ).rejects.toBeInstanceOf(ForbiddenException);
+      });
+
+      it('refuses to demote the last admin', async () => {
+        await expect(
+          service.update({
+            id: admin.id,
+            changes: { role: Role.Doctor },
+            actorId: admin.id,
+          }),
+        ).rejects.toBeInstanceOf(ConflictException);
+        await expect(
+          repository.findOneByOrFail({ id: admin.id }),
+        ).resolves.toMatchObject({ role: Role.Admin });
+      });
+
+      it('lets an admin step down while another admin remains', async () => {
+        await service.create({
+          ...input,
+          email: 'grace@example.com',
+          role: Role.Admin,
+        });
+
+        const updated = await service.update({
+          id: admin.id,
+          changes: { role: Role.Doctor },
+          actorId: admin.id,
+        });
+
+        expect(updated.role).toBe(Role.Doctor);
+      });
+
+      it('keeps one admin when two step down at the same time', async () => {
+        const grace = await service.create({
+          ...input,
+          email: 'grace@example.com',
+          role: Role.Admin,
+        });
+
+        const results = await Promise.allSettled(
+          [admin, grace].map((user) =>
+            service.update({
+              id: user.id,
+              changes: { role: Role.Doctor },
+              actorId: user.id,
+            }),
+          ),
+        );
+
+        const rejected = results.filter(
+          (result) => result.status === 'rejected',
+        );
+        expect(rejected).toHaveLength(1);
+        await expect(repository.countBy({ role: Role.Admin })).resolves.toBe(1);
+      });
     });
   });
 

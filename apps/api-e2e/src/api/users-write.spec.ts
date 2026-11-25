@@ -296,6 +296,72 @@ describe('PATCH /api/users/:id', () => {
   });
 });
 
+// The last-admin guard is covered by the UsersService spec: the e2e database
+// holds other admins, so it cannot be reached here.
+describe('PATCH /api/users/me', () => {
+  function updateMe(body: unknown, accessToken?: string) {
+    return usersRequest({ method: 'PATCH', path: '/me', accessToken, body });
+  }
+
+  it.each(['doctor', 'receptionist'] as const)(
+    'lets a %s change their own name and send their role unchanged',
+    async (role) => {
+      const response = await updateMe(
+        { firstName: 'Augusta', lastName: 'King', role },
+        tokens[role],
+      );
+
+      expect(response.status).toBe(200);
+      expect(response.body).toMatchObject({
+        id: actors[role].id,
+        firstName: 'Augusta',
+        lastName: 'King',
+        role,
+      });
+    },
+  );
+
+  it.each(['doctor', 'receptionist'] as const)(
+    'forbids a %s to change their own role',
+    async (role) => {
+      const response = await updateMe(
+        { firstName: 'Mallory', role: 'admin' },
+        tokens[role],
+      );
+
+      expect(response.status).toBe(403);
+      const found = await usersRequest({
+        method: 'GET',
+        path: `/${actors[role].id}`,
+        accessToken: tokens.admin,
+      });
+      expect(found.body).toMatchObject({ role });
+      expect(found.body).not.toMatchObject({ firstName: 'Mallory' });
+    },
+  );
+
+  it("rejects another user's email", async () => {
+    const response = await updateMe(
+      { email: actors.admin.email },
+      tokens.doctor,
+    );
+
+    expect(response.status).toBe(409);
+  });
+
+  it('rejects a field the API does not accept', async () => {
+    const response = await updateMe({ passwordHash: 'x' }, tokens.doctor);
+
+    expect(response.status).toBe(400);
+  });
+
+  it('rejects a request without an access token', async () => {
+    const response = await updateMe({ firstName: 'Augusta' });
+
+    expect(response.status).toBe(401);
+  });
+});
+
 describe('DELETE /api/users/:id', () => {
   function remove(id: string, accessToken = tokens.admin) {
     return usersRequest({ method: 'DELETE', path: `/${id}`, accessToken });
