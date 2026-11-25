@@ -458,4 +458,20 @@ describe('appointments', () => {
 
     expect(response.status).toBe(409);
   });
+
+  it('refuses to delete an employee who has appointments', async () => {
+    // A day no other test books, so the slot is free.
+    await create(newAppointment({ date: '2031-03-06' }));
+    // giveWorkingHours in beforeAll seeded the admin.
+    const adminToken = await loginAs(admin);
+
+    const response = await usersRequest({
+      method: 'DELETE',
+      path: `/${employee.id}`,
+      accessToken: adminToken,
+    });
+
+    expect(response.status).toBe(409);
+    expect(response.body).toMatchObject({ code: 'user-has-appointments' });
+  });
 });

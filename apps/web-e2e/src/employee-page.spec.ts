@@ -1,6 +1,12 @@
 import { randomBytes } from 'node:crypto';
 import { expect, type Page } from '@playwright/test';
-import { deleteSeededUser, seedUser } from '@practio/testing-db';
+import {
+  deleteSeededPatient,
+  deleteSeededUser,
+  seedAppointment,
+  seedPatient,
+  seedUser,
+} from '@practio/testing-db';
 import { database, signedInTest as test } from './fixtures';
 
 // Only an admin may create, edit and delete employees.
@@ -148,6 +154,74 @@ test('keeps a new employee with missing or taken details on the form', async ({
   await expect(fields.email).toHaveAttribute('aria-invalid', 'true');
   await expect(fields.firstName).not.toHaveAttribute('aria-invalid', 'true');
   await expect(page).toHaveURL(/\/employees\/new$/);
+});
+
+test('refuses to delete an employee who has appointments', async ({ page }) => {
+  const tag = `p${randomBytes(4).toString('hex')}`;
+  const user = await seedUser(database, {
+    role: 'doctor',
+    lastName: `Busy${tag}`,
+  });
+  createdIds.push(user.id);
+  const patient = await seedPatient(database);
+
+  try {
+    await seedAppointment(database, {
+      patientId: patient.id,
+      employeeId: user.id,
+      date: '2031-04-01',
+      startTime: '10:00',
+      endTime: '10:30',
+    });
+
+    await page.goto(`/employees?search=${tag}`);
+    const rows = page.getByTestId('employees-table').locator('tbody tr');
+    await expect(rows).toHaveCount(1);
+    await rows.first().getByTestId('employee-delete').click();
+    await page.getByTestId('confirm-dialog-agree').click();
+
+    // The toast's element id is its message key.
+    await expect(
+      page.locator('#employee-delete-has-appointments'),
+    ).toBeVisible();
+    await expect(rows).toHaveCount(1);
+  } finally {
+    // Its appointments go with it, so the user can be deleted afterwards.
+    await deleteSeededPatient(database, { patientId: patient.id });
+  }
+});
+
+// The e2e database always holds other admins (every admin worker seeds one),
+// so the API's last-admin answer is stubbed here. The rule itself is tested
+// in the API's UsersService spec.
+test('explains that the last admin cannot be demoted', async ({ page }) => {
+  const user = await seedUser(database, { role: 'admin' });
+  createdIds.push(user.id);
+  await page.route(`**/api/users/${user.id}`, async (route) => {
+    const isSave = route.request().method() === 'PATCH';
+    if (!isSave) return route.continue();
+
+    await route.fulfill({
+      status: 409,
+      json: {
+        statusCode: 409,
+        error: 'Conflict',
+        message: 'The clinic needs at least one admin.',
+        code: 'user-last-admin',
+      },
+    });
+  });
+  const fields = form(page);
+
+  await page.goto(`/employees/${user.id}/general`);
+  await expect(fields.lastName).toHaveValue(user.lastName);
+  await fields.lastName.fill(`${user.lastName}x`);
+  await fields.submit.click();
+
+  await expect(page.locator('#employee-last-admin')).toBeVisible();
+  // Not mistaken for a taken email, and the edit stays.
+  await expect(fields.email).not.toHaveAttribute('aria-invalid', 'true');
+  await expect(fields.lastName).toHaveValue(`${user.lastName}x`);
 });
 
 test.describe('on a phone', () => {

@@ -36,16 +36,25 @@ interface Answers {
   currentUser?: CurrentUser;
   /** Status of DELETE /api/users/u1, or 'network' for a failed request. */
   deleteStatus?: number | 'network';
+  /** `code` in the error body of a failed delete. */
+  deleteCode?: string;
 }
 
-function respond({ currentUser = admin, deleteStatus = 204 }: Answers = {}) {
+function respond({
+  currentUser = admin,
+  deleteStatus = 204,
+  deleteCode,
+}: Answers = {}) {
   fetchMock.mockImplementation(async (input) => {
     const request = input as Request;
     if (new URL(request.url).pathname === '/api/auth/me') {
       return jsonResponse(currentUser);
     }
     if (deleteStatus === 'network') throw new TypeError('Failed to fetch');
-    if (deleteStatus !== 204) return jsonResponse(null, deleteStatus);
+    if (deleteStatus !== 204) {
+      const body = { statusCode: deleteStatus, code: deleteCode };
+      return jsonResponse(body, deleteStatus);
+    }
     return new Response(null, { status: 204 });
   });
 }
@@ -155,21 +164,27 @@ describe('useEmployeeDelete', () => {
   });
 
   it.each([
-    ['a refused self-delete (409)', 409, 'employee-delete-self'],
-    ['a server error', 500, 'employee-delete-failed'],
-    ['a network error', 'network', 'employee-delete-failed'],
-  ] as const)(
-    'explains %s and stays',
-    async (_label, deleteStatus, message) => {
-      const { onDeleted } = await renderSignedIn({ deleteStatus });
+    [
+      'a refused self-delete',
+      { deleteStatus: 409, deleteCode: 'user-self-delete' },
+      'employee-delete-self',
+    ],
+    [
+      'an employee with appointments',
+      { deleteStatus: 409, deleteCode: 'user-has-appointments' },
+      'employee-delete-has-appointments',
+    ],
+    ['a server error', { deleteStatus: 500 }, 'employee-delete-failed'],
+    ['a network error', { deleteStatus: 'network' }, 'employee-delete-failed'],
+  ] as const)('explains %s and stays', async (_label, answers, message) => {
+    const { onDeleted } = await renderSignedIn(answers);
 
-      await confirmDelete();
+    await confirmDelete();
 
-      expect(await screen.findByText(message)).toBeTruthy();
-      expect(onDeleted).not.toHaveBeenCalled();
-      await waitFor(() =>
-        expect(screen.queryByTestId('confirm-dialog')).toBeNull(),
-      );
-    },
-  );
+    expect(await screen.findByText(message)).toBeTruthy();
+    expect(onDeleted).not.toHaveBeenCalled();
+    await waitFor(() =>
+      expect(screen.queryByTestId('confirm-dialog')).toBeNull(),
+    );
+  });
 });

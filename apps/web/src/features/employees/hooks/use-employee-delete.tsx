@@ -7,9 +7,11 @@ import { useCurrentUserQuery, useCheckPermission } from '@/entities/session';
 import { DialogConfirm } from '@/shared/components/confirm-dialog';
 import { useOpen } from '@/shared/hooks/use-open';
 import { useDeleteEmployeeMutation } from '../api/employees-api';
-import type { Employee } from '@/entities/employee';
-
-const CONFLICT = 409;
+import {
+  type Employee,
+  type UserErrorCode,
+  userErrorCode,
+} from '@/entities/employee';
 
 export interface UseEmployeeDeleteOptions {
   employee: Pick<Employee, 'id' | 'name'>;
@@ -49,10 +51,11 @@ export function useEmployeeDelete({
     onClose();
 
     if (isRtkApiError(result)) {
-      const isSelf = 'code' in result.error && result.error.code === CONFLICT;
-      toast.error(
-        t(isSelf ? 'employee-delete-self' : 'employee-delete-failed'),
-      );
+      const data = 'data' in result.error ? result.error.data : undefined;
+      const code = userErrorCode(data);
+      const messageKey = deleteErrorKey(code);
+      // The id is the toast's element id, which e2e tests find it by.
+      toast.error(t(messageKey), { toastId: messageKey });
       return;
     }
 
@@ -73,4 +76,12 @@ export function useEmployeeDelete({
   ) : null;
 
   return { isDeleteAllowed, onDelete: onOpen, dialog };
+}
+
+function deleteErrorKey(code: UserErrorCode | undefined): string {
+  if (code === 'user-self-delete') return 'employee-delete-self';
+  if (code === 'user-has-appointments')
+    return 'employee-delete-has-appointments';
+
+  return 'employee-delete-failed';
 }

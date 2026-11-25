@@ -10,7 +10,7 @@ import { compare, getRounds } from 'bcrypt';
 import { DataSource, Repository } from 'typeorm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
 import { createTransactionHost } from '../../shared/database/testing/create-transaction-host';
-import type { UserSummary } from './user';
+import { UserErrorCode, type UserSummary } from './user';
 import { UserOrmEntity } from './user.orm-entity';
 import { UsersService } from './users.service';
 
@@ -25,6 +25,24 @@ const connection = {
 };
 
 const MISSING_ID = '00000000-0000-4000-8000-000000000000';
+
+interface ExpectConflictInput {
+  action: Promise<unknown>;
+  code: UserErrorCode;
+}
+
+// A 409 whose body names the conflict, so clients can tell them apart.
+async function expectConflict(input: ExpectConflictInput): Promise<void> {
+  const { action, code } = input;
+  const caught = await action.then(
+    () => undefined,
+    (error: unknown) => error,
+  );
+
+  expect(caught).toBeInstanceOf(ConflictException);
+  const response = (caught as ConflictException).getResponse();
+  expect(response).toMatchObject({ statusCode: 409, code });
+}
 
 const input = {
   email: 'Ada.Lovelace@Example.com ',
@@ -114,9 +132,10 @@ describe('UsersService', () => {
     it('rejects an email that is taken, whatever its case', async () => {
       await service.create(input);
 
-      await expect(
-        service.create({ ...input, email: 'ADA.LOVELACE@example.com' }),
-      ).rejects.toBeInstanceOf(ConflictException);
+      await expectConflict({
+        action: service.create({ ...input, email: 'ADA.LOVELACE@example.com' }),
+        code: UserErrorCode.EmailTaken,
+      });
       await expect(repository.count()).resolves.toBe(1);
     });
   });
@@ -242,13 +261,14 @@ describe('UsersService', () => {
         email: 'grace@example.com',
       });
 
-      await expect(
-        service.update({
+      await expectConflict({
+        action: service.update({
           id: grace.id,
           changes: { email: 'ADA.LOVELACE@example.com' },
           actorId: admin.id,
         }),
-      ).rejects.toBeInstanceOf(ConflictException);
+        code: UserErrorCode.EmailTaken,
+      });
       await expect(
         repository.findOneByOrFail({ id: grace.id }),
       ).resolves.toMatchObject({ email: 'grace@example.com' });
@@ -310,13 +330,14 @@ describe('UsersService', () => {
       });
 
       it('refuses to demote the last admin', async () => {
-        await expect(
-          service.update({
+        await expectConflict({
+          action: service.update({
             id: admin.id,
             changes: { role: Role.Doctor },
             actorId: admin.id,
           }),
-        ).rejects.toBeInstanceOf(ConflictException);
+          code: UserErrorCode.LastAdmin,
+        });
         await expect(
           repository.findOneByOrFail({ id: admin.id }),
         ).resolves.toMatchObject({ role: Role.Admin });
@@ -419,9 +440,10 @@ describe('UsersService', () => {
     it('refuses to delete the caller and keeps the row', async () => {
       const created = await service.create(input);
 
-      await expect(
-        service.remove({ id: created.id, actorId: created.id }),
-      ).rejects.toBeInstanceOf(ConflictException);
+      await expectConflict({
+        action: service.remove({ id: created.id, actorId: created.id }),
+        code: UserErrorCode.SelfDelete,
+      });
       await expect(
         repository.findOneBy({ id: created.id }),
       ).resolves.not.toBeNull();

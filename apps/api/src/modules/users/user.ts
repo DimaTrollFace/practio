@@ -67,3 +67,15 @@ export interface UsersPage {
   limit: number;
   offset: number;
 }
+
+// Sent as `code` in a 409 body: every conflict here is a 409, so the code is
+// what tells a client which one happened.
+export enum UserErrorCode {
+  EmailTaken = 'user-email-taken',
+  LastAdmin = 'user-last-admin',
+  SelfDelete = 'user-self-delete',
+  HasAppointments = 'user-has-appointments',
+}
+
+export const USER_ERROR_CODES: readonly UserErrorCode[] =
+  Object.values(UserErrorCode);

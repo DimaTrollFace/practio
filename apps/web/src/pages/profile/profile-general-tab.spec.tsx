@@ -38,9 +38,15 @@ interface Answers {
   currentUser?: CurrentUser;
   /** Status of PATCH /api/users/me. */
   saveStatus?: number;
+  /** `code` in the error body of a failed save. */
+  saveCode?: string;
 }
 
-function respond({ currentUser = doctor, saveStatus = 200 }: Answers = {}) {
+function respond({
+  currentUser = doctor,
+  saveStatus = 200,
+  saveCode,
+}: Answers = {}) {
   // The stored user, so a refetch after a save returns the saved values.
   let stored = currentUser;
 
@@ -50,7 +56,10 @@ function respond({ currentUser = doctor, saveStatus = 200 }: Answers = {}) {
 
     if (pathname === '/api/auth/me') return jsonResponse(stored);
     if (pathname !== '/api/users/me') return jsonResponse(null, 404);
-    if (saveStatus !== 200) return jsonResponse(null, saveStatus);
+    if (saveStatus !== 200) {
+      const body = { statusCode: saveStatus, code: saveCode };
+      return jsonResponse(body, saveStatus);
+    }
 
     const changes = await request.clone().json();
     stored = { ...stored, ...changes };
@@ -167,7 +176,7 @@ describe('ProfileGeneralTab', () => {
 
   it('shows a taken email under the email field', async () => {
     const user = setupUser();
-    respond({ saveStatus: 409 });
+    respond({ saveStatus: 409, saveCode: 'user-email-taken' });
     await loadCurrentUser();
     renderPage();
     await form();
@@ -182,7 +191,11 @@ describe('ProfileGeneralTab', () => {
 
   it('tells the last admin they cannot step down', async () => {
     const user = setupUser();
-    respond({ currentUser: admin, saveStatus: 409 });
+    respond({
+      currentUser: admin,
+      saveStatus: 409,
+      saveCode: 'user-last-admin',
+    });
     await loadCurrentUser();
     renderPage();
     await form();

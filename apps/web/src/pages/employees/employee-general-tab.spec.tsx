@@ -48,6 +48,8 @@ interface Answers {
   loadStatus?: number;
   /** Status of PATCH /api/users/u1. */
   saveStatus?: number;
+  /** `code` in the error body of a failed save. */
+  saveCode?: string;
   /** Status of DELETE /api/users/u1; once it succeeds, loads answer 404. */
   deleteStatus?: number;
 }
@@ -56,6 +58,7 @@ function respond({
   currentUser = admin,
   loadStatus = 200,
   saveStatus = 200,
+  saveCode,
   deleteStatus = 204,
 }: Answers = {}) {
   // The stored employee, so a refetch after a save returns the saved values.
@@ -74,7 +77,10 @@ function respond({
     }
     if (isDeleted) return jsonResponse(null, 404);
     if (request.method === 'PATCH') {
-      if (saveStatus !== 200) return jsonResponse(null, saveStatus);
+      if (saveStatus !== 200) {
+        const body = { statusCode: saveStatus, code: saveCode };
+        return jsonResponse(body, saveStatus);
+      }
       stored = { ...stored, ...(await request.clone().json()) };
       return jsonResponse(stored);
     }
@@ -221,7 +227,7 @@ describe('EmployeeGeneralTab', () => {
 
   it('marks the email when another employee already has it', async () => {
     const user = setupUser();
-    respond({ saveStatus: 409 });
+    respond({ saveStatus: 409, saveCode: 'user-email-taken' });
     renderPage();
     await editableForm();
 
@@ -234,6 +240,18 @@ describe('EmployeeGeneralTab', () => {
         'true',
       ),
     );
+  });
+
+  it('explains that the last admin cannot be demoted', async () => {
+    const user = setupUser();
+    respond({ saveStatus: 409, saveCode: 'user-last-admin' });
+    renderPage();
+    await editableForm();
+
+    await user.click(screen.getByTestId('employee-submit'));
+
+    expect(await screen.findByText('employee-last-admin')).toBeTruthy();
+    expect(screen.queryByText('employee-email-taken')).toBeNull();
   });
 
   it('keeps the changes when saving fails', async () => {

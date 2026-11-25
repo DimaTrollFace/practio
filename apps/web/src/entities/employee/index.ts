@@ -6,3 +6,4 @@ export { useSourceEmployees } from './hooks/use-source-employees';
 export { useSourceRoles } from './hooks/use-source-roles';
 export type { Employee, EmployeeDetails } from './types/employee';
 export { formatFullName } from './utils/format-full-name';
+export { userErrorCode, type UserErrorCode } from './utils/user-error-code';

@@ -3,7 +3,7 @@ import { useCallback, useId } from 'react';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { FormProvider, useForm } from 'react-hook-form';
 import { toast } from 'react-toastify';
-import type { Employee } from '@/entities/employee';
+import { type Employee, userErrorCode } from '@/entities/employee';
 import { isRtkApiError } from '@/shared/api';
 import { InnerPageFooter } from '@/shared/components/inner-page';
 import { useTranslate } from '@/shared/i18n';
@@ -20,8 +20,6 @@ import {
 
 // Built once: a new resolver each render is wasted work.
 const resolver = yupResolver(employeeInputSchema);
-
-const CONFLICT = 409;
 
 export interface EmployeeCreateFormProps {
   /** After the employee is saved; the page decides where to go next. */
@@ -47,8 +45,8 @@ export function EmployeeCreateForm({
       const result = await createEmployee(values);
 
       if (isRtkApiError(result)) {
-        const isEmailTaken =
-          'code' in result.error && result.error.code === CONFLICT;
+        const data = 'data' in result.error ? result.error.data : undefined;
+        const isEmailTaken = userErrorCode(data) === 'user-email-taken';
         if (isEmailTaken) {
           return { isSaved: false, errors: { email: 'employee-email-taken' } };
         }

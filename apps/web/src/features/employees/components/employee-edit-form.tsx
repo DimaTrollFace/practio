@@ -5,7 +5,7 @@ import { useCallback, useId } from 'react';
 import { yupResolver } from '@hookform/resolvers/yup';
 import { FormProvider, useForm } from 'react-hook-form';
 import { toast } from 'react-toastify';
-import type { EmployeeDetails } from '@/entities/employee';
+import { type EmployeeDetails, userErrorCode } from '@/entities/employee';
 import { useCheckPermission } from '@/entities/session';
 import { isRtkApiError } from '@/shared/api';
 import { InnerPageFooter } from '@/shared/components/inner-page';
@@ -29,8 +29,6 @@ import styles from './employee-edit-form.module.scss';
 
 // Built once: a new resolver each render is wasted work.
 const resolver = yupResolver(employeeInputSchema);
-
-const CONFLICT = 409;
 
 export interface EmployeeEditFormProps {
   employeeId: string;
@@ -109,10 +107,18 @@ function EmployeeEditFormLoaded({
       const result = await updateEmployee({ id: employee.id, body: values });
 
       if (isRtkApiError(result)) {
-        const isEmailTaken =
-          'code' in result.error && result.error.code === CONFLICT;
-        if (isEmailTaken) {
+        const data = 'data' in result.error ? result.error.data : undefined;
+        const code = userErrorCode(data);
+
+        if (code === 'user-email-taken') {
           return { isSaved: false, errors: { email: 'employee-email-taken' } };
+        }
+        if (code === 'user-last-admin') {
+          // The id is the toast's element id, which e2e tests find it by.
+          toast.error(t('employee-last-admin'), {
+            toastId: 'employee-last-admin',
+          });
+          return { isSaved: false };
         }
 
         toast.error(t('employee-save-failed'));

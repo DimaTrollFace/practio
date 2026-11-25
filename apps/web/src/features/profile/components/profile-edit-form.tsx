@@ -4,6 +4,7 @@ import { Permission } from '@practio/permissions';
 import { useCallback, useId } from 'react';
 import { FormProvider, useForm } from 'react-hook-form';
 import { toast } from 'react-toastify';
+import { userErrorCode } from '@/entities/employee';
 import {
   type CurrentUser,
   useCheckPermission,
@@ -24,8 +25,6 @@ import styles from './profile-edit-form.module.scss';
 
 // Built once: a new resolver each render is wasted work.
 const resolver = yupResolver(profileInputSchema);
-
-const CONFLICT = 409;
 
 // The signed-in user's own name, email and role.
 export function ProfileEditForm() {
@@ -75,24 +74,22 @@ function ProfileEditFormLoaded({ user }: ProfileEditFormLoadedProps) {
         return { isSaved: true };
       }
 
-      const isConflict =
-        'code' in result.error && result.error.code === CONFLICT;
-      if (!isConflict) {
-        toast.error(t('profile-save-failed'));
+      const data = 'data' in result.error ? result.error.data : undefined;
+      const code = userErrorCode(data);
+
+      if (code === 'user-email-taken') {
+        return { isSaved: false, errors: { email: 'profile-email-taken' } };
+      }
+      if (code === 'user-last-admin') {
+        // The id is the toast's element id, which e2e tests find it by.
+        toast.error(t('profile-last-admin'), { toastId: 'profile-last-admin' });
         return { isSaved: false };
       }
 
-      // A 409 is a taken email or, for an admin stepping down, the last admin.
-      // The API sends no code for either, so the changed field tells them apart.
-      const isEmailChanged = values.email !== user.email;
-      if (isEmailChanged) {
-        return { isSaved: false, errors: { email: 'profile-email-taken' } };
-      }
-
-      toast.error(t('profile-last-admin'));
+      toast.error(t('profile-save-failed'));
       return { isSaved: false };
     },
-    [t, updateProfile, user.email],
+    [t, updateProfile],
   );
 
   // No previous page to go back to: Cancel drops the edits instead.

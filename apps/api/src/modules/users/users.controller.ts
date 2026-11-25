@@ -33,6 +33,7 @@ import {
   UsersPageResponseDto,
 } from './dto/users-page.response.dto';
 import { UpdateUserRequestDto } from './dto/update-user.request.dto';
+import { UserErrorResponseDto } from './dto/user-error.response.dto';
 import type { UserChanges } from './user';
 import { UsersService } from './users.service';
 
@@ -72,7 +73,10 @@ export class UsersController {
   @ApiBadRequestResponse({ description: 'Invalid body.' })
   @ApiUnauthorizedResponse({ description: 'Missing or invalid access token.' })
   @ApiForbiddenResponse({ description: 'The role lacks employees:write.' })
-  @ApiConflictResponse({ description: 'The email is already taken.' })
+  @ApiConflictResponse({
+    type: UserErrorResponseDto,
+    description: 'The email is already taken (`user-email-taken`).',
+  })
   create(@Body() body: CreateUserRequestDto): Promise<UserListItemResponseDto> {
     return this.usersService.create({
       email: body.email,
@@ -97,8 +101,9 @@ export class UsersController {
   })
   @ApiNotFoundResponse({ description: 'The account no longer exists.' })
   @ApiConflictResponse({
+    type: UserErrorResponseDto,
     description:
-      'The email is already taken, or the change would leave no admin.',
+      'The email is already taken (`user-email-taken`), or the change would leave no admin (`user-last-admin`).',
   })
   updateMe(
     @Body() body: UpdateUserRequestDto,
@@ -138,8 +143,9 @@ export class UsersController {
   })
   @ApiNotFoundResponse({ description: 'No user has this id.' })
   @ApiConflictResponse({
+    type: UserErrorResponseDto,
     description:
-      'The email is already taken, or the change would leave no admin.',
+      'The email is already taken (`user-email-taken`), or the change would leave no admin (`user-last-admin`).',
   })
   update(
     @Param('id', ParseUUIDPipe) id: string,
@@ -162,8 +168,9 @@ export class UsersController {
   @ApiForbiddenResponse({ description: 'The role lacks employees:write.' })
   @ApiNotFoundResponse({ description: 'No user has this id.' })
   @ApiConflictResponse({
+    type: UserErrorResponseDto,
     description:
-      'The caller cannot delete themselves, or the user has appointments.',
+      'The caller cannot delete themselves (`user-self-delete`), or the user has appointments (`user-has-appointments`).',
   })
   remove(
     @Param('id', ParseUUIDPipe) id: string,

@@ -480,6 +480,17 @@ export interface components {
       lastName: string;
       role: components['schemas']['Role'];
     };
+    /** @enum {string} */
+    UserErrorCode:
+      | 'user-email-taken'
+      | 'user-last-admin'
+      | 'user-self-delete'
+      | 'user-has-appointments';
+    UserErrorResponseDto: {
+      statusCode: number;
+      code: components['schemas']['UserErrorCode'];
+      message: string;
+    };
     UpdateUserRequestDto: {
       /** Format: email */
       email?: string;
@@ -1199,12 +1210,14 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description The email is already taken. */
+      /** @description The email is already taken (`user-email-taken`). */
       409: {
         headers: {
           [name: string]: unknown;
         };
-        content?: never;
+        content: {
+          'application/json': components['schemas']['UserErrorResponseDto'];
+        };
       };
     };
   };
@@ -1258,12 +1271,14 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description The email is already taken, or the change would leave no admin. */
+      /** @description The email is already taken (`user-email-taken`), or the change would leave no admin (`user-last-admin`). */
       409: {
         headers: {
           [name: string]: unknown;
         };
-        content?: never;
+        content: {
+          'application/json': components['schemas']['UserErrorResponseDto'];
+        };
       };
     };
   };
@@ -1363,12 +1378,14 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description The caller cannot delete themselves, or the user has appointments. */
+      /** @description The caller cannot delete themselves (`user-self-delete`), or the user has appointments (`user-has-appointments`). */
       409: {
         headers: {
           [name: string]: unknown;
         };
-        content?: never;
+        content: {
+          'application/json': components['schemas']['UserErrorResponseDto'];
+        };
       };
     };
   };
@@ -1424,12 +1441,14 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description The email is already taken, or the change would leave no admin. */
+      /** @description The email is already taken (`user-email-taken`), or the change would leave no admin (`user-last-admin`). */
       409: {
         headers: {
           [name: string]: unknown;
         };
-        content?: never;
+        content: {
+          'application/json': components['schemas']['UserErrorResponseDto'];
+        };
       };
     };
   };
@@ -2873,6 +2892,14 @@ export const userSortFieldValues: ReadonlyArray<
 export const sortOrderValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['SortOrder']
 > = ['asc', 'desc'];
+export const userErrorCodeValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['UserErrorCode']
+> = [
+  'user-email-taken',
+  'user-last-admin',
+  'user-self-delete',
+  'user-has-appointments',
+];
 export const workingSlotResponseDtoDayOfWeekValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['WorkingSlotResponseDto']['dayOfWeek']
 > = [1, 2, 3, 4, 5, 6, 7];

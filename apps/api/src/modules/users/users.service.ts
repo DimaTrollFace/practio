@@ -28,6 +28,7 @@ import {
   UpdatePasswordHashInput,
   UpdateUserInput,
   User,
+  UserErrorCode,
   UserSortField,
   UserSummary,
   UsersPage,
@@ -175,7 +176,10 @@ export class UsersService {
       role: In([...ROLE_MANAGER_ROLES]),
     });
     if (otherRoleManagers === 0) {
-      throw new ConflictException('The clinic needs at least one admin.');
+      throw userConflict(
+        UserErrorCode.LastAdmin,
+        'The clinic needs at least one admin.',
+      );
     }
   }
 
@@ -195,7 +199,10 @@ export class UsersService {
   async remove(input: RemoveUserInput): Promise<void> {
     const { id, actorId } = input;
     if (id === actorId) {
-      throw new ConflictException('You cannot delete your own account.');
+      throw userConflict(
+        UserErrorCode.SelfDelete,
+        'You cannot delete your own account.',
+      );
     }
 
     try {
@@ -204,7 +211,10 @@ export class UsersService {
     } catch (error) {
       if (!checkIsForeignKeyViolation(error)) throw error;
 
-      throw new ConflictException('This user has appointments.');
+      throw userConflict(
+        UserErrorCode.HasAppointments,
+        'This user has appointments.',
+      );
     }
   }
 
@@ -284,8 +294,21 @@ export class UsersService {
 // A taken email becomes 409; anything else is rethrown as it is.
 function toConflict(error: unknown): unknown {
   return checkIsUniqueViolation(error)
-    ? new ConflictException('A user with this email already exists.')
+    ? userConflict(
+        UserErrorCode.EmailTaken,
+        'A user with this email already exists.',
+      )
     : error;
+}
+
+// Nest's usual 409 body plus `code`, which says which conflict it is.
+function userConflict(code: UserErrorCode, message: string): ConflictException {
+  return new ConflictException({
+    statusCode: 409,
+    error: 'Conflict',
+    message,
+    code,
+  });
 }
 
 function toUserSummary(row: UserOrmEntity): UserSummary {

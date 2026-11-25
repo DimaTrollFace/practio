@@ -33,10 +33,13 @@ const created = {
 };
 
 // Answers the create request with the given status.
-function respondToCreate(status: number) {
-  fetchMock.mockImplementation(async () =>
-    status === 201 ? jsonResponse(created, 201) : jsonResponse(null, status),
-  );
+function respondToCreate(status: number, code?: string) {
+  fetchMock.mockImplementation(async () => {
+    const isCreated = status === 201;
+    if (isCreated) return jsonResponse(created, 201);
+
+    return jsonResponse({ statusCode: status, code }, status);
+  });
 }
 
 function checkIsCreateRequest(input: Parameters<typeof fetch>[0]): boolean {
@@ -146,7 +149,7 @@ describe('EmployeeCreatePage', () => {
 
   it('marks the email when another employee already has it', async () => {
     const user = setupUser();
-    respondToCreate(409);
+    respondToCreate(409, 'user-email-taken');
     const router = renderPage();
 
     await fillForm(user);

@@ -216,6 +216,10 @@ i18n.use(initReactI18next).init({
         'employee-deleted': '{{name}} was deleted.',
         'employee-delete-failed': 'Could not delete the employee. Try again.',
         'employee-delete-self': 'You cannot delete your own account.',
+        'employee-delete-has-appointments':
+          'This employee has appointments. Move or delete them first.',
+        'employee-last-admin':
+          'The clinic needs at least one admin. Make someone else an admin first.',
         'employee-not-found-title': 'Employee not found',
         'employee-not-found': 'This employee does not exist or was removed.',
         'employee-load-failed-title': "Couldn't load the employee",

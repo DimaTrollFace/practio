@@ -111,6 +111,7 @@ describe('POST /api/users', () => {
     );
 
     expect(response.status).toBe(409);
+    expect(response.body).toMatchObject({ code: 'user-email-taken' });
   });
 
   it.each([
@@ -241,6 +242,7 @@ describe('PATCH /api/users/:id', () => {
     });
 
     expect(response.status).toBe(409);
+    expect(response.body).toMatchObject({ code: 'user-email-taken' });
   });
 
   it.each([
@@ -347,6 +349,7 @@ describe('PATCH /api/users/me', () => {
     );
 
     expect(response.status).toBe(409);
+    expect(response.body).toMatchObject({ code: 'user-email-taken' });
   });
 
   it('rejects a field the API does not accept', async () => {
@@ -419,6 +422,7 @@ describe('DELETE /api/users/:id', () => {
     const response = await remove(actors.admin.id);
 
     expect(response.status).toBe(409);
+    expect(response.body).toMatchObject({ code: 'user-self-delete' });
   });
 
   it('rejects an id that is not a UUID', async () => {
