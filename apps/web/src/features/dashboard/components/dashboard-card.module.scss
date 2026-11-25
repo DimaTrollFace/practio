@@ -1,0 +1,23 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: 0.8rem;
+  box-shadow: 0 0.1rem 0.2rem rgba(0, 0, 0, 0.05);
+}
+
+.header {
+  display: flex;
+  gap: 1.2rem;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 5.6rem;
+  padding: 1.2rem 1.6rem;
+  border-bottom: 1px solid var(--mui-palette-divider);
+}
+
+.body {
+  flex: 1 1 auto;
+  min-width: 0;
+  padding: 1.6rem;
+}

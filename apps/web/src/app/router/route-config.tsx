@@ -9,6 +9,7 @@ import {
   loadClinicSettingsLayout,
 } from '@/pages/clinic-settings';
 import { loadCalendarPage } from '@/pages/calendar';
+import { loadDashboardPage } from '@/pages/dashboard';
 import { loadGendersPage } from '@/pages/genders';
 import {
   loadEmployeeCreatePage,
@@ -95,7 +96,9 @@ export function createRouteConfig(): RouteObject[] {
               children: [
                 {
                   path: routes.$path(),
-                  element: null,
+                  lazy: {
+                    Component: loadDashboardPage,
+                  },
                 },
                 {
                   path: routes.patients.$path(),

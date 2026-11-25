@@ -22,6 +22,7 @@ i18n.use(initReactI18next).init({
         'nav-main': 'Main Navigation',
         'nav-system': 'System',
         'nav-dashboard': 'Dashboard',
+        'dashboard-title': 'Dashboard',
         'nav-patients': 'Patients',
         'nav-calendar': 'Calendar',
         'nav-employees': 'Employees',
