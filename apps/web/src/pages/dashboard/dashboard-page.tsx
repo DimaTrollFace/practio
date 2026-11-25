@@ -1,7 +1,7 @@
 import { Typography } from '@mui/material';
 import { useTranslate } from '@/shared/i18n';
 import { HeaderSlotContent } from '@/shared/components/header-slot';
-import { DashboardGrid } from '@/features/dashboard';
+import { DashboardGrid, DashboardOverview } from '@/features/dashboard';
 
 export function DashboardPage() {
   const { t } = useTranslate();
@@ -18,7 +18,9 @@ export function DashboardPage() {
           {t('dashboard-title')}
         </Typography>
       </HeaderSlotContent>
-      <DashboardGrid data-testid="dashboard" />
+      <DashboardGrid data-testid="dashboard">
+        <DashboardOverview />
+      </DashboardGrid>
     </>
   );
 }

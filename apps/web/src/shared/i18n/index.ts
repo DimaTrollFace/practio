@@ -1,4 +1,5 @@
 export { i18n } from './i18n';
+export { useFormatNumber } from './use-format-number';
 export { useTranslate } from './use-translate';
 export {
   DateLocaleProvider,

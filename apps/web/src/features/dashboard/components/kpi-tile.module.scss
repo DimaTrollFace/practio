@@ -1,0 +1,48 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  min-width: 0;
+  padding: 1.6rem;
+  border-radius: 0.8rem;
+  box-shadow: 0 0.1rem 0.2rem rgba(0, 0, 0, 0.05);
+}
+
+.header {
+  display: flex;
+  gap: 0.8rem;
+  align-items: center;
+  justify-content: space-between;
+}
+
+// A soft tile tinted with the primary color, as in PageState.
+.icon {
+  display: grid;
+  flex: none;
+  place-items: center;
+  width: 3.2rem;
+  height: 3.2rem;
+  border-radius: 0.8rem;
+  color: var(--mui-palette-primary-main);
+  background: rgba(var(--mui-palette-primary-mainChannel) / 0.08);
+}
+
+.change {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 0.4rem;
+  align-items: center;
+  color: var(--mui-palette-text-secondary);
+}
+
+.changeValue {
+  font-weight: 600;
+}
+
+.change[data-tone='good'] {
+  color: var(--mui-palette-success-main);
+}
+
+.change[data-tone='bad'] {
+  color: var(--mui-palette-error-main);
+}

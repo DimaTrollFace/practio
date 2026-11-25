@@ -36,6 +36,9 @@ export enum RTK_TAGS {
   // Every employee's working days, as the calendar reads them: any change to
   // an employee, a working slot or an override refetches every cached range.
   EmployeeSchedules = 'EmployeeSchedules',
+  // Dashboard totals by period. Nothing invalidates them: they are refetched
+  // when the dashboard opens and by its refresh button.
+  ReportsOverview = 'ReportsOverview',
 }
 
 export const baseApi = createApi({
