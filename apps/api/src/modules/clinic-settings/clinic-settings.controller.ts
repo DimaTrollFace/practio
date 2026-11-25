@@ -39,7 +39,10 @@ export class ClinicSettingsController {
     type: ClinicSettingsResponseDto,
     description: 'The clinic settings after the change.',
   })
-  @ApiBadRequestResponse({ description: 'Invalid body.' })
+  @ApiBadRequestResponse({
+    description:
+      'Invalid body, or calendarEndTime is not after calendarStartTime.',
+  })
   @ApiUnauthorizedResponse({ description: 'Missing or invalid access token.' })
   @ApiForbiddenResponse({ description: 'The role lacks settings:manage.' })
   update(
@@ -49,6 +52,9 @@ export class ClinicSettingsController {
       timeZone: body.timeZone,
       title: body.title,
       description: body.description,
+      calendarStartTime: body.calendarStartTime,
+      calendarEndTime: body.calendarEndTime,
+      calendarStepMinutes: body.calendarStepMinutes,
     });
   }
 }

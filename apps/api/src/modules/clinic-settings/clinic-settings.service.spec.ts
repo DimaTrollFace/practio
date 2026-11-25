@@ -1,4 +1,5 @@
 import 'reflect-metadata';
+import { BadRequestException } from '@nestjs/common';
 import { ensureDatabase } from '@practio/testing-db';
 import { DataSource, Repository } from 'typeorm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
@@ -6,6 +7,9 @@ import { createTransactionHost } from '../../shared/database/testing/create-tran
 import {
   CLINIC_SETTINGS_ID,
   ClinicSettingsOrmEntity,
+  DEFAULT_CALENDAR_END_TIME,
+  DEFAULT_CALENDAR_START_TIME,
+  DEFAULT_CALENDAR_STEP_MINUTES,
   DEFAULT_TIME_ZONE,
   DEFAULT_TITLE,
 } from './clinic-settings.orm-entity';
@@ -62,6 +66,9 @@ describe('ClinicSettingsService', () => {
         timeZone: DEFAULT_TIME_ZONE,
         title: DEFAULT_TITLE,
         description: '',
+        calendarStartTime: DEFAULT_CALENDAR_START_TIME,
+        calendarEndTime: DEFAULT_CALENDAR_END_TIME,
+        calendarStepMinutes: DEFAULT_CALENDAR_STEP_MINUTES,
         updatedAt: expect.any(Date),
       });
       await expect(repository.count()).resolves.toBe(1);
@@ -129,5 +136,53 @@ describe('ClinicSettingsService', () => {
         description: 'Family clinic in Kyiv.',
       });
     });
+
+    it('changes the calendar fields and returns the times as HH:mm', async () => {
+      const changes = {
+        calendarStartTime: '07:30',
+        calendarEndTime: '21:00',
+        calendarStepMinutes: 15,
+      };
+
+      await expect(service.update(changes)).resolves.toMatchObject(changes);
+      await expect(service.get()).resolves.toMatchObject(changes);
+    });
+
+    it('checks a single calendar time against the stored other one', async () => {
+      await service.update({
+        calendarStartTime: '09:00',
+        calendarEndTime: '18:00',
+      });
+
+      await expect(
+        service.update({ calendarEndTime: '19:00' }),
+      ).resolves.toMatchObject({
+        calendarStartTime: '09:00',
+        calendarEndTime: '19:00',
+      });
+      await expect(
+        service.update({ calendarStartTime: '07:00' }),
+      ).resolves.toMatchObject({
+        calendarStartTime: '07:00',
+        calendarEndTime: '19:00',
+      });
+    });
+
+    it.each([
+      { calendarEndTime: DEFAULT_CALENDAR_START_TIME },
+      { calendarEndTime: '07:00' },
+      { calendarStartTime: DEFAULT_CALENDAR_END_TIME },
+      { calendarStartTime: '12:00', calendarEndTime: '11:00' },
+    ])(
+      'rejects %j, where the end is not after the start, and saves nothing',
+      async (changes) => {
+        const before = await service.get();
+
+        await expect(
+          service.update({ ...changes, title: 'Not saved' }),
+        ).rejects.toBeInstanceOf(BadRequestException);
+        await expect(service.get()).resolves.toEqual(before);
+      },
+    );
   });
 });

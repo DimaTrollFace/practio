@@ -1,4 +1,5 @@
-import { Injectable } from '@nestjs/common';
+import { BadRequestException, Injectable } from '@nestjs/common';
+import { formatTime, parseTime } from '@practio/dates';
 import { TransactionHost } from '@nestjs-cls/transactional';
 import { TransactionalAdapterTypeOrm } from '@nestjs-cls/transactional-adapter-typeorm';
 import type {
@@ -29,7 +30,14 @@ export class ClinicSettingsService {
 
   async update(input: UpdateClinicSettingsInput): Promise<ClinicSettings> {
     const row = await this.findOrCreateRow();
-    const { timeZone, title, description } = input;
+    const {
+      timeZone,
+      title,
+      description,
+      calendarStartTime,
+      calendarEndTime,
+      calendarStepMinutes,
+    } = input;
 
     if (timeZone !== undefined) {
       row.timeZone = timeZone;
@@ -39,6 +47,24 @@ export class ClinicSettingsService {
     }
     if (description !== undefined) {
       row.description = description;
+    }
+    if (calendarStartTime !== undefined) {
+      row.calendarStartTime = calendarStartTime;
+    }
+    if (calendarEndTime !== undefined) {
+      row.calendarEndTime = calendarEndTime;
+    }
+    if (calendarStepMinutes !== undefined) {
+      row.calendarStepMinutes = calendarStepMinutes;
+    }
+    // Checked on the merged row: a request may send only one of the times.
+    const calendarStart = parseTime(row.calendarStartTime);
+    const calendarEnd = parseTime(row.calendarEndTime);
+    const isCalendarEndAfterStart = calendarEnd > calendarStart;
+    if (!isCalendarEndAfterStart) {
+      throw new BadRequestException(
+        'calendarEndTime must be after calendarStartTime.',
+      );
     }
     const saved = await this.settings.save(row);
 
@@ -65,10 +91,23 @@ export class ClinicSettingsService {
 }
 
 function toClinicSettings(row: ClinicSettingsOrmEntity): ClinicSettings {
+  const calendarStartTime = toWallClockTime(row.calendarStartTime);
+  const calendarEndTime = toWallClockTime(row.calendarEndTime);
+
   return {
     timeZone: row.timeZone,
     title: row.title,
     description: row.description,
+    calendarStartTime,
+    calendarEndTime,
+    calendarStepMinutes: row.calendarStepMinutes,
     updatedAt: row.updatedAt,
   };
+}
+
+// Postgres returns `HH:mm:ss`; the API speaks `HH:mm`.
+function toWallClockTime(value: string): string {
+  const minutes = parseTime(value);
+
+  return formatTime(minutes);
 }

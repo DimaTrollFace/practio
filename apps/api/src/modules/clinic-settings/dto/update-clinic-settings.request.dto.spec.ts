@@ -2,6 +2,7 @@ import { plainToInstance } from 'class-transformer';
 import { validate } from 'class-validator';
 import { describe, expect, it } from 'vitest';
 import {
+  CALENDAR_STEP_MINUTES,
   DESCRIPTION_MAX_LENGTH,
   TITLE_MAX_LENGTH,
 } from '../clinic-settings.orm-entity';
@@ -45,6 +46,9 @@ describe('UpdateClinicSettingsRequestDto', () => {
         timeZone: 'Europe/Kyiv',
         title: 'Kyiv Clinic',
         description: 'Family clinic in Kyiv.',
+        calendarStartTime: '08:00',
+        calendarEndTime: '20:00',
+        calendarStepMinutes: 30,
       }),
     ).resolves.toEqual([]);
   });
@@ -71,6 +75,46 @@ describe('UpdateClinicSettingsRequestDto', () => {
     async (description) => {
       await expect(invalidFields({ description })).resolves.toEqual([
         'description',
+      ]);
+    },
+  );
+
+  it.each(['00:00', '08:30', '23:59'])(
+    'accepts %s as a calendar time',
+    async (time) => {
+      await expect(
+        invalidFields({ calendarStartTime: time, calendarEndTime: time }),
+      ).resolves.toEqual([]);
+    },
+  );
+
+  it('trims the calendar times', () => {
+    expect(
+      toDto({ calendarStartTime: ' 08:00 ', calendarEndTime: ' 20:00 ' }),
+    ).toMatchObject({ calendarStartTime: '08:00', calendarEndTime: '20:00' });
+  });
+
+  it.each(['8:00', '24:00', '08:00:00', '', 800, null])(
+    'rejects %j as a calendar time',
+    async (time) => {
+      await expect(
+        invalidFields({ calendarStartTime: time, calendarEndTime: time }),
+      ).resolves.toEqual(['calendarStartTime', 'calendarEndTime']);
+    },
+  );
+
+  it.each<number>(CALENDAR_STEP_MINUTES)(
+    'accepts %d as a calendar step',
+    async (calendarStepMinutes) => {
+      await expect(invalidFields({ calendarStepMinutes })).resolves.toEqual([]);
+    },
+  );
+
+  it.each([0, 7, 45, 120, 30.5, '30', null])(
+    'rejects %j as a calendar step',
+    async (calendarStepMinutes) => {
+      await expect(invalidFields({ calendarStepMinutes })).resolves.toEqual([
+        'calendarStepMinutes',
       ]);
     },
   );

@@ -12,6 +12,9 @@ interface ClinicSettingsBody {
   timeZone: string;
   title: string;
   description: string;
+  calendarStartTime: string;
+  calendarEndTime: string;
+  calendarStepMinutes: number;
   updatedAt: string;
 }
 
@@ -43,8 +46,22 @@ async function patchOk(body: Partial<Editable>): Promise<ClinicSettingsBody> {
   return response.body as ClinicSettingsBody;
 }
 
-function editable({ timeZone, title, description }: Editable): Editable {
-  return { timeZone, title, description };
+function editable({
+  timeZone,
+  title,
+  description,
+  calendarStartTime,
+  calendarEndTime,
+  calendarStepMinutes,
+}: Editable): Editable {
+  return {
+    timeZone,
+    title,
+    description,
+    calendarStartTime,
+    calendarEndTime,
+    calendarStepMinutes,
+  };
 }
 
 beforeAll(async () => {
@@ -83,6 +100,9 @@ describe('GET /api/clinic-settings', () => {
       timeZone: expect.any(String),
       title: expect.any(String),
       description: expect.any(String),
+      calendarStartTime: expect.stringMatching(/^\d{2}:\d{2}$/),
+      calendarEndTime: expect.stringMatching(/^\d{2}:\d{2}$/),
+      calendarStepMinutes: expect.any(Number),
       updatedAt: expect.any(String),
     });
     expect(new Date(settings.updatedAt).toISOString()).toBe(settings.updatedAt);
@@ -121,7 +141,7 @@ describe('PATCH /api/clinic-settings', () => {
       description: 'Family clinic in Warsaw.',
     };
     expect(updated).toMatchObject(expected);
-    expect(editable(await readOk())).toEqual(expected);
+    expect(editable(await readOk())).toMatchObject(expected);
   });
 
   it('leaves the fields it is not given unchanged', async () => {
@@ -129,11 +149,22 @@ describe('PATCH /api/clinic-settings', () => {
 
     await patchOk({ description: 'Family clinic in Kyiv.' });
 
-    expect(editable(await readOk())).toEqual({
+    expect(editable(await readOk())).toMatchObject({
       timeZone: 'Europe/Kyiv',
       title: 'Kyiv Clinic',
       description: 'Family clinic in Kyiv.',
     });
+  });
+
+  it('stores the calendar fields', async () => {
+    const changes = {
+      calendarStartTime: '07:30',
+      calendarEndTime: '21:00',
+      calendarStepMinutes: 15,
+    };
+
+    await expect(patchOk(changes)).resolves.toMatchObject(changes);
+    expect(await readOk()).toMatchObject(changes);
   });
 
   it('clears the description when it is sent empty', async () => {
@@ -150,6 +181,9 @@ describe('PATCH /api/clinic-settings', () => {
     { timeZone: 'Mars/Olympus' },
     { title: '' },
     { title: null },
+    { calendarStartTime: '8:00' },
+    { calendarStepMinutes: 7 },
+    { calendarStartTime: '12:00', calendarEndTime: '11:00' },
     { foo: 1 },
   ])('rejects %j and changes nothing', async (body) => {
     const before = editable(await readOk());
