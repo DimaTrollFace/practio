@@ -17,6 +17,7 @@ function stubRefreshSessions(
     findFamilyHead: unused,
     rotate: unused,
     revokeFamily: unused,
+    revokeUserSessions: unused,
     deleteExpired,
   };
 }

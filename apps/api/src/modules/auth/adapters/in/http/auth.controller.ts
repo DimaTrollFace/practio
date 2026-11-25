@@ -24,6 +24,7 @@ import {
 import { SkipThrottle, Throttle } from '@nestjs/throttler';
 import type { CookieOptions, Request, Response } from 'express';
 import type { AccessTokenClaims } from '../../../application/ports/out/access-token-reader';
+import { ChangePasswordUseCase } from '../../../application/use-cases/change-password.use-case';
 import { GetCurrentUserUseCase } from '../../../application/use-cases/get-current-user.use-case';
 import { LoginUseCase } from '../../../application/use-cases/login.use-case';
 import { LogoutUseCase } from '../../../application/use-cases/logout.use-case';
@@ -34,8 +35,9 @@ import { InvalidRefreshTokenError } from '../../../domain/errors/invalid-refresh
 import { AuthExceptionFilter } from './auth-exception.filter';
 import { CurrentUser } from '../../../../../shared/current-user';
 import { Public } from '../../../../../shared/public.decorator';
-import { ThrottleGroup } from '../../../../../shared/throttle';
+import { ThrottleGroup, userOrIpTracker } from '../../../../../shared/throttle';
 import { AuthErrorResponseDto } from './dto/auth-error.response.dto';
+import { ChangePasswordRequestDto } from './dto/change-password.request.dto';
 import { CurrentUserResponseDto } from './dto/current-user.response.dto';
 import { ForgotPasswordRequestDto } from './dto/forgot-password.request.dto';
 import {
@@ -68,6 +70,7 @@ export class AuthController {
     private readonly rotateRefreshTokenUseCase: RotateRefreshTokenUseCase,
     private readonly logoutUseCase: LogoutUseCase,
     private readonly getCurrentUserUseCase: GetCurrentUserUseCase,
+    private readonly changePasswordUseCase: ChangePasswordUseCase,
     private readonly config: ConfigService,
   ) {}
 
@@ -85,6 +88,45 @@ export class AuthController {
     @CurrentUser() claims: AccessTokenClaims,
   ): Promise<CurrentUserResponseDto> {
     return this.getCurrentUserUseCase.execute(claims.userId);
+  }
+
+  // Under /api/auth, so the browser sends the refresh cookie: the calling
+  // device stays signed in, every other one is signed out.
+  @Post('change-password')
+  @ApiBearerAuth()
+  @HttpCode(HttpStatus.NO_CONTENT)
+  // The login limits, but the per-email one counts per user, so a stolen
+  // access token cannot guess the current password quickly.
+  @ThrottleGroup('login')
+  @Throttle({ 'login-email': { getTracker: userOrIpTracker } })
+  @ApiNoContentResponse({
+    description:
+      'Password changed. Other devices lose their refresh sessions; their ' +
+      'access tokens work until they expire.',
+  })
+  @ApiBadRequestResponse({
+    type: AuthErrorResponseDto,
+    description:
+      'Invalid body, a wrong current password, or the password is unchanged.',
+  })
+  @ApiUnauthorizedResponse({
+    description:
+      'Missing or invalid access token, or the account no longer exists.',
+  })
+  @ApiTooManyRequestsResponse({ description: 'Too Many Requests' })
+  async changePassword(
+    @CurrentUser() claims: AccessTokenClaims,
+    @Body() body: ChangePasswordRequestDto,
+    @Req() request: Request,
+  ): Promise<void> {
+    const refreshToken = readRefreshToken(request);
+
+    await this.changePasswordUseCase.execute({
+      userId: claims.userId,
+      currentPassword: body.currentPassword,
+      newPassword: body.newPassword,
+      refreshToken,
+    });
   }
 
   @Post('login')
@@ -242,4 +284,12 @@ export class AuthController {
       path: '/api/auth',
     };
   }
+}
+
+function readRefreshToken(request: Request): string | undefined {
+  const refreshToken: unknown = request.cookies[REFRESH_TOKEN_COOKIE];
+  const isPresent = typeof refreshToken === 'string' && refreshToken !== '';
+  if (!isPresent) return undefined;
+
+  return refreshToken;
 }

@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { Cookie } from 'tough-cookie';
 import {
   type AuthHttpResponse,
+  changePassword,
   currentUser,
   forgotPassword,
   listUsers,
@@ -493,6 +494,146 @@ describe('reset password', () => {
         code: 'INVALID_REFRESH_TOKEN',
         message: 'Invalid refresh token',
       });
+    } finally {
+      await deleteSeededUser(database, user.id);
+    }
+  });
+});
+
+describe('change password', () => {
+  const CHANGED_PASSWORD = 'changed-secret';
+
+  async function signIn(email: string, password: string) {
+    const loggedIn = await login({ email, password });
+    expect(loggedIn.status).toBe(200);
+
+    return {
+      accessToken: expectAccessToken(loggedIn.body),
+      refreshToken: loggedIn.refreshToken,
+    };
+  }
+
+  it('changes the password and signs out only the other devices', async () => {
+    const user = await seedUser(database);
+
+    try {
+      const thisDevice = await signIn(user.email, user.password);
+      const otherDevice = await signIn(user.email, user.password);
+
+      const response = await changePassword({
+        ...thisDevice,
+        body: {
+          currentPassword: user.password,
+          newPassword: CHANGED_PASSWORD,
+        },
+      });
+
+      expect(response.status).toBe(204);
+      const thisRefreshed = await refresh(thisDevice.refreshToken);
+      expect(thisRefreshed.status).toBe(200);
+      const otherRefreshed = await refresh(otherDevice.refreshToken);
+      expect(otherRefreshed.status).toBe(401);
+      const withOldPassword = await login({
+        email: user.email,
+        password: user.password,
+      });
+      expect(withOldPassword.status).toBe(401);
+      await signIn(user.email, CHANGED_PASSWORD);
+    } finally {
+      await deleteSeededUser(database, user.id);
+    }
+  });
+
+  it('signs out every device when no refresh cookie is sent', async () => {
+    const user = await seedUser(database);
+
+    try {
+      const device = await signIn(user.email, user.password);
+
+      const response = await changePassword({
+        accessToken: device.accessToken,
+        body: {
+          currentPassword: user.password,
+          newPassword: CHANGED_PASSWORD,
+        },
+      });
+
+      expect(response.status).toBe(204);
+      const refreshed = await refresh(device.refreshToken);
+      expect(refreshed.status).toBe(401);
+    } finally {
+      await deleteSeededUser(database, user.id);
+    }
+  });
+
+  it('rejects a wrong current password and keeps the old one', async () => {
+    const user = await seedUser(database);
+
+    try {
+      const device = await signIn(user.email, user.password);
+
+      const response = await changePassword({
+        ...device,
+        body: { currentPassword: 'wrong-guess', newPassword: CHANGED_PASSWORD },
+      });
+
+      expect(response.status).toBe(400);
+      expect(response.body).toMatchObject({
+        code: 'INVALID_CURRENT_PASSWORD',
+      });
+      await signIn(user.email, user.password);
+    } finally {
+      await deleteSeededUser(database, user.id);
+    }
+  });
+
+  it('rejects an unchanged password', async () => {
+    const user = await seedUser(database);
+
+    try {
+      const device = await signIn(user.email, user.password);
+
+      const response = await changePassword({
+        ...device,
+        body: { currentPassword: user.password, newPassword: user.password },
+      });
+
+      expect(response.status).toBe(400);
+      expect(response.body).toMatchObject({ code: 'PASSWORD_UNCHANGED' });
+    } finally {
+      await deleteSeededUser(database, user.id);
+    }
+  });
+
+  it('rejects a request without an access token', async () => {
+    const response = await changePassword({
+      body: { currentPassword: 'anything', newPassword: CHANGED_PASSWORD },
+    });
+
+    expect(response.status).toBe(401);
+  });
+
+  // Five attempts per user in 15 minutes, like login per email.
+  it('limits guesses of the current password per user', async () => {
+    const user = await seedUser(database);
+
+    try {
+      const device = await signIn(user.email, user.password);
+      const guess = () =>
+        changePassword({
+          ...device,
+          body: {
+            currentPassword: 'wrong-guess',
+            newPassword: CHANGED_PASSWORD,
+          },
+        });
+
+      for (let attempt = 0; attempt < 5; attempt += 1) {
+        const rejected = await guess();
+        expect(rejected.status).toBe(400);
+      }
+      const limited = await guess();
+      expect(limited.status).toBe(429);
     } finally {
       await deleteSeededUser(database, user.id);
     }

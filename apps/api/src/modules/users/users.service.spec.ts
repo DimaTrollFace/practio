@@ -364,6 +364,39 @@ describe('UsersService', () => {
     });
   });
 
+  describe('updatePasswordHash', () => {
+    it('writes the hash of that user only', async () => {
+      const ada = await service.create(input);
+      const grace = await service.create({
+        ...input,
+        email: 'grace@example.com',
+      });
+      const graceBefore = await repository.findOneByOrFail({ id: grace.id });
+
+      const isUpdated = await service.updatePasswordHash({
+        id: ada.id,
+        passwordHash: 'new-hash',
+      });
+
+      expect(isUpdated).toBe(true);
+      await expect(
+        repository.findOneByOrFail({ id: ada.id }),
+      ).resolves.toMatchObject({ passwordHash: 'new-hash' });
+      await expect(
+        repository.findOneByOrFail({ id: grace.id }),
+      ).resolves.toMatchObject({ passwordHash: graceBefore.passwordHash });
+    });
+
+    it('returns false for an unknown id', async () => {
+      const isUpdated = await service.updatePasswordHash({
+        id: MISSING_ID,
+        passwordHash: 'new-hash',
+      });
+
+      expect(isUpdated).toBe(false);
+    });
+  });
+
   describe('remove', () => {
     it('deletes the user', async () => {
       const created = await service.create(input);

@@ -7,6 +7,7 @@ import {
   NewRefreshSession,
   RefreshFamilyHead,
   RefreshSessionRepository,
+  RevokeUserSessionsInput,
   RotateRefreshSessionInput,
 } from '../../../application/ports/out/refresh-session.repository';
 import { RefreshSession } from '../../../domain/entities/refresh-session';
@@ -98,6 +99,16 @@ export class TypeOrmRefreshSessionRepository
 
   async revokeFamily(familyId: string): Promise<void> {
     await this.sessions.delete({ familyId });
+  }
+
+  async revokeUserSessions(input: RevokeUserSessionsInput): Promise<void> {
+    const { userId, exceptFamilyId } = input;
+    if (exceptFamilyId === null) {
+      await this.sessions.delete({ userId });
+      return;
+    }
+
+    await this.sessions.delete({ userId, familyId: Not(exceptFamilyId) });
   }
 
   // A row past expiresAt can no longer be verified. Revoked ancestors stay until

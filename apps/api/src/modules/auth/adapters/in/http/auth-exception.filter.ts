@@ -7,6 +7,7 @@ import {
 import { Response } from 'express';
 import { AuthErrorCode } from '../../../domain/errors/auth-error-code';
 import { InvalidCredentialsError } from '../../../domain/errors/invalid-credentials.error';
+import { InvalidCurrentPasswordError } from '../../../domain/errors/invalid-current-password.error';
 import { InvalidPasswordResetTokenError } from '../../../domain/errors/invalid-password-reset-token.error';
 import { InvalidRefreshTokenError } from '../../../domain/errors/invalid-refresh-token.error';
 import { PasswordUnchangedError } from '../../../domain/errors/password-unchanged.error';
@@ -17,7 +18,8 @@ type AuthError =
   | InvalidRefreshTokenError
   | UserNotFoundError
   | InvalidPasswordResetTokenError
-  | PasswordUnchangedError;
+  | PasswordUnchangedError
+  | InvalidCurrentPasswordError;
 
 // Keyed by code, so a new code without a status fails to compile.
 const STATUS_BY_CODE: Record<AuthErrorCode, HttpStatus> = {
@@ -26,6 +28,7 @@ const STATUS_BY_CODE: Record<AuthErrorCode, HttpStatus> = {
   USER_NOT_FOUND: HttpStatus.UNAUTHORIZED,
   INVALID_PASSWORD_RESET_TOKEN: HttpStatus.BAD_REQUEST,
   PASSWORD_UNCHANGED: HttpStatus.BAD_REQUEST,
+  INVALID_CURRENT_PASSWORD: HttpStatus.BAD_REQUEST,
 };
 
 @Catch(
@@ -34,6 +37,7 @@ const STATUS_BY_CODE: Record<AuthErrorCode, HttpStatus> = {
   UserNotFoundError,
   InvalidPasswordResetTokenError,
   PasswordUnchangedError,
+  InvalidCurrentPasswordError,
 )
 export class AuthExceptionFilter implements ExceptionFilter {
   catch(error: AuthError, host: ArgumentsHost) {

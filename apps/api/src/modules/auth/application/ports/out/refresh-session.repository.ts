@@ -20,11 +20,18 @@ export interface RotateRefreshSessionInput {
   successor: NewRefreshSession;
 }
 
+export interface RevokeUserSessionsInput {
+  userId: string;
+  // A family that stays signed in; null revokes every session of the user.
+  exceptFamilyId: string | null;
+}
+
 export interface RefreshSessionRepository {
   save(session: NewRefreshSession): Promise<void>;
   findByTokenHash(tokenHash: string): Promise<RefreshSession | null>;
   findFamilyHead(familyId: string): Promise<RefreshFamilyHead>;
   rotate(input: RotateRefreshSessionInput): Promise<boolean>;
   revokeFamily(familyId: string): Promise<void>;
+  revokeUserSessions(input: RevokeUserSessionsInput): Promise<void>;
   deleteExpired(before: Date): Promise<void>;
 }

@@ -181,6 +181,14 @@ async function resourceRequest(
   return toResponse(response);
 }
 
+export async function changePassword(input: {
+  accessToken?: string;
+  refreshToken?: string;
+  body: { currentPassword: string; newPassword: string };
+}): Promise<AuthHttpResponse> {
+  return post({ path: '/api/auth/change-password', ...input });
+}
+
 export async function refresh(
   refreshToken?: string,
 ): Promise<AuthHttpResponse> {
@@ -201,11 +209,15 @@ interface AuthPostInput {
   path: string;
   body?: unknown;
   refreshToken?: string;
+  accessToken?: string;
 }
 
 async function post(input: AuthPostInput): Promise<AuthHttpResponse> {
-  const { path, body, refreshToken } = input;
+  const { path, body, refreshToken, accessToken } = input;
   const headers: Record<string, string> = {};
+  if (accessToken) {
+    headers.Authorization = `Bearer ${accessToken}`;
+  }
   if (body !== undefined) {
     headers['Content-Type'] = 'application/json';
   }

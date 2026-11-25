@@ -38,6 +38,11 @@ export interface UpdateUserInput {
   actorId: string;
 }
 
+export interface UpdatePasswordHashInput {
+  id: string;
+  passwordHash: string;
+}
+
 // The actor is the caller; nobody may delete their own account.
 export interface RemoveUserInput {
   id: string;

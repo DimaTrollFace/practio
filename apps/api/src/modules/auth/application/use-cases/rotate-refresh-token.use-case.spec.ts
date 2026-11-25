@@ -255,6 +255,12 @@ class FakeRefreshSessionRepository implements RefreshSessionRepository {
     for (const id of ids) this.remove(id);
   }
 
+  async revokeUserSessions(): Promise<void> {
+    throw new Error(
+      'revokeUserSessions is not used when rotating a refresh token',
+    );
+  }
+
   async deleteExpired(): Promise<void> {
     throw new Error('deleteExpired is not used when rotating a refresh token');
   }

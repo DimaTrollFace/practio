@@ -1,6 +1,10 @@
 import { Module } from '@nestjs/common';
 import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import {
+  TRANSACTION_RUNNER,
+  TransactionRunner,
+} from '../../shared/transaction-runner';
 import { UsersModule } from '../users/users.module';
 import { AccessTokenGuard } from './adapters/in/http/access-token.guard';
 import { PermissionsGuard } from './adapters/in/http/permissions.guard';
@@ -16,6 +20,7 @@ import { TypeOrmRefreshSessionRepository } from './adapters/out/persistence/type
 import { BcryptPasswordHasher } from './adapters/out/security/bcrypt-password-hasher';
 import { JwtTokenIssuer } from './adapters/out/security/jwt-token-issuer';
 import { Sha256TokenDigest } from './adapters/out/security/sha256-token-digest';
+import { UsersModulePasswordWriter } from './adapters/out/users/users-module-password-writer';
 import { UsersModuleUserLookup } from './adapters/out/users/users-module-user-lookup';
 import { ACCESS_TOKEN_READER } from './application/ports/out/access-token-reader';
 import {
@@ -40,6 +45,10 @@ import {
 } from './application/ports/out/token-issuer';
 import { USER_LOOKUP, UserLookup } from './application/ports/out/user-lookup';
 import {
+  USER_PASSWORD_WRITER,
+  UserPasswordWriter,
+} from './application/ports/out/user-password-writer';
+import {
   USER_PROFILE_LOOKUP,
   UserProfileLookup,
 } from './application/ports/out/user-profile-lookup';
@@ -59,6 +68,7 @@ import {
   PASSWORD_RESET_TOKEN_REPOSITORY,
   PasswordResetTokenRepository,
 } from './application/ports/out/password-reset-token.repository';
+import { ChangePasswordUseCase } from './application/use-cases/change-password.use-case';
 import { GetCurrentUserUseCase } from './application/use-cases/get-current-user.use-case';
 import { LoginUseCase } from './application/use-cases/login.use-case';
 import { LogoutUseCase } from './application/use-cases/logout.use-case';
@@ -86,6 +96,7 @@ import { RotateRefreshTokenUseCase } from './application/use-cases/rotate-refres
     UsersModuleUserLookup,
     { provide: USER_LOOKUP, useExisting: UsersModuleUserLookup },
     { provide: USER_PROFILE_LOOKUP, useExisting: UsersModuleUserLookup },
+    { provide: USER_PASSWORD_WRITER, useClass: UsersModulePasswordWriter },
     {
       provide: PASSWORD_RESET_NOTIFIER,
       useClass: LoggingPasswordResetNotifier,
@@ -219,6 +230,33 @@ import { RotateRefreshTokenUseCase } from './application/use-cases/rotate-refres
         USER_LOOKUP,
         PASSWORD_HASHER,
         PASSWORD_RESET_COMPLETION,
+      ],
+    },
+    {
+      provide: ChangePasswordUseCase,
+      useFactory: (
+        users: UserLookup,
+        passwords: PasswordHasher,
+        tokenDigest: TokenDigest,
+        sessions: RefreshSessionRepository,
+        passwordWriter: UserPasswordWriter,
+        transactions: TransactionRunner,
+      ) =>
+        new ChangePasswordUseCase({
+          users,
+          passwords,
+          tokenDigest,
+          sessions,
+          passwordWriter,
+          transactions,
+        }),
+      inject: [
+        USER_LOOKUP,
+        PASSWORD_HASHER,
+        TOKEN_DIGEST,
+        REFRESH_SESSION_REPOSITORY,
+        USER_PASSWORD_WRITER,
+        TRANSACTION_RUNNER,
       ],
     },
   ],

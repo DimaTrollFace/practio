@@ -25,6 +25,7 @@ import {
   CreateUserInput,
   ListUsersQuery,
   RemoveUserInput,
+  UpdatePasswordHashInput,
   UpdateUserInput,
   User,
   UserSortField,
@@ -176,6 +177,15 @@ export class UsersService {
     if (otherRoleManagers === 0) {
       throw new ConflictException('The clinic needs at least one admin.');
     }
+  }
+
+  // Joins the caller's transaction. Returns false when no user has this id.
+  async updatePasswordHash(input: UpdatePasswordHashInput): Promise<boolean> {
+    const { id, passwordHash } = input;
+    const result = await this.users.update({ id }, { passwordHash });
+    const affected = result.affected ?? 0;
+
+    return affected > 0;
   }
 
   // A hard delete. Sessions and reset tokens left behind are rejected by auth

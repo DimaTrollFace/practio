@@ -140,6 +140,10 @@ class FakeRefreshSessionRepository implements RefreshSessionRepository {
     }
   }
 
+  async revokeUserSessions(): Promise<void> {
+    throw new Error('revokeUserSessions is not used when logging out');
+  }
+
   async deleteExpired(): Promise<void> {
     throw new Error('deleteExpired is not used when logging out');
   }

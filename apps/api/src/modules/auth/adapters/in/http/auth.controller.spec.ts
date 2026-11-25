@@ -7,6 +7,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { Request, Response } from 'express';
 import { AccessTokenClaims } from '../../../application/ports/out/access-token-reader';
 import {
+  ChangePasswordCommand,
+  ChangePasswordUseCase,
+} from '../../../application/use-cases/change-password.use-case';
+import {
   CurrentUser,
   GetCurrentUserUseCase,
 } from '../../../application/use-cases/get-current-user.use-case';
@@ -108,6 +112,9 @@ async function createController(nodeEnv: string) {
   const rotate = vi.fn<(refreshToken: string) => Promise<AuthTokens>>();
   const logout = vi.fn<(refreshToken: string | undefined) => Promise<void>>();
   const getCurrentUser = vi.fn<(userId: string) => Promise<CurrentUser>>();
+  const changePassword =
+    vi.fn<(command: ChangePasswordCommand) => Promise<void>>();
+  changePassword.mockResolvedValue(undefined);
   login.mockResolvedValue(issued);
   requestPasswordReset.mockResolvedValue(undefined);
   resetPassword.mockResolvedValue(undefined);
@@ -133,6 +140,7 @@ async function createController(nodeEnv: string) {
       { provide: RotateRefreshTokenUseCase, useValue: { execute: rotate } },
       { provide: LogoutUseCase, useValue: { execute: logout } },
       { provide: GetCurrentUserUseCase, useValue: { execute: getCurrentUser } },
+      { provide: ChangePasswordUseCase, useValue: { execute: changePassword } },
       {
         provide: ConfigService,
         useValue: {
@@ -153,6 +161,7 @@ async function createController(nodeEnv: string) {
     rotate,
     logout,
     getCurrentUser,
+    changePassword,
     issued,
     rotated,
   };
@@ -197,6 +206,41 @@ describe('AuthController', () => {
     );
 
     expect(getCurrentUser).toHaveBeenCalledWith('user-1');
+  });
+
+  it('changes the password of the access-token user and passes the refresh cookie', async () => {
+    const { controller, changePassword } = await createController('test');
+
+    await controller.changePassword(
+      accessTokenClaims(),
+      { currentPassword: 'old-secret', newPassword: 'new-secret' },
+      refreshRequest({ refreshToken: CURRENT_REFRESH_TOKEN }),
+    );
+
+    expect(changePassword).toHaveBeenCalledWith({
+      userId: 'user-1',
+      currentPassword: 'old-secret',
+      newPassword: 'new-secret',
+      refreshToken: CURRENT_REFRESH_TOKEN,
+    });
+  });
+
+  it.each([
+    ['no refresh cookie', {}],
+    ['an empty refresh cookie', { refreshToken: '' }],
+    ['a refresh cookie that is not a string', { refreshToken: ['a', 'b'] }],
+  ])('changes the password with %s', async (_label, cookies) => {
+    const { controller, changePassword } = await createController('test');
+
+    await controller.changePassword(
+      accessTokenClaims(),
+      { currentPassword: 'old-secret', newPassword: 'new-secret' },
+      refreshRequest(cookies),
+    );
+
+    expect(changePassword).toHaveBeenCalledWith(
+      expect.objectContaining({ refreshToken: undefined }),
+    );
   });
 
   it('accepts a reset request with the same message for every email', async () => {

@@ -394,6 +394,52 @@ describe('TypeOrmRefreshSessionRepository', () => {
     });
   });
 
+  describe('revokeUserSessions', () => {
+    // The user on two devices, and another user.
+    async function seedDevices() {
+      const thisDevice = createSession();
+      const otherDevice = createSession();
+      const otherUser = createSession({ userId: SECOND_USER_ID });
+      for (const session of [thisDevice, otherDevice, otherUser]) {
+        await repository.save(session);
+      }
+
+      return { thisDevice, otherDevice, otherUser };
+    }
+
+    it("keeps the given family and deletes the user's other sessions", async () => {
+      const { thisDevice, otherDevice, otherUser } = await seedDevices();
+      const thisRow = await getSession(thisDevice.tokenHash);
+      const otherUserRow = await getSession(otherUser.tokenHash);
+
+      await repository.revokeUserSessions({
+        userId: USER_ID,
+        exceptFamilyId: thisRow.familyId,
+      });
+
+      expect(await getSession(thisDevice.tokenHash)).toEqual(thisRow);
+      await expect(
+        repository.findByTokenHash(otherDevice.tokenHash),
+      ).resolves.toBeNull();
+      expect(await getSession(otherUser.tokenHash)).toEqual(otherUserRow);
+    });
+
+    it('deletes every session of the user without a family to keep', async () => {
+      const { thisDevice, otherDevice, otherUser } = await seedDevices();
+      const otherUserRow = await getSession(otherUser.tokenHash);
+
+      await repository.revokeUserSessions({
+        userId: USER_ID,
+        exceptFamilyId: null,
+      });
+
+      for (const { tokenHash } of [thisDevice, otherDevice]) {
+        await expect(repository.findByTokenHash(tokenHash)).resolves.toBeNull();
+      }
+      expect(await getSession(otherUser.tokenHash)).toEqual(otherUserRow);
+    });
+  });
+
   describe('deleteExpired', () => {
     it('keeps a row whose expiry equals the cutoff', async () => {
       const cutoff = new Date('2026-11-09T00:00:00.000Z');
