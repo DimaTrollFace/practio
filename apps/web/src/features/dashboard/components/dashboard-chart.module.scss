@@ -1,0 +1,13 @@
+// The text a chart card shows when the period has nothing to plot.
+.empty {
+  display: grid;
+  place-items: center;
+  min-height: 24rem;
+  text-align: center;
+}
+
+// A 2px surface-colored gap between stacked segments and neighboring bars.
+.bars :global(.MuiBarChart-element) {
+  stroke: var(--mui-palette-background-paper);
+  stroke-width: 2px;
+}

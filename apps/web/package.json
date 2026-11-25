@@ -69,6 +69,7 @@
     "@hookform/resolvers": "^7.0.5",
     "@mui/icons-material": "^9.5.0",
     "@mui/material": "^9.5.0",
+    "@mui/x-charts": "^9.18.1",
     "@mui/x-date-pickers": "^9.18.0",
     "@practio/appointments": "^0.0.1",
     "@practio/dates": "^0.0.1",

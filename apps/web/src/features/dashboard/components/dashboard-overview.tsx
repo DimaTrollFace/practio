@@ -4,8 +4,10 @@ import { RefreshButton } from '@/shared/components/refresh-button';
 import { useReportOverviewQuery } from '../api/reports-api';
 import { useDashboardPeriod } from '../hooks/use-dashboard-period';
 import styles from './dashboard-overview.module.scss';
+import { AppointmentsOverTimeChart } from './appointments-over-time-chart';
 import { DashboardPeriodPicker } from './dashboard-period-picker';
 import { KpiSummary } from './kpi-summary';
+import { StatusBreakdownChart } from './status-breakdown-chart';
 
 /**
  * The dashboard's report for the picked period: the KPIs, then the charts.
@@ -42,11 +44,15 @@ export function DashboardOverview() {
           data-testid="dashboard-error"
         />
       ) : (
-        <KpiSummary
-          overview={overview}
-          data-span="full"
-          data-testid="dashboard-kpis"
-        />
+        <>
+          <KpiSummary
+            overview={overview}
+            data-span="full"
+            data-testid="dashboard-kpis"
+          />
+          <AppointmentsOverTimeChart overview={overview} />
+          <StatusBreakdownChart overview={overview} />
+        </>
       )}
     </>
   );

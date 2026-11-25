@@ -22,15 +22,16 @@ export function DashboardPeriodPicker({
   const sourcePeriods = useSourcePeriods();
 
   return (
-    <Select<SelectOption<DashboardPeriod>, DashboardPeriod, false, true>
-      className={clsx(styles.root, className)}
-      value={value}
-      options={sourcePeriods.data}
-      onChange={(_event, next) => onChange(next)}
-      disableClearable
-      fullWidth={false}
-      aria-label={t('dashboard-period')}
-      data-testid="dashboard-period"
-    />
+    // The select fills its parent: the wrapper sets the width.
+    <div className={clsx(styles.root, className)}>
+      <Select<SelectOption<DashboardPeriod>, DashboardPeriod, false, true>
+        value={value}
+        options={sourcePeriods.data}
+        onChange={(_event, next) => onChange(next)}
+        disableClearable
+        aria-label={t('dashboard-period')}
+        data-testid="dashboard-period"
+      />
+    </div>
   );
 }
