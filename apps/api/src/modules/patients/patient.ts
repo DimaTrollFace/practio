@@ -73,3 +73,15 @@ export const PATIENT_ERROR_CODES = {
 } as const;
 export type PatientErrorCode =
   (typeof PATIENT_ERROR_CODES)[keyof typeof PATIENT_ERROR_CODES];
+
+// Clinic calendar days from `from` to `to`, both included, `YYYY-MM-DD`.
+export interface PatientsCreatedPeriod {
+  from: string;
+  to: string;
+}
+
+export interface PatientsCreatedOnDate {
+  /** The clinic calendar date the patients were added on. */
+  date: string;
+  count: number;
+}

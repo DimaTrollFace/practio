@@ -488,4 +488,36 @@ describe('PatientsService', () => {
       await expect(service.findSourceByIds([])).resolves.toEqual([]);
     });
   });
+
+  describe('countCreatedByDay', () => {
+    async function addCreatedAt(createdAt: string) {
+      const created = await service.create(input({ email: null }));
+      await repository.update(created.id, { createdAt: new Date(createdAt) });
+    }
+
+    it('counts patients per clinic calendar day, not per UTC day', async () => {
+      // Kiritimati is UTC+14: 09:00 UTC is 23:00 there, 11:00 UTC is past midnight.
+      await addCreatedAt('2026-11-23T09:00:00Z');
+      await addCreatedAt('2026-11-23T11:00:00Z');
+      await addCreatedAt('2026-11-24T05:00:00Z');
+      // Before the period on the clinic's clock.
+      await addCreatedAt('2026-11-22T09:00:00Z');
+
+      const counts = await service.countCreatedByDay({
+        from: '2026-11-23',
+        to: '2026-11-29',
+      });
+
+      expect(counts).toEqual([
+        { date: '2026-11-23', count: 1 },
+        { date: '2026-11-24', count: 2 },
+      ]);
+    });
+
+    it('returns nothing for a period without new patients', async () => {
+      await expect(
+        service.countCreatedByDay({ from: '2026-11-23', to: '2026-11-29' }),
+      ).resolves.toEqual([]);
+    });
+  });
 });

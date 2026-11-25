@@ -19,6 +19,8 @@ import {
   PATIENT_ERROR_CODES,
   PatientErrorCode,
   PatientSortField,
+  PatientsCreatedOnDate,
+  PatientsCreatedPeriod,
   PatientSource,
   PatientsPage,
   SearchPatientsSourceQuery,
@@ -169,6 +171,28 @@ export class PatientsService {
     });
 
     return rows.map(toPatientSource);
+  }
+
+  // How many patients were added on each clinic calendar day of the period,
+  // by date; days without any are left out.
+  async countCreatedByDay({
+    from,
+    to,
+  }: PatientsCreatedPeriod): Promise<PatientsCreatedOnDate[]> {
+    const { timeZone } = await this.clinicSettings.get();
+    const clinicDate = '(patient.createdAt AT TIME ZONE :timeZone)::date';
+    const rows = await this.patients
+      .createQueryBuilder('patient')
+      .select(`to_char(${clinicDate}, 'YYYY-MM-DD')`, 'date')
+      .addSelect('COUNT(*)', 'count')
+      .where(`${clinicDate} BETWEEN :from AND :to`)
+      .setParameters({ timeZone, from, to })
+      .groupBy(clinicDate)
+      .orderBy(clinicDate, 'ASC')
+      .getRawMany<{ date: string; count: string }>();
+
+    // Postgres sends a count as a string (bigint).
+    return rows.map((row) => ({ date: row.date, count: Number(row.count) }));
   }
 
   // "Today" is the clinic's calendar day, so the limit moves at its midnight.

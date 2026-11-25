@@ -12,6 +12,7 @@ import { AppointmentsModule } from '../modules/appointments/appointments.module'
 import { ClinicSettingsModule } from '../modules/clinic-settings/clinic-settings.module';
 import { GendersModule } from '../modules/genders/genders.module';
 import { PatientsModule } from '../modules/patients/patients.module';
+import { ReportingModule } from '../modules/reporting/reporting.module';
 import { SchedulesModule } from '../modules/schedules/schedules.module';
 import { UsersModule } from '../modules/users/users.module';
 import { DatabaseModule } from '../shared/database/database.module';
@@ -87,6 +88,7 @@ import { outsideGroup, userOrIpTracker } from '../shared/throttle';
     GendersModule,
     PatientsModule,
     AppointmentsModule,
+    ReportingModule,
   ],
   controllers: [],
   providers: [

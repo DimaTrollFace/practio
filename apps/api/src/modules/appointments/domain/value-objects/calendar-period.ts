@@ -11,9 +11,17 @@ export interface CalendarPeriod {
   to: CalendarDate;
 }
 
-export function assertValidPeriod(period: CalendarPeriod): void {
+// A year, for totals that other contexts report on (a leap year has 366 days).
+export const MAX_SUMMARY_PERIOD_DAYS = 366;
+
+export function assertValidPeriod(
+  period: CalendarPeriod,
+  maxDays = MAX_PERIOD_DAYS,
+): void {
   const days = daysBetween(period) + 1;
-  if (days < 1 || days > MAX_PERIOD_DAYS) {
-    throw new InvalidDateRangeError(MAX_PERIOD_DAYS);
+  const isTooShort = days < 1;
+  const isTooLong = days > maxDays;
+  if (isTooShort || isTooLong) {
+    throw new InvalidDateRangeError(maxDays);
   }
 }

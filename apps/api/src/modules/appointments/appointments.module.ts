@@ -12,10 +12,16 @@ import { AppointmentsController } from './adapters/in/http/appointments.controll
 import { ClinicSettingsClinicClock } from './adapters/out/clinic-settings/clinic-settings-clinic-clock';
 import { AppointmentOrmEntity } from './adapters/out/persistence/appointment.orm-entity';
 import { PostgresAppointmentBookingLock } from './adapters/out/persistence/postgres-appointment-booking-lock';
+import { TypeOrmAppointmentStatisticsRepository } from './adapters/out/persistence/typeorm-appointment-statistics.repository';
 import { TypeOrmAppointmentRepository } from './adapters/out/persistence/typeorm-appointment.repository';
 import { PatientsModulePatientLookup } from './adapters/out/patients/patients-module-patient-lookup';
 import { SchedulesModuleWorkingHoursLookup } from './adapters/out/schedules/schedules-module-working-hours-lookup';
 import { UsersModuleEmployeeLookup } from './adapters/out/users/users-module-employee-lookup';
+import { APPOINTMENT_STATISTICS } from './application/ports/in/appointment-statistics';
+import {
+  APPOINTMENT_STATISTICS_REPOSITORY,
+  AppointmentStatisticsRepository,
+} from './application/ports/out/appointment-statistics.repository';
 import {
   APPOINTMENT_BOOKING_LOCK,
   AppointmentBookingLock,
@@ -41,6 +47,7 @@ import {
   WorkingHoursLookup,
 } from './application/ports/out/working-hours-lookup';
 import { CreateAppointmentUseCase } from './application/use-cases/create-appointment.use-case';
+import { GetAppointmentStatisticsUseCase } from './application/use-cases/get-appointment-statistics.use-case';
 import { DeleteAppointmentUseCase } from './application/use-cases/delete-appointment.use-case';
 import { GetAppointmentUseCase } from './application/use-cases/get-appointment.use-case';
 import { ListAppointmentsUseCase } from './application/use-cases/list-appointments.use-case';
@@ -150,6 +157,17 @@ import { UpdateAppointmentUseCase } from './application/use-cases/update-appoint
         new DeleteAppointmentUseCase(appointments),
       inject: [APPOINTMENT_REPOSITORY],
     },
+    {
+      provide: APPOINTMENT_STATISTICS_REPOSITORY,
+      useClass: TypeOrmAppointmentStatisticsRepository,
+    },
+    {
+      provide: APPOINTMENT_STATISTICS,
+      useFactory: (statistics: AppointmentStatisticsRepository) =>
+        new GetAppointmentStatisticsUseCase(statistics),
+      inject: [APPOINTMENT_STATISTICS_REPOSITORY],
+    },
   ],
+  exports: [APPOINTMENT_STATISTICS],
 })
 export class AppointmentsModule {}

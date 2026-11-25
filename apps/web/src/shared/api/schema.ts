@@ -388,6 +388,22 @@ export interface paths {
     patch: operations['AppointmentsController_update'];
     trace?: never;
   };
+  '/api/reports/overview': {
+    parameters: {
+      query?: never;
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    get: operations['ReportsController_overview'];
+    put?: never;
+    post?: never;
+    delete?: never;
+    options?: never;
+    head?: never;
+    patch?: never;
+    trace?: never;
+  };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -880,6 +896,94 @@ export interface components {
       reason?: string | null;
       notes?: string | null;
       cancellationReason?: string | null;
+    };
+    ReportPeriodResponseDto: {
+      /**
+       * @description Clinic calendar date.
+       * @example 2026-11-01
+       */
+      from: string;
+      /**
+       * @description Clinic calendar date.
+       * @example 2026-11-30
+       */
+      to: string;
+    };
+    ReportKpisResponseDto: {
+      /** @description Every appointment except cancelled ones. */
+      appointments: number;
+      completed: number;
+      /** @description No-shows out of completed plus no-show, 0–1; null without either. */
+      noShowRate: number | null;
+      /** @description Cancelled out of every appointment, 0–1; null without any. */
+      cancellationRate: number | null;
+      /** @description Patients added in the period. */
+      newPatients: number;
+      /** @description Booked minutes out of scheduled working minutes; above 1 when overbooked, null without working time. */
+      utilization: number | null;
+    };
+    ReportKpisComparisonResponseDto: {
+      current: components['schemas']['ReportKpisResponseDto'];
+      /** @description The same KPIs for previousPeriod. */
+      previous: components['schemas']['ReportKpisResponseDto'];
+    };
+    StatusCountResponseDto: {
+      status: components['schemas']['AppointmentStatus'];
+      count: number;
+    };
+    DailyStatusCountsResponseDto: {
+      /**
+       * @description Clinic calendar date.
+       * @example 2026-11-23
+       */
+      date: string;
+      /** @description Every status, zeros included. */
+      counts: components['schemas']['StatusCountResponseDto'][];
+    };
+    EmployeeLoadResponseDto: {
+      employeeId: string;
+      /** @description Empty when not set. */
+      firstName: string;
+      /** @description Empty when not set. */
+      lastName: string;
+      /** @description Minutes of appointments that hold their time. */
+      bookedMinutes: number;
+      /** @description Scheduled working minutes. */
+      workingMinutes: number;
+    };
+    WeekdayHourCountResponseDto: {
+      /**
+       * @description ISO day of the week: Monday is 1, Sunday is 7.
+       * @enum {number}
+       */
+      dayOfWeek: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+      /** @description Clinic wall-clock hour, 0–23. */
+      hour: number;
+      count: number;
+    };
+    DailyCountResponseDto: {
+      /**
+       * @description Clinic calendar date.
+       * @example 2026-11-23
+       */
+      date: string;
+      count: number;
+    };
+    ReportOverviewResponseDto: {
+      period: components['schemas']['ReportPeriodResponseDto'];
+      /** @description As long as period, ending the day before it. */
+      previousPeriod: components['schemas']['ReportPeriodResponseDto'];
+      kpis: components['schemas']['ReportKpisComparisonResponseDto'];
+      /** @description One per date of period, in order. */
+      appointmentsByDay: components['schemas']['DailyStatusCountsResponseDto'][];
+      /** @description Every status over the period, zeros included. */
+      statusTotals: components['schemas']['StatusCountResponseDto'][];
+      /** @description Employees who worked or were booked, most booked first. */
+      employeeLoad: components['schemas']['EmployeeLoadResponseDto'][];
+      /** @description Appointments that hold their time, by weekday and starting hour; empty cells left out. */
+      busiestTimes: components['schemas']['WeekdayHourCountResponseDto'][];
+      /** @description Patients added on each date of period, in order. */
+      newPatientsByDay: components['schemas']['DailyCountResponseDto'][];
     };
   };
   responses: never;
@@ -2862,6 +2966,52 @@ export interface operations {
       };
     };
   };
+  ReportsController_overview: {
+    parameters: {
+      query: {
+        /** @description First clinic date, included. */
+        from: string;
+        /** @description Last clinic date, included; not before from, at most 366 days in all. */
+        to: string;
+      };
+      header?: never;
+      path?: never;
+      cookie?: never;
+    };
+    requestBody?: never;
+    responses: {
+      /** @description KPIs for from–to compared with the period before it, and the series the dashboard charts. */
+      200: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content: {
+          'application/json': components['schemas']['ReportOverviewResponseDto'];
+        };
+      };
+      /** @description Invalid dates, from after to, or a period over a year. */
+      400: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description Missing or invalid access token. */
+      401: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+      /** @description The role lacks calendar:read. */
+      403: {
+        headers: {
+          [name: string]: unknown;
+        };
+        content?: never;
+      };
+    };
+  };
 }
 type FlattenedDeepRequired<T> = {
   [K in keyof T]-?: FlattenedDeepRequired<
@@ -2924,3 +3074,6 @@ export const patientSortFieldValues: ReadonlyArray<
 export const appointmentStatusValues: ReadonlyArray<
   FlattenedDeepRequired<components>['schemas']['AppointmentStatus']
 > = ['scheduled', 'confirmed', 'arrived', 'completed', 'cancelled', 'no-show'];
+export const weekdayHourCountResponseDtoDayOfWeekValues: ReadonlyArray<
+  FlattenedDeepRequired<components>['schemas']['WeekdayHourCountResponseDto']['dayOfWeek']
+> = [1, 2, 3, 4, 5, 6, 7];

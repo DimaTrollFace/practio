@@ -15,6 +15,7 @@ import { WorkingSlotOverrideOrmEntity } from './adapters/out/persistence/working
 import { WorkingSlotOrmEntity } from './adapters/out/persistence/working-slot.orm-entity';
 import { UsersModuleEmployeeLookup } from './adapters/out/users/users-module-employee-lookup';
 import { EMPLOYEE_WORKING_HOURS } from './application/ports/in/employee-working-hours';
+import { WORKING_TIME_SUMMARY } from './application/ports/in/working-time-summary';
 import {
   EMPLOYEE_SCHEDULE_LOCK,
   EmployeeScheduleLock,
@@ -39,6 +40,7 @@ import { DeleteWorkingSlotUseCase } from './application/use-cases/delete-working
 import { ListEmployeeSchedulesUseCase } from './application/use-cases/list-employee-schedules.use-case';
 import { ListWorkingSlotOverridesUseCase } from './application/use-cases/list-working-slot-overrides.use-case';
 import { ListWorkingSlotsUseCase } from './application/use-cases/list-working-slots.use-case';
+import { SumWorkingMinutesUseCase } from './application/use-cases/sum-working-minutes.use-case';
 import { UpdateWorkingSlotOverrideUseCase } from './application/use-cases/update-working-slot-override.use-case';
 import { UpdateWorkingSlotUseCase } from './application/use-cases/update-working-slot.use-case';
 
@@ -189,7 +191,15 @@ import { UpdateWorkingSlotUseCase } from './application/use-cases/update-working
       ) => new GetEmployeeWorkingDayUseCase(slots, overrides),
       inject: [WORKING_SLOT_REPOSITORY, WORKING_SLOT_OVERRIDE_REPOSITORY],
     },
+    {
+      provide: WORKING_TIME_SUMMARY,
+      useFactory: (
+        slots: WorkingSlotRepository,
+        overrides: WorkingSlotOverrideRepository,
+      ) => new SumWorkingMinutesUseCase(slots, overrides),
+      inject: [WORKING_SLOT_REPOSITORY, WORKING_SLOT_OVERRIDE_REPOSITORY],
+    },
   ],
-  exports: [EMPLOYEE_WORKING_HOURS],
+  exports: [EMPLOYEE_WORKING_HOURS, WORKING_TIME_SUMMARY],
 })
 export class SchedulesModule {}
