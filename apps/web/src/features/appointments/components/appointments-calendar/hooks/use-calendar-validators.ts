@@ -9,11 +9,13 @@ import {
 } from '@/shared/components/calendar';
 import type { Appointment } from '../../../types/appointment';
 import {
+  type AppointmentEvent,
   type CalendarColumnData,
   findBookingConflict,
   checkIsAppointmentLocked,
   checkIsPastInterval,
 } from '../../../utils/calendar-mapping';
+import { checkIsIntervalInside } from '@/shared/components/calendar/intervals';
 
 type Validator = CalendarValidatorProps<Appointment, CalendarColumnData>;
 type CellValidator = CalendarValidatorCellProps<
@@ -22,8 +24,8 @@ type CellValidator = CalendarValidatorCellProps<
 >;
 
 export interface UseCalendarValidatorsArgs {
-  /** Every loaded appointment, also those the search hides. */
-  appointments: Appointment[];
+  /** Every loaded appointment's event, also those the search hides. */
+  events: AppointmentEvent[];
   now: ClinicMoment;
   isWriteAllowed: boolean;
 }
@@ -33,7 +35,7 @@ export interface UseCalendarValidatorsArgs {
  * a locked appointment and never onto a clash.
  */
 export function useCalendarValidators({
-  appointments,
+  events,
   now,
   isWriteAllowed,
 }: UseCalendarValidatorsArgs): Partial<
@@ -50,13 +52,10 @@ export function useCalendarValidators({
     // have no column, as the API does.
     const checkIsFree = ({ event, toInterval, toResource }: Validator) => {
       const conflict = findBookingConflict({
-        appointments,
-        moved: event.data,
-        target: {
-          date: toResource.data.date,
-          employeeId: toResource.data.employee.id,
-          interval: toInterval,
-        },
+        events,
+        moved: event,
+        resourceId: toResource.id,
+        interval: toInterval,
       });
 
       return conflict === null;
@@ -94,8 +93,9 @@ export function useCalendarValidators({
     const checkIsCellAvailable = (props: CellValidator) => {
       const isWorkingTime = DEFAULT_VALIDATORS.checkIsCellAvailable(props);
       const isCellFuture = checkIsFuture(props.interval);
+      const isUnderEvent = checkIsIntervalInside(props.interval, events);
 
-      return isWorkingTime && isCellFuture;
+      return isWorkingTime && isCellFuture && !isUnderEvent;
     };
 
     return {
@@ -105,5 +105,5 @@ export function useCalendarValidators({
       checkIsResizeAllowed,
       checkIsCellAvailable,
     };
-  }, [appointments, now, isWriteAllowed]);
+  }, [events, now, isWriteAllowed]);
 }

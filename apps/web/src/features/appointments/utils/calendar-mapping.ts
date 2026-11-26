@@ -10,8 +10,6 @@ import {
   checkIsStartingBefore,
   checkIsTimeRangeOverlapping,
 } from '@practio/dates';
-import { isRole, type Role } from '@practio/permissions';
-import { sortBy } from 'lodash';
 import type {
   CalendarAdjustIntervalProps,
   CalendarEvent,
@@ -85,32 +83,28 @@ export function toResourceId({
 }
 
 /**
- * One column per day and employee: days in order, the employees of a day in
- * the API's order. Working slots are the day's intervals; none on a day off.
+ * Creates the mapper from an employee's schedule to their columns, one per
+ * day. Working slots are the day's intervals; none on a day off.
  */
-export function toCalendarResources(
-  schedules: EmployeeSchedule[],
-): AppointmentResource[] {
-  const resources = schedules.flatMap(({ employee, days }) =>
-    days.map(
-      (day): AppointmentResource => ({
-        id: toResourceId({ date: day.date, employeeId: employee.id }),
-        title: formatFullName(employee),
-        data: { date: day.date, employee },
-        workingSlots: day.intervals.map(
-          (interval): CalendarInterval => ({
-            date: day.date,
-            start: parseTime(interval.startTime),
-            end: parseTime(interval.endTime),
-          }),
-        ),
-      }),
-    ),
-  );
+export const factoryResourceAdapter =
+  () =>
+  ({ employee, days }: EmployeeSchedule): AppointmentResource[] => {
+    const title = formatFullName(employee);
 
-  // sortBy is stable, so employees keep the API's order within a day.
-  return sortBy(resources, (resource) => resource.data.date);
-}
+    return days.map((day): AppointmentResource => {
+      const id = toResourceId({ date: day.date, employeeId: employee.id });
+      const data = { date: day.date, employee };
+      const workingSlots = day.intervals.map(
+        (interval): CalendarInterval => ({
+          date: day.date,
+          start: parseTime(interval.startTime),
+          end: parseTime(interval.endTime),
+        }),
+      );
+
+      return { id, title, data, workingSlots };
+    });
+  };
 
 /** The columns are grouped by day. */
 export const groupByDate = (resource: AppointmentResource): string =>
@@ -126,9 +120,9 @@ export const toColumnDay = ({
 });
 
 /**
- * The ids of the columns that close a day. `resources` come sorted by day, as
- * `toCalendarResources` gives them: a column closes its day when the next one
- * sits on another day, or there is none.
+ * The ids of the columns that close a day. `resources` come sorted by day: a
+ * column closes its day when the next one sits on another day, or there is
+ * none.
  */
 export function findDayEndIds(
   resources: AppointmentResource[],
@@ -158,124 +152,102 @@ const checkIsHoldingTime = (appointment: Appointment): boolean => {
 };
 
 /**
- * The appointments that have a column to sit in; the rest are left out. A
- * cancelled or no-show one frees its time, so it doesn't take its cells.
+ * Creates the mapper from an appointment to its calendar event, in its
+ * employee's column on its day. A cancelled or no-show one frees its time, so
+ * it doesn't take its cells.
  */
-export function toCalendarEvents({
-  appointments,
-  resources,
-}: {
-  appointments: Appointment[];
-  resources: AppointmentResource[];
-}): AppointmentEvent[] {
-  const resourceIds = new Set(resources.map((resource) => resource.id));
-
-  return appointments.flatMap((appointment) => {
+export const factoryEventAdapter =
+  () =>
+  (appointment: Appointment): AppointmentEvent => {
     const resourceId = toResourceId(appointment);
-
-    if (!resourceIds.has(resourceId)) {
-      return [];
-    }
-
+    const start = parseTime(appointment.startTime);
+    const end = parseTime(appointment.endTime);
     const isTimeFree = !checkIsHoldingTime(appointment);
 
-    return [
-      {
-        id: appointment.id,
-        resourceId,
-        date: appointment.date,
-        start: parseTime(appointment.startTime),
-        end: parseTime(appointment.endTime),
-        isTimeFree,
-        data: appointment,
-      },
-    ];
-  });
-}
+    return {
+      id: appointment.id,
+      resourceId,
+      date: appointment.date,
+      start,
+      end,
+      isTimeFree,
+      data: appointment,
+    };
+  };
 
-/** The schedules of employees with one of `roles`; no roles keeps them all. */
-export function filterByRoles({
-  schedules,
-  roles,
+/**
+ * Creates the check that keeps a column of one of the picked employees; none
+ * picked keeps them all.
+ */
+export const factoryEmployeeFilter = ({
+  employeeIds,
 }: {
-  schedules: EmployeeSchedule[];
-  roles: readonly Role[];
-}): EmployeeSchedule[] {
-  if (roles.length === 0) {
-    return schedules;
-  }
+  employeeIds: readonly string[];
+}) => {
+  const pickedIds = new Set(employeeIds);
+  const isAnyEmployeePicked = pickedIds.size > 0;
 
-  return schedules.filter(({ employee }) => {
-    const { role } = employee;
-    const isKnownRole = isRole(role);
-    if (!isKnownRole) return false;
+  return ({ data }: AppointmentResource): boolean => {
+    if (!isAnyEmployeePicked) return true;
 
-    return roles.includes(role);
-  });
-}
+    return pickedIds.has(data.employee.id);
+  };
+};
 
-/** The appointments whose patient's name holds `query`, ignoring case. */
-export function filterByPatient({
-  appointments,
-  query,
-}: {
-  appointments: Appointment[];
-  query: string;
-}): Appointment[] {
+/**
+ * Creates the check that keeps an event whose patient's name holds `query`,
+ * ignoring case; a blank query keeps them all.
+ */
+export const factoryPatientFilter = ({ query }: { query: string }) => {
   const needle = query.trim().toLocaleLowerCase();
 
-  if (!needle) {
-    return appointments;
-  }
+  return ({ data }: AppointmentEvent): boolean => {
+    if (!needle) return true;
 
-  return appointments.filter((appointment) =>
-    formatPatientName(appointment.patient).toLocaleLowerCase().includes(needle),
-  );
-}
+    const name = formatPatientName(data.patient).toLocaleLowerCase();
+
+    return name.includes(needle);
+  };
+};
 
 /** Who a booking would clash with, checked in the API's order. */
 export type BookingConflict = 'employee' | 'patient';
 
 /**
- * Mirrors the API's booking check: the first appointment that still holds its
- * time and overlaps `interval` on `date`, with the same employee, then with the
- * same patient. `moved` itself is skipped. Pass every appointment of the
+ * Mirrors the API's booking check: the first event that still holds its time
+ * and overlaps `interval`, in the column `resourceId` (the same employee), then
+ * with the same patient. `moved` itself is skipped. Pass every event of the
  * range, also those the search hides or that have no column.
  */
 export function findBookingConflict({
-  appointments,
+  events,
   moved,
-  target,
+  resourceId,
+  interval,
 }: {
-  appointments: Appointment[];
-  moved: Appointment;
-  target: { date: string; employeeId: string; interval: CalendarInterval };
+  events: AppointmentEvent[];
+  moved: AppointmentEvent;
+  resourceId: string;
+  interval: CalendarInterval;
 }): BookingConflict | null {
-  const clashes = appointments.filter((other) => {
+  const clashes = events.filter((other) => {
     const isMoved = other.id === moved.id;
     if (isMoved) return false;
+    if (other.isTimeFree) return false;
 
-    const isSameDay = other.date === target.date;
+    const isSameDay = other.date === interval.date;
     if (!isSameDay) return false;
 
-    const isHoldingTime = checkIsHoldingTime(other);
-    if (!isHoldingTime) return false;
-
-    const otherTime = {
-      start: parseTime(other.startTime),
-      end: parseTime(other.endTime),
-    };
-
-    return checkIsTimeRangeOverlapping(otherTime, target.interval);
+    return checkIsTimeRangeOverlapping(other, interval);
   });
 
   const isEmployeeBusy = clashes.some(
-    (other) => other.employeeId === target.employeeId,
+    (other) => other.resourceId === resourceId,
   );
   if (isEmployeeBusy) return 'employee';
 
   const isPatientBusy = clashes.some(
-    (other) => other.patientId === moved.patientId,
+    (other) => other.data.patientId === moved.data.patientId,
   );
   if (isPatientBusy) return 'patient';
 

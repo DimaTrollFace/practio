@@ -1,5 +1,5 @@
 import { Permission } from '@practio/permissions';
-import { useDeferredValue, useMemo } from 'react';
+import { useMemo } from 'react';
 import { Calendar } from '@/shared/components/calendar';
 import {
   ListResult,
@@ -16,12 +16,8 @@ import type { Appointment } from '../../types/appointment';
 import type { CalendarFilters } from '../../utils/calendar-params';
 import {
   type CalendarColumnData,
-  filterByPatient,
-  filterByRoles,
   findDayEndIds,
   groupByDate,
-  toCalendarEvents,
-  toCalendarResources,
   toColumnDay,
 } from '../../utils/calendar-mapping';
 import {
@@ -36,6 +32,7 @@ import {
 } from './components/renderers';
 import { AppointmentsCalendarProvider } from './context/appointments-calendar-context';
 import { useCalendarData } from './hooks/use-calendar-data';
+import { useCalendarFilter } from './hooks/use-calendar-filter';
 import { useCalendarMove } from './hooks/use-calendar-move';
 import { useCalendarNow } from './hooks/use-calendar-now';
 import { useCalendarValidators } from './hooks/use-calendar-validators';
@@ -60,48 +57,38 @@ export function AppointmentsCalendar(props: AppointmentsCalendarProps) {
   const {
     state: { filters },
   } = useListStateContext<CalendarFilters>();
-  const { search, roles } = filters;
   const { week } = useCalendarWeek(filters.week);
   const checkIsPermitted = useCheckPermission();
   const isWriteAllowed = checkIsPermitted(Permission.CalendarWrite);
   const now = useCalendarNow();
-  const query = useDeferredValue(search);
 
   const range = useMemo(
     () => ({ from: week.from, to: week.to }),
     [week.from, week.to],
   );
-  const { schedules, appointments, grid, isError, isRangeLoading, retry } =
+  const { resources, events, grid, isError, isRangeLoading, retry } =
     useCalendarData(range);
+  const filtered = useCalendarFilter({ resources, events });
   const handleMove = useCalendarMove(range);
   const validators = useCalendarValidators({
-    appointments,
+    events,
     now,
     isWriteAllowed,
   });
 
-  const resources = useMemo(
-    () => toCalendarResources(filterByRoles({ schedules, roles })),
-    [schedules, roles],
-  );
-  const dayEndIds = useMemo(() => findDayEndIds(resources), [resources]);
-  const events = useMemo(
-    () =>
-      toCalendarEvents({
-        appointments: filterByPatient({ appointments, query }),
-        resources,
-      }),
-    [appointments, query, resources],
+  const dayEndIds = useMemo(
+    () => findDayEndIds(filtered.resources),
+    [filtered.resources],
   );
 
-  const isAnyColumn = resources.length > 0;
+  const isAnyColumn = filtered.resources.length > 0;
   // The rows come from the clinic settings, so there is no grid before they load.
   const isGridShown = isAnyColumn && grid !== null;
   // While a week loads it has no columns yet; that isn't empty.
   const isEmpty = !isRangeLoading && !isAnyColumn;
   const minWidth =
     CALENDAR_INTERVAL_DIMENSIONS.width +
-    resources.length * CALENDAR_MIN_COLUMN_WIDTH;
+    filtered.resources.length * CALENDAR_MIN_COLUMN_WIDTH;
 
   return (
     <AppointmentsCalendarProvider
@@ -124,8 +111,8 @@ export function AppointmentsCalendar(props: AppointmentsCalendarProps) {
             end={grid.end}
             step={grid.step}
             date={week.from}
-            events={events}
-            resources={resources}
+            events={filtered.events}
+            resources={filtered.resources}
             intervalDimensions={CALENDAR_INTERVAL_DIMENSIONS}
             classes={CALENDAR_CLASSES}
             validators={validators}

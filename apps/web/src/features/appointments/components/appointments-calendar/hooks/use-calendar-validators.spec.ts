@@ -5,9 +5,9 @@ import { renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { CalendarInterval } from '@/shared/components/calendar';
 import type { Appointment } from '../../../types/appointment';
-import type {
-  AppointmentEvent,
-  AppointmentResource,
+import {
+  type AppointmentResource,
+  factoryEventAdapter,
 } from '../../../utils/calendar-mapping';
 import {
   type UseCalendarValidatorsArgs,
@@ -46,14 +46,7 @@ function appointment(overrides: Partial<Appointment>): Appointment {
   };
 }
 
-const toEvent = (item: Appointment): AppointmentEvent => ({
-  id: item.id,
-  resourceId: `${item.date}:${item.employeeId}`,
-  date: item.date,
-  start: parseTime(item.startTime),
-  end: parseTime(item.endTime),
-  data: item,
-});
+const toEvent = factoryEventAdapter();
 
 // An employee's column today, working 09:00–18:00.
 const column = (employeeId: string): AppointmentResource => ({
@@ -78,7 +71,7 @@ const moved = appointment({});
 function renderValidators(args: Partial<UseCalendarValidatorsArgs> = {}) {
   const { result } = renderHook(() =>
     useCalendarValidators({
-      appointments: [moved],
+      events: [moved].map(toEvent),
       now: NOW,
       isWriteAllowed: true,
       ...args,
@@ -121,7 +114,7 @@ describe('useCalendarValidators', () => {
 
     it('locks an appointment that has started', () => {
       const started = appointment({ startTime: '11:30', endTime: '12:30' });
-      const validators = renderValidators({ appointments: [started] });
+      const validators = renderValidators({ events: [started].map(toEvent) });
 
       expect(validators.checkIsDraggable?.(inPlace(started))).toBe(false);
     });
@@ -132,7 +125,7 @@ describe('useCalendarValidators', () => {
       AppointmentStatus.NoShow,
     ])('locks a %s appointment', (status) => {
       const locked = appointment({ status });
-      const validators = renderValidators({ appointments: [locked] });
+      const validators = renderValidators({ events: [locked].map(toEvent) });
 
       expect(validators.checkIsDraggable?.(inPlace(locked))).toBe(false);
       expect(validators.checkIsResizable?.(inPlace(locked))).toBe(false);
@@ -175,7 +168,9 @@ describe('useCalendarValidators', () => {
         startTime: '15:00',
         endTime: '16:00',
       });
-      const validators = renderValidators({ appointments: [moved, hidden] });
+      const validators = renderValidators({
+        events: [moved, hidden].map(toEvent),
+      });
 
       expect(
         validators.checkIsDropAllowed?.(placing(at('15:30', '16:00'), boris)),
@@ -189,7 +184,9 @@ describe('useCalendarValidators', () => {
         startTime: '16:00',
         endTime: '16:30',
       });
-      const validators = renderValidators({ appointments: [moved, other] });
+      const validators = renderValidators({
+        events: [moved, other].map(toEvent),
+      });
 
       expect(
         validators.checkIsDropAllowed?.(placing(at('16:00', '16:30'))),
@@ -205,7 +202,7 @@ describe('useCalendarValidators', () => {
         status: AppointmentStatus.Cancelled,
       });
       const validators = renderValidators({
-        appointments: [moved, cancelled],
+        events: [moved, cancelled].map(toEvent),
       });
 
       expect(
@@ -258,7 +255,11 @@ describe('useCalendarValidators', () => {
   });
 
   it('keeps the same validators while its inputs stay the same', () => {
-    const args = { appointments: [moved], now: NOW, isWriteAllowed: true };
+    const args = {
+      events: [moved].map(toEvent),
+      now: NOW,
+      isWriteAllowed: true,
+    };
     const { result, rerender } = renderHook(() => useCalendarValidators(args));
     const first = result.current;
 

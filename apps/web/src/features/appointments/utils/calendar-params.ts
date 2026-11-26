@@ -1,29 +1,41 @@
-import { type Role, ROLES } from '@practio/permissions';
-import { array, mixed, object, string, type InferType } from 'yup';
-import { CALENDAR_DEFAULT_ROLES } from '../constants/calendar-default-roles';
+import { array, object, string, type InferType } from 'yup';
 
-// Short keys keep the URL compact: w = the shown week's first day, r = roles.
-export const calendarParamsSchema = object({
-  search: string().trim().default(''),
-  // Empty means this week, so a shared link without it follows the calendar.
-  w: string()
-    .matches(/^\d{4}-\d{2}-\d{2}$/)
-    .default(''),
-  r: array(mixed<Role>().oneOf(ROLES).defined())
-    .defined()
-    .default(() => [...CALENDAR_DEFAULT_ROLES]),
-});
+/**
+ * Creates the calendar's URL schema. The calendar opens on the current
+ * employee's column; without a current employee it shows everyone.
+ */
+export const factoryCalendarParamsSchema = ({
+  currentEmployeeId,
+}: {
+  currentEmployeeId: string | undefined;
+}) => {
+  const defaultEmployeeIds = currentEmployeeId ? [currentEmployeeId] : [];
 
-export type CalendarParams = InferType<typeof calendarParamsSchema>;
+  // Short keys keep the URL compact: w = the shown week's first day, e = employees.
+  return object({
+    search: string().trim().default(''),
+    // Empty means this week, so a shared link without it follows the calendar.
+    w: string()
+      .matches(/^\d{4}-\d{2}-\d{2}$/)
+      .default(''),
+    e: array(string().defined())
+      .defined()
+      .default(() => [...defaultEmployeeIds]),
+  });
+};
+
+export type CalendarParams = InferType<
+  ReturnType<typeof factoryCalendarParamsSchema>
+>;
 
 export interface CalendarFilters {
   search: string;
   /** The shown week's first day, `YYYY-MM-DD`; empty means this week. */
   week: string;
-  /** Employees with these roles get columns; empty shows everyone. */
-  roles: Role[];
+  /** The ids of the employees that get columns; empty shows everyone. */
+  employeeIds: string[];
 }
 
-/** The roles in their declared order, so the same set always compares equal. */
-export const sortRoles = (roles: readonly Role[]): Role[] =>
-  ROLES.filter((role) => roles.includes(role));
+/** The ids in one order, so the same set always compares equal. */
+export const sortEmployeeIds = (employeeIds: readonly string[]): string[] =>
+  [...employeeIds].sort();

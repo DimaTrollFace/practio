@@ -33,10 +33,9 @@ interface CalendarData {
 
 let data: CalendarData;
 
-// Two nurses working 09:00–18:00 on `DATE`, and a patient. Only nurses get
-// columns (`r=nurse`), so the employees of other test files stay out. Columns
-// follow last names, and one tag keeps this test's two side by side even when
-// other browsers' nurses share the day.
+// Two nurses working 09:00–18:00 on `DATE`, and a patient. Only these two get
+// columns (`e=` in the URL), so the employees of other test files stay out.
+// Columns follow last names, and one tag keeps Anna's before Boris's.
 test.beforeEach(async () => {
   const tag = randomBytes(4).toString('hex');
   const anna = await seedUser(database, {
@@ -115,8 +114,11 @@ async function offsetFrom({
   return { x, y };
 }
 
+/** Opens the calendar on `DATE`'s week with only this test's two nurses. */
 async function openCalendar(page: Page) {
-  await page.goto(`/calendar?w=${DATE}&r=nurse`);
+  const { anna, boris } = data;
+
+  await page.goto(`/calendar?w=${DATE}&e=${anna.id}&e=${boris.id}`);
   await expect(cell(page, { nurse: data.anna, time: '09:00' })).toBeVisible();
 }
 

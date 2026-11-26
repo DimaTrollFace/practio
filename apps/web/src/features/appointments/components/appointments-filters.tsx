@@ -1,4 +1,3 @@
-import type { Role } from '@practio/permissions';
 import { useCallback, useMemo } from 'react';
 import { Controller, useWatch } from 'react-hook-form';
 import {
@@ -12,9 +11,12 @@ import { FilterPanel } from '@/shared/components/filter-panel';
 import { Input } from '@/shared/components/input';
 import { Select, type SelectOption } from '@/shared/components/select';
 import { WeekPicker } from '@/shared/components/week-picker';
-import { useSourceRoles } from '@/entities/employee';
+import { useSourceEmployees } from '@/entities/employee';
 import { useCalendarWeek } from '../hooks/use-calendar-week';
-import { type CalendarFilters, sortRoles } from '../utils/calendar-params';
+import {
+  type CalendarFilters,
+  sortEmployeeIds,
+} from '../utils/calendar-params';
 import styles from './appointments-filters.module.scss';
 
 // Edits the calendar's filters in a form and writes them to list-state on apply.
@@ -23,10 +25,13 @@ export function AppointmentsFilters() {
   const { state, setFilters, resetFilters, isFiltered } =
     useListStateContext<CalendarFilters>();
 
-  // Roles keep one order, so picking the same set again isn't a change.
+  // Employees keep one order, so picking the same set again isn't a change.
   const applyValues = useCallback(
-    (values: CalendarFilters) =>
-      setFilters({ ...values, roles: sortRoles(values.roles) }),
+    (values: CalendarFilters) => {
+      const employeeIds = sortEmployeeIds(values.employeeIds);
+
+      setFilters({ ...values, employeeIds });
+    },
     [setFilters],
   );
 
@@ -51,11 +56,14 @@ export function AppointmentsFilters() {
 
   const fieldShared = useMemo(() => ({ applyFilters }), [applyFilters]);
   const getInputProps = useFilterInputProps(fieldShared);
-  const getSelectProps = useFilterSelectProps<SelectOption<Role>, Role, true>(
-    fieldShared,
-  );
+  const getSelectProps = useFilterSelectProps<
+    SelectOption<string>,
+    string,
+    true
+  >(fieldShared);
 
-  const sourceRoles = useSourceRoles();
+  const { data: employees, isLoading: isEmployeesLoading } =
+    useSourceEmployees();
   const week = useCalendarWeek(useWatch({ control, name: 'week' }));
 
   return (
@@ -82,21 +90,24 @@ export function AppointmentsFilters() {
       <div className={styles.field}>
         <Controller
           control={control}
-          name="roles"
+          name="employeeIds"
           render={(renderProps) => {
             // Chips already say what is picked; the text is for none.
-            const isAnyRole = renderProps.field.value.length > 0;
-            const placeholder = isAnyRole ? undefined : t('role-placeholder');
+            const isAnyEmployee = renderProps.field.value.length > 0;
+            const placeholder = isAnyEmployee
+              ? undefined
+              : t('calendar-employees-placeholder');
 
             return (
-              <Select<SelectOption<Role>, Role, true>
+              <Select<SelectOption<string>, string, true>
                 {...getSelectProps(renderProps)}
                 multiple
                 limitTags={2}
-                options={sourceRoles.data}
+                options={employees}
+                loading={isEmployeesLoading}
                 placeholder={placeholder}
                 size="small"
-                data-testid="calendar-roles"
+                data-testid="calendar-employees"
               />
             );
           }}

@@ -5,15 +5,17 @@ import { describe, expect, it } from 'vitest';
 import type { Appointment } from '../types/appointment';
 import type { EmployeeSchedule } from '../types/employee-schedule';
 import {
-  filterByPatient,
-  filterByRoles,
+  type AppointmentEvent,
+  factoryEmployeeFilter,
+  factoryEventAdapter,
+  factoryPatientFilter,
+  factoryResourceAdapter,
   findBookingConflict,
   findDayEndIds,
   checkIsAppointmentLocked,
   checkIsPastInterval,
-  toCalendarEvents,
   toCalendarGrid,
-  toCalendarResources,
+  toResourceId,
 } from './calendar-mapping';
 
 const anna = {
@@ -74,7 +76,12 @@ function appointment(overrides: Partial<Appointment>): Appointment {
   };
 }
 
-describe('toCalendarResources', () => {
+const toCalendarResources = (list: EmployeeSchedule[]) =>
+  list
+    .flatMap(factoryResourceAdapter())
+    .sort((first, second) => first.data.date.localeCompare(second.data.date));
+
+describe('factoryResourceAdapter', () => {
   it('makes a column per day and employee, days first, employees in API order', () => {
     const resources = toCalendarResources(schedules);
 
@@ -129,32 +136,21 @@ describe('findDayEndIds', () => {
   });
 });
 
-describe('toCalendarEvents', () => {
-  const resources = toCalendarResources(schedules);
+describe('factoryEventAdapter', () => {
+  const toCalendarEvent = factoryEventAdapter();
 
   it('places an appointment in its employee column on its day', () => {
     const item = appointment({ employeeId: 'e2', date: '2026-11-24' });
 
-    expect(toCalendarEvents({ appointments: [item], resources })).toEqual([
-      {
-        id: 'a1',
-        resourceId: '2026-11-24:e2',
-        date: '2026-11-24',
-        start: 10 * 60,
-        end: 10 * 60 + 30,
-        isTimeFree: false,
-        data: item,
-      },
-    ]);
-  });
-
-  it('leaves out an appointment with no column', () => {
-    const appointments = [
-      appointment({ employeeId: 'missing' }),
-      appointment({ date: '2026-12-01' }),
-    ];
-
-    expect(toCalendarEvents({ appointments, resources })).toEqual([]);
+    expect(toCalendarEvent(item)).toEqual({
+      id: 'a1',
+      resourceId: '2026-11-24:e2',
+      date: '2026-11-24',
+      start: 10 * 60,
+      end: 10 * 60 + 30,
+      isTimeFree: false,
+      data: item,
+    });
   });
 
   it('marks a cancelled or missed appointment as freeing its time', () => {
@@ -165,7 +161,7 @@ describe('toCalendarEvents', () => {
       appointment({ id: 'no-show', status: AppointmentStatus.NoShow }),
     ];
 
-    const events = toCalendarEvents({ appointments, resources });
+    const events = appointments.map(toCalendarEvent);
 
     expect(events.map(({ id, isTimeFree }) => ({ id, isTimeFree }))).toEqual([
       { id: 'scheduled', isTimeFree: false },
@@ -176,62 +172,59 @@ describe('toCalendarEvents', () => {
   });
 });
 
-describe('filterByRoles', () => {
-  const doctor = { employee: anna, days: [] };
-  const nurse = { employee: { ...boris, role: Role.Nurse }, days: [] };
-  const admin = {
-    employee: { ...boris, id: 'e3', role: Role.Admin },
-    days: [],
-  };
-  const all = [doctor, nurse, admin];
+describe('factoryEmployeeFilter', () => {
+  const all = toCalendarResources(schedules);
+  const filter = (employeeIds: string[]) =>
+    all.filter(factoryEmployeeFilter({ employeeIds }));
 
-  it('keeps every schedule when no role is picked', () => {
-    expect(filterByRoles({ schedules: all, roles: [] })).toBe(all);
+  it('keeps every column when no employee is picked', () => {
+    expect(filter([])).toEqual(all);
   });
 
-  it('keeps only the employees with a picked role', () => {
-    expect(
-      filterByRoles({ schedules: all, roles: [Role.Doctor, Role.Nurse] }),
-    ).toEqual([doctor, nurse]);
+  it('keeps only the columns of the picked employees', () => {
+    expect(filter(['e2']).map((resource) => resource.id)).toEqual([
+      '2026-11-23:e2',
+      '2026-11-24:e2',
+    ]);
   });
 });
 
-describe('filterByPatient', () => {
-  const olena = appointment({ id: 'a1' });
-  const petro = appointment({
-    id: 'a2',
-    patient: {
-      id: 'p2',
-      firstName: 'Petro',
-      lastName: 'Bondar',
-      middleName: null,
-    },
-  });
-  const appointments = [olena, petro];
+describe('factoryPatientFilter', () => {
+  const toCalendarEvent = factoryEventAdapter();
+  const olena = toCalendarEvent(appointment({ id: 'a1' }));
+  const petro = toCalendarEvent(
+    appointment({
+      id: 'a2',
+      patient: {
+        id: 'p2',
+        firstName: 'Petro',
+        lastName: 'Bondar',
+        middleName: null,
+      },
+    }),
+  );
+  const events = [olena, petro];
+  const filter = (query: string) =>
+    events.filter(factoryPatientFilter({ query }));
 
-  it('returns every appointment for a blank query', () => {
-    expect(filterByPatient({ appointments, query: '  ' })).toBe(appointments);
+  it('keeps every event for a blank query', () => {
+    expect(filter('  ')).toEqual(events);
   });
 
   it('matches any part of the name, ignoring case and outer spaces', () => {
-    expect(filterByPatient({ appointments, query: ' kOVAL ' })).toEqual([
-      olena,
-    ]);
-    expect(filterByPatient({ appointments, query: 'ivanivna' })).toEqual([
-      olena,
-    ]);
-    expect(filterByPatient({ appointments, query: 'bondar petro' })).toEqual([
-      petro,
-    ]);
+    expect(filter(' kOVAL ')).toEqual([olena]);
+    expect(filter('ivanivna')).toEqual([olena]);
+    expect(filter('bondar petro')).toEqual([petro]);
   });
 
-  it('returns nothing when no name matches', () => {
-    expect(filterByPatient({ appointments, query: 'xyz' })).toEqual([]);
+  it('keeps nothing when no name matches', () => {
+    expect(filter('xyz')).toEqual([]);
   });
 });
 
 describe('findBookingConflict', () => {
-  const appointments = [
+  const toCalendarEvent = factoryEventAdapter();
+  const events = [
     appointment({ id: 'a1', startTime: '10:00', endTime: '11:00' }),
     appointment({
       id: 'a2',
@@ -254,8 +247,8 @@ describe('findBookingConflict', () => {
       startTime: '16:00',
       endTime: '17:00',
     }),
-  ];
-  const moved = appointment({ id: 'new' });
+  ].map(toCalendarEvent);
+  const moved = toCalendarEvent(appointment({ id: 'new' }));
   const check = ({
     start,
     end,
@@ -267,16 +260,13 @@ describe('findBookingConflict', () => {
     end: string;
     employeeId?: string;
     date?: string;
-    who?: Appointment;
+    who?: AppointmentEvent;
   }) =>
     findBookingConflict({
-      appointments,
+      events,
       moved: who,
-      target: {
-        date,
-        employeeId,
-        interval: { date, start: parseTime(start), end: parseTime(end) },
-      },
+      resourceId: toResourceId({ date, employeeId }),
+      interval: { date, start: parseTime(start), end: parseTime(end) },
     });
 
   it('finds the employee busy at that time', () => {
@@ -295,9 +285,7 @@ describe('findBookingConflict', () => {
 
   it('allows touching times and the moved appointment itself', () => {
     expect(check({ start: '11:00', end: '11:30' })).toBeNull();
-    expect(
-      check({ start: '10:30', end: '11:30', who: appointments[0] }),
-    ).toBeNull();
+    expect(check({ start: '10:30', end: '11:30', who: events[0] })).toBeNull();
   });
 
   it('ignores an appointment that freed its time', () => {

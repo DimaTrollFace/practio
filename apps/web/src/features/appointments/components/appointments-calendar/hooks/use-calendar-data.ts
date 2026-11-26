@@ -7,14 +7,27 @@ import {
 import { useEmployeeSchedulesQuery } from '../../../api/employee-schedules-api';
 import type { Appointment } from '../../../types/appointment';
 import type { EmployeeSchedule } from '../../../types/employee-schedule';
-import { toCalendarGrid } from '../../../utils/calendar-mapping';
+import {
+  type AppointmentResource,
+  factoryEventAdapter,
+  factoryResourceAdapter,
+  toCalendarGrid,
+} from '../../../utils/calendar-mapping';
 
 const NO_SCHEDULES: EmployeeSchedule[] = [];
 const NO_APPOINTMENTS: Appointment[] = [];
+const toCalendarEvent = factoryEventAdapter();
+const toCalendarResources = factoryResourceAdapter();
+
+/** Days in order. `sort` is stable: the employees of a day keep the API's order. */
+const compareByDate = (
+  first: AppointmentResource,
+  second: AppointmentResource,
+): number => first.data.date.localeCompare(second.data.date);
 
 /**
- * The range's schedules and appointments and the clinic's calendar grid, with
- * their state combined.
+ * The range's columns and events ready for the calendar, and the clinic's
+ * calendar grid, with their state combined. Nothing is filtered.
  */
 export function useCalendarData(range: DateRangeArgs) {
   const schedulesQuery = useEmployeeSchedulesQuery(range);
@@ -56,6 +69,15 @@ export function useCalendarData(range: DateRangeArgs) {
 
     return toCalendarGrid({ settings, appointments });
   }, [settings, appointments]);
+  const resources = useMemo(
+    // flatMap gives a new array, so sorting it in place is safe.
+    () => schedules.flatMap(toCalendarResources).sort(compareByDate),
+    [schedules],
+  );
+  const events = useMemo(
+    () => appointments.map(toCalendarEvent),
+    [appointments],
+  );
   const isError = isSchedulesError || isAppointmentsError || isSettingsError;
 
   // Only a range with no data yet counts: the first load and a week switch.
@@ -72,8 +94,8 @@ export function useCalendarData(range: DateRangeArgs) {
     isSchedulesLoading || isAppointmentsLoading || isSettingsLoading;
 
   return {
-    schedules,
-    appointments,
+    resources,
+    events,
     grid,
     isError,
     isRangeLoading,
