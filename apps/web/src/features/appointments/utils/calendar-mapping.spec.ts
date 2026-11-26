@@ -368,21 +368,66 @@ describe('checkIsPastInterval', () => {
 });
 
 describe('toCalendarGrid', () => {
-  it('turns the clinic settings into minutes', () => {
-    const settings = {
-      timeZone: 'Europe/Kyiv',
-      title: 'Practio',
-      description: '',
-      calendarStartTime: '07:30',
-      calendarEndTime: '21:00',
-      calendarStepMinutes: 15,
-      updatedAt: '2026-01-02T03:04:05.000Z',
-    } as const;
+  const settings = {
+    timeZone: 'Europe/Kyiv',
+    title: 'Practio',
+    description: '',
+    calendarStartTime: '07:30',
+    calendarEndTime: '21:00',
+    calendarStepMinutes: 15,
+    updatedAt: '2026-01-02T03:04:05.000Z',
+  } as const;
 
-    expect(toCalendarGrid(settings)).toEqual({
+  it('turns the clinic settings into minutes', () => {
+    expect(toCalendarGrid({ settings, appointments: [] })).toEqual({
       start: 450,
       end: 1260,
       step: 15,
+    });
+  });
+
+  it('keeps the settings when the appointments fit in them', () => {
+    const appointments = [
+      appointment({ startTime: '07:30', endTime: '08:00' }),
+      appointment({ startTime: '20:00', endTime: '21:00' }),
+    ];
+
+    expect(toCalendarGrid({ settings, appointments })).toEqual({
+      start: 450,
+      end: 1260,
+      step: 15,
+    });
+  });
+
+  it('stretches by whole steps to the appointments outside the settings', () => {
+    const appointments = [
+      appointment({ startTime: '06:50', endTime: '07:20' }),
+      appointment({ startTime: '20:40', endTime: '21:10' }),
+    ];
+
+    expect(toCalendarGrid({ settings, appointments })).toEqual({
+      start: 405,
+      end: 1275,
+      step: 15,
+    });
+  });
+
+  it('stays within the day', () => {
+    const wideSettings = {
+      ...settings,
+      calendarStartTime: '00:10',
+      calendarEndTime: '23:50',
+      calendarStepMinutes: 30,
+    };
+    const appointments = [
+      appointment({ startTime: '00:00', endTime: '00:30' }),
+      appointment({ startTime: '23:30', endTime: '23:55' }),
+    ];
+
+    expect(toCalendarGrid({ settings: wideSettings, appointments })).toEqual({
+      start: 0,
+      end: 1440,
+      step: 30,
     });
   });
 });

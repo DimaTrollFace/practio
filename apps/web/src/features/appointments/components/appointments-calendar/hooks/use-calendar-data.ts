@@ -49,12 +49,13 @@ export function useCalendarData(range: DateRangeArgs) {
   const schedules = schedulesQuery.data ?? NO_SCHEDULES;
   const appointments = appointmentsQuery.data ?? NO_APPOINTMENTS;
   const settings = settingsQuery.data;
-  // null until the settings load: the grid's rows come from them.
+  // null until the settings load: the grid's rows come from them. The week's
+  // appointments outside the clinic hours stretch it, so none falls off.
   const grid = useMemo(() => {
     if (!settings) return null;
 
-    return toCalendarGrid(settings);
-  }, [settings]);
+    return toCalendarGrid({ settings, appointments });
+  }, [settings, appointments]);
   const isError = isSchedulesError || isAppointmentsError || isSettingsError;
 
   // Only a range with no data yet counts: the first load and a week switch.

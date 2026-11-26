@@ -5,6 +5,7 @@ import {
 } from '@practio/appointments';
 import {
   type ClinicMoment,
+  MINUTES_PER_DAY,
   parseTime,
   checkIsStartingBefore,
   checkIsTimeRangeOverlapping,
@@ -41,11 +42,33 @@ export interface CalendarGrid {
   step: number;
 }
 
-/** The clinic's calendar settings in the units the calendar takes. */
-export function toCalendarGrid(settings: ClinicSettings): CalendarGrid {
-  const start = parseTime(settings.calendarStartTime);
-  const end = parseTime(settings.calendarEndTime);
+/**
+ * The clinic's calendar settings in the units the calendar takes, stretched by
+ * whole steps to fit appointments that start before or end after them.
+ */
+export function toCalendarGrid({
+  settings,
+  appointments,
+}: {
+  settings: ClinicSettings;
+  appointments: Appointment[];
+}): CalendarGrid {
+  const settingsStart = parseTime(settings.calendarStartTime);
+  const settingsEnd = parseTime(settings.calendarEndTime);
   const step = settings.calendarStepMinutes;
+  const settingsGrid = { start: settingsStart, end: settingsEnd, step };
+  if (appointments.length === 0) return settingsGrid;
+
+  const starts = appointments.map(({ startTime }) => parseTime(startTime));
+  const ends = appointments.map(({ endTime }) => parseTime(endTime));
+  const earliestStart = Math.min(...starts);
+  const latestEnd = Math.max(...ends);
+  const minutesBefore = Math.max(0, settingsStart - earliestStart);
+  const minutesAfter = Math.max(0, latestEnd - settingsEnd);
+  const stepsBefore = Math.ceil(minutesBefore / step);
+  const stepsAfter = Math.ceil(minutesAfter / step);
+  const start = Math.max(0, settingsStart - stepsBefore * step);
+  const end = Math.min(MINUTES_PER_DAY, settingsEnd + stepsAfter * step);
 
   return { start, end, step };
 }
