@@ -2,8 +2,10 @@ import { AppointmentStatus } from '@practio/appointments';
 import { TransactionRunner } from '../../../../shared/transaction-runner';
 import {
   AppointmentDetails,
+  assertCreatableStatus,
   assertNotInPast,
   assertValidAppointmentTimes,
+  assertWithinLimits,
 } from '../../domain/entities/appointment';
 import { EmployeeNotFoundError } from '../../domain/errors/employee-not-found.error';
 import { PatientNotFoundError } from '../../domain/errors/patient-not-found.error';
@@ -19,7 +21,8 @@ import { assertBookable } from './assert-bookable';
 type OptionalDetail = 'status' | 'reason' | 'notes' | 'cancellationReason';
 
 // A new appointment is scheduled unless told otherwise; details left out are
-// null.
+// null. It may only start scheduled or confirmed, so it has no cancellation
+// reason.
 export type CreateAppointmentCommand = Omit<
   AppointmentDetails,
   OptionalDetail
@@ -45,14 +48,16 @@ export class CreateAppointmentUseCase {
       status: command.status ?? AppointmentStatus.Scheduled,
       reason: command.reason ?? null,
       notes: command.notes ?? null,
-      cancellationReason: command.cancellationReason ?? null,
+      cancellationReason: null,
     };
     assertValidAppointmentTimes(details);
+    assertCreatableStatus(details.status);
 
     const { appointments, patients, employees, transactions, bookingLock } =
       this.deps;
     const now = await this.deps.clock.now();
     assertNotInPast(details, now);
+    assertWithinLimits({ times: details, now });
 
     const isPatientExisting = await patients.checkIsExisting(details.patientId);
     if (!isPatientExisting) throw new PatientNotFoundError();

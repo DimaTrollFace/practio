@@ -2,11 +2,17 @@ import { TransactionRunner } from '../../../../shared/transaction-runner';
 import {
   Appointment,
   AppointmentDetails,
+  assertCancellationReason,
+  assertDetailsEditable,
   assertMovable,
   assertNotInPast,
+  assertStatusTimely,
+  assertTransitionAllowed,
   assertValidAppointmentTimes,
+  assertWithinLimits,
   checkIsBlockingTime,
   checkIsMove,
+  clearStaleCancellationReason,
 } from '../../domain/entities/appointment';
 import { AppointmentNotFoundError } from '../../domain/errors/appointment-not-found.error';
 import { EmployeeNotFoundError } from '../../domain/errors/employee-not-found.error';
@@ -44,7 +50,6 @@ const PLACEMENT_FIELDS = [
   'patientId',
 ] as const satisfies readonly (keyof AppointmentDetails)[];
 
-// TODO: check status transitions once those rules are agreed.
 export class UpdateAppointmentUseCase {
   constructor(private readonly deps: UpdateAppointmentDeps) {}
 
@@ -71,18 +76,34 @@ export class UpdateAppointmentUseCase {
         ([key, value]) => key !== 'id' && value !== undefined,
       ),
     ) as Partial<AppointmentDetails>;
-    const updated: Appointment = { ...current, ...given };
+    const merged: Appointment = { ...current, ...given };
+    const updated = clearStaleCancellationReason(merged);
     assertValidAppointmentTimes(updated);
+    assertCancellationReason(updated);
+
+    const now = await clock.now();
+
+    // A status follows the lifecycle and fits the moment it is set: a visit
+    // is completed or missed once it has begun, never before.
+    const isStatusChanged = updated.status !== current.status;
+    if (isStatusChanged) {
+      assertTransitionAllowed({ from: current.status, to: updated.status });
+      assertStatusTimely({ status: updated.status, times: updated, now });
+    }
 
     // As on the calendar: a finished or called-off appointment stays put, and
     // nothing moves out of or into the past. A status or detail change alone
-    // is not a move, so a past visit can still be completed or cancelled.
+    // is not a move, so a past visit can still be completed.
     if (checkIsMove(current, updated)) {
       assertMovable(current);
-      const now = await clock.now();
       assertNotInPast(current, now);
       assertNotInPast(updated, now);
+      assertWithinLimits({ times: updated, now });
     }
+
+    // Completed and no-show visits keep their patient; a cancelled one
+    // changes only its notes, its reason or its status.
+    assertDetailsEditable({ current, updated });
 
     const isPatientChanged = updated.patientId !== current.patientId;
     if (isPatientChanged) {

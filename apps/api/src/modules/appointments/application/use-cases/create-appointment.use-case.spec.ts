@@ -10,6 +10,10 @@ import { InvalidTimeRangeError } from '../../domain/errors/invalid-time-range.er
 import { OutsideWorkingHoursError } from '../../domain/errors/outside-working-hours.error';
 import { PatientBusyError } from '../../domain/errors/patient-busy.error';
 import { PatientNotFoundError } from '../../domain/errors/patient-not-found.error';
+import { InvalidDurationError } from '../../domain/errors/invalid-duration.error';
+import { OffTimeGridError } from '../../domain/errors/off-time-grid.error';
+import { StatusNotCreatableError } from '../../domain/errors/status-not-creatable.error';
+import { TooFarAheadError } from '../../domain/errors/too-far-ahead.error';
 import { FakeAppointmentBookingLock } from './appointment-booking-lock.fake';
 import { FakeClinicClock } from './clinic-clock.fake';
 import {
@@ -86,7 +90,6 @@ describe('CreateAppointmentUseCase', () => {
         status: AppointmentStatus.Confirmed,
         reason: 'Back pain',
         notes: 'Second visit',
-        cancellationReason: null,
       }),
     ).resolves.toMatchObject({
       status: AppointmentStatus.Confirmed,
@@ -177,19 +180,6 @@ describe('CreateAppointmentUseCase', () => {
         expect(appointments.all()).toHaveLength(2);
       },
     );
-
-    it.each([AppointmentStatus.Cancelled, AppointmentStatus.NoShow])(
-      'stores a %s appointment over a clash',
-      async (status) => {
-        const { appointments, useCase } = setup([
-          buildAppointment({ id: 'existing' }),
-        ]);
-
-        await useCase.execute({ ...command, status });
-
-        expect(appointments.all()).toHaveLength(2);
-      },
-    );
   });
 
   describe('working hours', () => {
@@ -226,14 +216,45 @@ describe('CreateAppointmentUseCase', () => {
         end: at(11),
       });
     });
+  });
 
-    it('does not check a cancelled appointment', async () => {
-      const { workingHours, useCase } = setup();
-      workingHours.set({ employeeId: 'employee-1', date: command.date }, []);
+  describe('status', () => {
+    it.each([
+      AppointmentStatus.Arrived,
+      AppointmentStatus.Completed,
+      AppointmentStatus.Cancelled,
+      AppointmentStatus.NoShow,
+    ])('refuses to create a %s appointment', async (status) => {
+      const { appointments, useCase } = setup();
 
       await expect(
-        useCase.execute({ ...command, status: AppointmentStatus.Cancelled }),
-      ).resolves.toMatchObject({ status: AppointmentStatus.Cancelled });
+        useCase.execute({ ...command, status }),
+      ).rejects.toBeInstanceOf(StatusNotCreatableError);
+      expect(appointments.all()).toEqual([]);
+    });
+
+    it('drops a cancellation reason sent with a new appointment', async () => {
+      const { useCase } = setup();
+
+      await expect(
+        useCase.execute({ ...command, cancellationReason: 'Typo' }),
+      ).resolves.toMatchObject({ cancellationReason: null });
+    });
+  });
+
+  describe('booking limits', () => {
+    it.each([
+      ['too short', { end: at(10) + 4 }, InvalidDurationError],
+      ['too long', { start: at(8), end: at(16) + 5 }, InvalidDurationError],
+      ['off the time grid', { start: at(10) + 3 }, OffTimeGridError],
+      ['over 12 months ahead', { date: '2027-01-02' }, TooFarAheadError],
+    ])('rejects a booking %s', async (_label, change, error) => {
+      const { appointments, useCase } = setup();
+
+      await expect(
+        useCase.execute({ ...command, ...change }),
+      ).rejects.toBeInstanceOf(error);
+      expect(appointments.all()).toEqual([]);
     });
   });
 

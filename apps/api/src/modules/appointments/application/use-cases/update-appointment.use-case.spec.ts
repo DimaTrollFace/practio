@@ -12,6 +12,10 @@ import { InvalidTimeRangeError } from '../../domain/errors/invalid-time-range.er
 import { OutsideWorkingHoursError } from '../../domain/errors/outside-working-hours.error';
 import { PatientBusyError } from '../../domain/errors/patient-busy.error';
 import { PatientNotFoundError } from '../../domain/errors/patient-not-found.error';
+import { CancellationReasonRequiredError } from '../../domain/errors/cancellation-reason-required.error';
+import { OffTimeGridError } from '../../domain/errors/off-time-grid.error';
+import { StatusNotAllowedNowError } from '../../domain/errors/status-not-allowed-now.error';
+import { StatusTransitionNotAllowedError } from '../../domain/errors/status-transition-not-allowed.error';
 import { FakeAppointmentBookingLock } from './appointment-booking-lock.fake';
 import { FakeClinicClock } from './clinic-clock.fake';
 import { FakeEmployeeLookup } from './employee-lookup.fake';
@@ -259,20 +263,35 @@ describe('UpdateAppointmentUseCase', () => {
       AppointmentStatus.Cancelled,
       AppointmentStatus.NoShow,
     ])('refuses to move a %s appointment', async (status) => {
-      const { appointments, useCase } = setup();
-      await useCase.execute({ id: appointment.id, status });
+      const locked = buildAppointment({
+        id: 'locked',
+        status,
+        cancellationReason: 'Patient is ill',
+      });
+      const { appointments, useCase } = setup([locked]);
 
       await expect(
-        useCase.execute({ id: appointment.id, start: at(12), end: at(13) }),
+        useCase.execute({ id: 'locked', start: at(12), end: at(13) }),
       ).rejects.toBeInstanceOf(AppointmentLockedError);
-      expect(appointments.all()[0]).toMatchObject({ start: at(10), status });
+      expect(appointments.all()[1]).toEqual(locked);
     });
 
-    it('still changes the status and details of a locked appointment', async () => {
+    it('refuses to change the patient of a completed appointment', async () => {
+      const { useCase } = setup([
+        buildAppointment({ id: 'done', status: AppointmentStatus.Completed }),
+      ]);
+
+      await expect(
+        useCase.execute({ id: 'done', patientId: 'patient-2' }),
+      ).rejects.toBeInstanceOf(AppointmentLockedError);
+    });
+
+    it('restores a cancelled appointment and drops its reason', async () => {
       const { useCase } = setup();
       await useCase.execute({
         id: appointment.id,
         status: AppointmentStatus.Cancelled,
+        cancellationReason: 'Patient is ill',
       });
 
       await expect(
@@ -284,7 +303,65 @@ describe('UpdateAppointmentUseCase', () => {
       ).resolves.toMatchObject({
         status: AppointmentStatus.Scheduled,
         notes: 'Rebooked',
+        cancellationReason: null,
       });
+    });
+  });
+
+  describe('status rules', () => {
+    it('refuses a change the lifecycle does not allow', async () => {
+      const { appointments, useCase } = setup();
+
+      await expect(
+        useCase.execute({
+          id: appointment.id,
+          status: AppointmentStatus.Completed,
+        }),
+      ).rejects.toBeInstanceOf(StatusTransitionNotAllowedError);
+      expect(appointments.all()).toEqual([appointment]);
+    });
+
+    it('refuses a no-show before the visit begins', async () => {
+      const { useCase } = setup();
+
+      await expect(
+        useCase.execute({
+          id: appointment.id,
+          status: AppointmentStatus.NoShow,
+        }),
+      ).rejects.toBeInstanceOf(StatusNotAllowedNowError);
+    });
+
+    it('refuses to cancel without a reason', async () => {
+      const { useCase } = setup();
+
+      await expect(
+        useCase.execute({
+          id: appointment.id,
+          status: AppointmentStatus.Cancelled,
+        }),
+      ).rejects.toBeInstanceOf(CancellationReasonRequiredError);
+    });
+
+    it('completes an arrived visit once it has begun', async () => {
+      const { clock, useCase } = setup([
+        buildAppointment({ id: 'arrived', status: AppointmentStatus.Arrived }),
+      ]);
+      clock.set({ date: appointment.date, minutes: at(10) + 30 });
+
+      await expect(
+        useCase.execute({ id: 'arrived', status: AppointmentStatus.Completed }),
+      ).resolves.toMatchObject({ status: AppointmentStatus.Completed });
+    });
+  });
+
+  describe('booking limits', () => {
+    it('refuses a move off the time grid', async () => {
+      const { useCase } = setup();
+
+      await expect(
+        useCase.execute({ id: appointment.id, end: at(11) + 3 }),
+      ).rejects.toBeInstanceOf(OffTimeGridError);
     });
   });
 
@@ -316,10 +393,10 @@ describe('UpdateAppointmentUseCase', () => {
       await expect(
         useCase.execute({
           id: appointment.id,
-          status: AppointmentStatus.Completed,
-          notes: 'Went well',
+          status: AppointmentStatus.NoShow,
+          notes: 'Did not call',
         }),
-      ).resolves.toMatchObject({ status: AppointmentStatus.Completed });
+      ).resolves.toMatchObject({ status: AppointmentStatus.NoShow });
     });
   });
 });

@@ -153,9 +153,11 @@ import { UpdateAppointmentUseCase } from './application/use-cases/update-appoint
     },
     {
       provide: DeleteAppointmentUseCase,
-      useFactory: (appointments: AppointmentRepository) =>
-        new DeleteAppointmentUseCase(appointments),
-      inject: [APPOINTMENT_REPOSITORY],
+      useFactory: (
+        appointments: AppointmentRepository,
+        transactions: TransactionRunner,
+      ) => new DeleteAppointmentUseCase({ appointments, transactions }),
+      inject: [APPOINTMENT_REPOSITORY, TRANSACTION_RUNNER],
     },
     {
       provide: APPOINTMENT_STATISTICS_REPOSITORY,
