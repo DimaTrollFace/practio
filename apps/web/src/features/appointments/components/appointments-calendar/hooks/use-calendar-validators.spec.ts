@@ -170,12 +170,21 @@ describe('useCalendarValidators', () => {
 
     it('refuses a resize past 8 hours', () => {
       const validators = renderValidators();
+      const tomorrow = '2026-11-25';
+      const annaTomorrow: AppointmentResource = {
+        ...anna,
+        id: `${tomorrow}:e1`,
+        data: { ...anna.data, date: tomorrow },
+        workingSlots: [at('08:00', '20:00', tomorrow)],
+      };
+      const resizing = (from: string, to: string) =>
+        placing(at(from, to, tomorrow), annaTomorrow);
 
       expect(
-        validators.checkIsResizeAllowed?.(placing(at('09:00', '17:30'))),
+        validators.checkIsResizeAllowed?.(resizing('09:00', '17:30')),
       ).toBe(false);
       expect(
-        validators.checkIsResizeAllowed?.(placing(at('09:00', '17:00'))),
+        validators.checkIsResizeAllowed?.(resizing('09:00', '17:00')),
       ).toBe(true);
     });
 
