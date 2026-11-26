@@ -1,6 +1,9 @@
+import { InsertChartOutlined } from '@mui/icons-material';
 import { Paper, Typography } from '@mui/material';
 import clsx from 'clsx';
 import type { ComponentProps, ReactNode } from 'react';
+import { PageState } from '@/shared/components/page-state';
+import { useTranslate } from '@/shared/i18n';
 import styles from './dashboard-card.module.scss';
 
 interface DashboardCardProps extends Omit<ComponentProps<'section'>, 'title'> {
@@ -9,17 +12,25 @@ interface DashboardCardProps extends Omit<ComponentProps<'section'>, 'title'> {
   actions?: ReactNode;
   /** Spans both columns of the dashboard grid. */
   isFullWidth?: boolean;
+  /** Nothing to show for the period: the empty state replaces the children. */
+  isEmpty?: boolean;
+  /** What is missing, such as "No appointments in this period." */
+  emptyTitle?: ReactNode;
 }
 
 export function DashboardCard({
   title,
   actions,
   isFullWidth = false,
+  isEmpty = false,
+  emptyTitle,
   className,
   children,
   ...rest
 }: DashboardCardProps) {
+  const { t } = useTranslate();
   const span = isFullWidth ? 'full' : undefined;
+  const shownEmptyTitle = emptyTitle ?? t('dashboard-chart-empty');
 
   return (
     <Paper
@@ -34,7 +45,17 @@ export function DashboardCard({
         </Typography>
         {actions}
       </header>
-      <div className={styles.body}>{children}</div>
+      <div className={styles.body}>
+        {isEmpty ? (
+          <PageState
+            icon={<InsertChartOutlined />}
+            title={shownEmptyTitle}
+            data-testid="dashboard-card-empty"
+          />
+        ) : (
+          children
+        )}
+      </div>
     </Paper>
   );
 }

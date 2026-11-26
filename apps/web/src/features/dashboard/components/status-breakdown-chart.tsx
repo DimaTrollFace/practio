@@ -1,11 +1,9 @@
-import { Typography } from '@mui/material';
 import { PieChart } from '@mui/x-charts/PieChart';
 import { useMemo } from 'react';
 import { useFormatNumber, useTranslate } from '@/shared/i18n';
 import { STATUS_CHART_COLORS } from '../constants/status-chart-colors';
 import type { ReportOverview } from '../types/report-overview';
 import { DashboardCard } from './dashboard-card';
-import styles from './dashboard-chart.module.scss';
 
 interface StatusBreakdownChartProps {
   /** Undefined while it loads. */
@@ -40,36 +38,27 @@ export function StatusBreakdownChart({ overview }: StatusBreakdownChartProps) {
   return (
     <DashboardCard
       title={t('dashboard-chart-status')}
+      isEmpty={isEmpty}
       data-testid="dashboard-chart-status"
     >
-      {isEmpty ? (
-        <Typography
-          className={styles.empty}
-          color="text.secondary"
-          data-testid="dashboard-chart-status-empty"
-        >
-          {t('dashboard-chart-empty')}
-        </Typography>
-      ) : (
-        <PieChart
-          height={CHART_HEIGHT}
-          loading={isLoading}
-          series={[
-            {
-              data,
-              innerRadius: '60%',
-              outerRadius: '95%',
-              paddingAngle: 1,
-              cornerRadius: 4,
-              highlightScope: { fade: 'global', highlight: 'item' },
-              valueFormatter: ({ value }) => formatNumber(value),
-            },
-          ]}
-          slotProps={{
-            legend: { direction: 'vertical' },
-          }}
-        />
-      )}
+      <PieChart
+        height={CHART_HEIGHT}
+        loading={isLoading}
+        series={[
+          {
+            data,
+            innerRadius: '60%',
+            outerRadius: '95%',
+            paddingAngle: 1,
+            cornerRadius: 4,
+            highlightScope: { fade: 'global', highlight: 'item' },
+            valueFormatter: ({ value }) => formatNumber(value),
+          },
+        ]}
+        slotProps={{
+          legend: { direction: 'vertical' },
+        }}
+      />
     </DashboardCard>
   );
 }

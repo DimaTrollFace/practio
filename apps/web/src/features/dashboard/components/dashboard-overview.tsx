@@ -5,8 +5,11 @@ import { useReportOverviewQuery } from '../api/reports-api';
 import { useDashboardPeriod } from '../hooks/use-dashboard-period';
 import styles from './dashboard-overview.module.scss';
 import { AppointmentsOverTimeChart } from './appointments-over-time-chart';
+import { BusiestTimesHeatmap } from './busiest-times-heatmap';
 import { DashboardPeriodPicker } from './dashboard-period-picker';
+import { EmployeeLoadChart } from './employee-load-chart';
 import { KpiSummary } from './kpi-summary';
+import { NewPatientsChart } from './new-patients-chart';
 import { StatusBreakdownChart } from './status-breakdown-chart';
 
 /**
@@ -52,6 +55,9 @@ export function DashboardOverview() {
           />
           <AppointmentsOverTimeChart overview={overview} />
           <StatusBreakdownChart overview={overview} />
+          <EmployeeLoadChart overview={overview} />
+          <NewPatientsChart overview={overview} />
+          <BusiestTimesHeatmap overview={overview} />
         </>
       )}
     </>

@@ -1,0 +1,49 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 1.2rem;
+  overflow-x: auto;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: 4rem repeat(var(--hours), minmax(2rem, 1fr));
+  gap: 2px;
+  min-width: max-content;
+}
+
+// Rows only group cells for screen readers; the grid lays them out.
+.row {
+  display: contents;
+}
+
+.hour {
+  color: var(--mui-palette-text-secondary);
+  font-size: 1.1rem;
+  text-align: center;
+}
+
+.weekday {
+  align-self: center;
+}
+
+// An empty cell: a faint neutral tile, so the grid stays readable.
+.cell {
+  height: 2.8rem;
+  border-radius: 4px;
+  background: var(--mui-palette-action-hover);
+}
+
+.legend {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  justify-content: flex-end;
+}
+
+.swatch {
+  width: 1.6rem;
+  height: 1.2rem;
+  border-radius: 2px;
+  background: var(--mui-palette-action-hover);
+}

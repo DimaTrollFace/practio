@@ -1,11 +1,7 @@
 import { AppointmentStatus } from '@practio/appointments';
 import { describe, expect, it } from 'vitest';
-import {
-  bucketStatusCounts,
-  ChartBucket,
-  chooseChartBucket,
-  toWeekStart,
-} from './bucket-status-counts';
+import { bucketStatusCounts } from './bucket-status-counts';
+import { ChartBucket } from './chart-bucket';
 
 function day(date: string, scheduled: number, completed = 0) {
   return {
@@ -25,28 +21,6 @@ const ZERO = {
   [AppointmentStatus.Cancelled]: 0,
   [AppointmentStatus.NoShow]: 0,
 };
-
-describe('chooseChartBucket', () => {
-  it.each([
-    [1, ChartBucket.Day],
-    [31, ChartBucket.Day],
-    [32, ChartBucket.Week],
-    [366, ChartBucket.Week],
-  ])('picks a bucket for %i days', (days, bucket) => {
-    expect(chooseChartBucket(days)).toBe(bucket);
-  });
-});
-
-describe('toWeekStart', () => {
-  it.each([
-    ['2026-11-23', '2026-11-23'],
-    ['2026-11-25', '2026-11-23'],
-    ['2026-11-29', '2026-11-23'],
-    ['2026-03-01', '2026-02-23'],
-  ])('puts %s in the week of %s', (date, start) => {
-    expect(toWeekStart(date)).toBe(start);
-  });
-});
 
 describe('bucketStatusCounts', () => {
   it('keeps one bucket per day', () => {

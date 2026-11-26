@@ -1,17 +1,13 @@
-import { Typography } from '@mui/material';
 import { APPOINTMENT_STATUSES } from '@practio/appointments';
-import { dayjs } from '@practio/dates';
 import { BarChart } from '@mui/x-charts/BarChart';
 import sum from 'lodash/sum';
 import { useMemo } from 'react';
-import { useDateLocale, useFormatNumber, useTranslate } from '@/shared/i18n';
+import { useFormatNumber, useTranslate } from '@/shared/i18n';
 import { STATUS_CHART_COLORS } from '../constants/status-chart-colors';
 import type { ReportOverview } from '../types/report-overview';
-import {
-  bucketStatusCounts,
-  ChartBucket,
-  chooseChartBucket,
-} from '../utils/bucket-status-counts';
+import { useBucketLabels } from '../hooks/use-bucket-labels';
+import { bucketStatusCounts } from '../utils/bucket-status-counts';
+import { ChartBucket, chooseChartBucket } from '../utils/chart-bucket';
 import { DashboardCard } from './dashboard-card';
 import styles from './dashboard-chart.module.scss';
 
@@ -27,7 +23,6 @@ export function AppointmentsOverTimeChart({
   overview,
 }: AppointmentsOverTimeChartProps) {
   const { t } = useTranslate();
-  const locale = useDateLocale();
   const formatNumber = useFormatNumber();
   const isLoading = overview === undefined;
   const days = overview?.appointmentsByDay;
@@ -36,7 +31,6 @@ export function AppointmentsOverTimeChart({
     const daily = days ?? [];
     const bucket = chooseChartBucket(daily.length);
     const buckets = bucketStatusCounts({ days: daily, bucket });
-    const isWeekly = bucket === ChartBucket.Week;
     const starts = buckets.map(({ start }) => start);
     const series = APPOINTMENT_STATUSES.map((status) => ({
       id: status,
@@ -48,64 +42,48 @@ export function AppointmentsOverTimeChart({
     }));
     const total = sum(buckets.flatMap(({ counts }) => Object.values(counts)));
 
-    return { isWeekly, starts, series, total };
+    return { bucket, starts, series, total };
   }, [days, t, formatNumber]);
 
   const isEmpty = !isLoading && chart.total === 0;
-  const title = chart.isWeekly
+  const isWeekly = chart.bucket === ChartBucket.Week;
+  const title = isWeekly
     ? t('dashboard-chart-appointments-weekly')
     : t('dashboard-chart-appointments-daily');
 
-  // Ticks show the day; the tooltip names a week by its first day.
-  const formatTick = (start: string) =>
-    dayjs.utc(start).locale(locale).format('D MMM');
-  const formatTooltip = (start: string) => {
-    const day = formatTick(start);
-    if (!chart.isWeekly) return day;
-
-    return t('dashboard-chart-week-of', { day });
-  };
+  const { formatTick, formatTooltip } = useBucketLabels(chart.bucket);
 
   return (
     <DashboardCard
       title={title}
       isFullWidth
+      isEmpty={isEmpty}
       data-testid="dashboard-chart-appointments"
     >
-      {isEmpty ? (
-        <Typography
-          className={styles.empty}
-          color="text.secondary"
-          data-testid="dashboard-chart-appointments-empty"
-        >
-          {t('dashboard-chart-empty')}
-        </Typography>
-      ) : (
-        <BarChart
-          className={styles.bars}
-          height={CHART_HEIGHT}
-          loading={isLoading}
-          xAxis={[
-            {
-              scaleType: 'band',
-              data: chart.starts,
-              valueFormatter: (start: string, context) => {
-                const isTooltip = context.location === 'tooltip';
+      <BarChart
+        className={styles.bars}
+        height={CHART_HEIGHT}
+        loading={isLoading}
+        xAxis={[
+          {
+            scaleType: 'band',
+            data: chart.starts,
+            valueFormatter: (start: string, context) => {
+              const isTooltip = context.location === 'tooltip';
 
-                return isTooltip ? formatTooltip(start) : formatTick(start);
-              },
-              tickLabelMinGap: 12,
+              return isTooltip ? formatTooltip(start) : formatTick(start);
             },
-          ]}
-          yAxis={[{ tickMinStep: 1, width: 40 }]}
-          series={chart.series}
-          borderRadius={4}
-          grid={{ horizontal: true }}
-          slotProps={{
-            legend: { direction: 'horizontal' },
-          }}
-        />
-      )}
+            tickLabelMinGap: 12,
+          },
+        ]}
+        yAxis={[{ tickMinStep: 1, width: 40 }]}
+        series={chart.series}
+        borderRadius={4}
+        grid={{ horizontal: true }}
+        slotProps={{
+          legend: { direction: 'horizontal' },
+        }}
+      />
     </DashboardCard>
   );
 }

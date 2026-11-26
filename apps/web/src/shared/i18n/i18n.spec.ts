@@ -27,8 +27,17 @@ function literalKeys(): Map<string, string> {
   return keys;
 }
 
+// A plural key is defined by its forms (`key_one`, `key_other`); i18next
+// falls back to `_other`, so that form must exist.
+function checkIsDefined(key: string): boolean {
+  const isSingular = key in english;
+  const isPlural = `${key}_other` in english;
+
+  return isSingular || isPlural;
+}
+
 const missing = (keys: Iterable<string>) =>
-  [...keys].filter((key) => !(key in english));
+  [...keys].filter((key) => !checkIsDefined(key));
 
 describe('English translations', () => {
   it('finds the keys used in the source', () => {

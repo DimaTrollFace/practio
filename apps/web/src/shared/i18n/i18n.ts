@@ -43,6 +43,23 @@ i18n.use(initReactI18next).init({
         'dashboard-chart-week-of': 'Week of {{day}}',
         'dashboard-chart-status': 'Appointments by status',
         'dashboard-chart-empty': 'No appointments in this period.',
+        'dashboard-chart-employee-load': 'Load per employee',
+        'dashboard-chart-employee-load-empty':
+          'Nobody worked or was booked in this period.',
+        'dashboard-chart-booked': 'Booked',
+        'dashboard-chart-working': 'Working hours',
+        'dashboard-chart-hours': '{{value}} h',
+        'dashboard-chart-hours-share': '{{hours}} ({{share}} of working time)',
+        'dashboard-chart-new-patients-daily': 'New patients per day',
+        'dashboard-chart-new-patients-weekly': 'New patients per week',
+        'dashboard-chart-new-patients-empty': 'No new patients in this period.',
+        'dashboard-chart-busiest': 'Busiest times',
+        'dashboard-chart-busiest-cell_one':
+          '{{day}}, {{from}}–{{to}}: {{value}} appointment',
+        'dashboard-chart-busiest-cell_other':
+          '{{day}}, {{from}}–{{to}}: {{value}} appointments',
+        'dashboard-chart-fewer': 'Fewer',
+        'dashboard-chart-more': 'More',
         'dashboard-error-title': "Couldn't load the dashboard",
         'dashboard-error-subtitle': 'Check your connection and try again.',
         'nav-patients': 'Patients',
