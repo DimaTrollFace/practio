@@ -9,7 +9,16 @@ export interface DemoUser {
   role: Role;
 }
 
-// One account per role, all sharing DEMO_PASSWORD.
+// The employees who work shifts and take appointments.
+export const DEMO_EMPLOYEE_EMAILS = {
+  doctor: 'doctor@practio.dev',
+  secondDoctor: 'sarah.mitchell@practio.dev',
+  nurse: 'nurse@practio.dev',
+  secondNurse: 'grace.turner@practio.dev',
+} as const;
+
+// One account per role, plus a second doctor and nurse for a fuller calendar.
+// All share DEMO_PASSWORD.
 export const DEMO_USERS: DemoUser[] = [
   {
     email: 'demo@practio.dev',
@@ -18,15 +27,27 @@ export const DEMO_USERS: DemoUser[] = [
     role: Role.Admin,
   },
   {
-    email: 'doctor@practio.dev',
+    email: DEMO_EMPLOYEE_EMAILS.doctor,
     firstName: 'Demo',
     lastName: 'Doctor',
     role: Role.Doctor,
   },
   {
-    email: 'nurse@practio.dev',
+    email: DEMO_EMPLOYEE_EMAILS.secondDoctor,
+    firstName: 'Sarah',
+    lastName: 'Mitchell',
+    role: Role.Doctor,
+  },
+  {
+    email: DEMO_EMPLOYEE_EMAILS.nurse,
     firstName: 'Demo',
     lastName: 'Nurse',
+    role: Role.Nurse,
+  },
+  {
+    email: DEMO_EMPLOYEE_EMAILS.secondNurse,
+    firstName: 'Grace',
+    lastName: 'Turner',
     role: Role.Nurse,
   },
   {

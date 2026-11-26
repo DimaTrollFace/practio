@@ -2,10 +2,13 @@ import 'reflect-metadata';
 import { existsSync } from 'node:fs';
 import { DataSource } from 'typeorm';
 import { createDataSourceOptions } from '../data-source-options';
+import { readClinicNow } from './clinic-now';
+import { DEMO_CLINIC } from './demo-clinic';
 import {
   writeClinic,
   writeGenders,
   writePatients,
+  writeSchedules,
   writeUsers,
 } from './seed-steps';
 
@@ -30,11 +33,13 @@ async function seed(): Promise<void> {
     await dataSource.runMigrations();
 
     // One transaction: a failed step leaves the database as it was.
+    const now = readClinicNow(DEMO_CLINIC.timeZone);
     await dataSource.transaction(async (manager) => {
       await writeUsers(manager);
       await writeClinic(manager);
       const genderIds = await writeGenders(manager);
-      await writePatients({ manager, genderIds });
+      await writePatients({ manager, genderIds, now });
+      await writeSchedules({ manager, now });
     });
   } finally {
     await dataSource.destroy();
