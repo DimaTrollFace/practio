@@ -2,6 +2,7 @@ import {
   APPOINTMENT_STATUSES,
   AppointmentStatus,
   checkIsBlockingTime,
+  checkIsDeletable,
   isAppointmentStatus,
   checkIsPlacementLocked,
 } from './appointment-status.js';
@@ -56,5 +57,23 @@ describe('checkIsPlacementLocked', () => {
     AppointmentStatus.NoShow,
   ])('keeps %s in place', (status) => {
     expect(checkIsPlacementLocked(status)).toBe(true);
+  });
+});
+
+describe('checkIsDeletable', () => {
+  it.each([AppointmentStatus.Scheduled, AppointmentStatus.Confirmed])(
+    'deletes %s',
+    (status) => {
+      expect(checkIsDeletable(status)).toBe(true);
+    },
+  );
+
+  it.each([
+    AppointmentStatus.Arrived,
+    AppointmentStatus.Completed,
+    AppointmentStatus.Cancelled,
+    AppointmentStatus.NoShow,
+  ])('keeps %s as history', (status) => {
+    expect(checkIsDeletable(status)).toBe(false);
   });
 });

@@ -42,6 +42,14 @@ const STATUS_BY_CODE: Record<AppointmentErrorCode, HttpStatus> = {
   [AppointmentErrorCode.OutsideWorkingHours]: HttpStatus.CONFLICT,
   [AppointmentErrorCode.AppointmentInPast]: HttpStatus.CONFLICT,
   [AppointmentErrorCode.AppointmentLocked]: HttpStatus.CONFLICT,
+  [AppointmentErrorCode.StatusTransitionNotAllowed]: HttpStatus.CONFLICT,
+  [AppointmentErrorCode.StatusNotAllowedNow]: HttpStatus.CONFLICT,
+  [AppointmentErrorCode.StatusNotCreatable]: HttpStatus.BAD_REQUEST,
+  [AppointmentErrorCode.CancellationReasonRequired]: HttpStatus.BAD_REQUEST,
+  [AppointmentErrorCode.AppointmentNotDeletable]: HttpStatus.CONFLICT,
+  [AppointmentErrorCode.InvalidDuration]: HttpStatus.BAD_REQUEST,
+  [AppointmentErrorCode.OffTimeGrid]: HttpStatus.BAD_REQUEST,
+  [AppointmentErrorCode.TooFarAhead]: HttpStatus.CONFLICT,
 };
 
 @Catch(

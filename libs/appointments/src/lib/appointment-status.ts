@@ -1,5 +1,5 @@
-// Where an appointment is in its life. No transition rules yet: any status may
-// follow any other.
+// Where an appointment is in its life. Which status may follow which is in
+// appointment-transitions.ts.
 export enum AppointmentStatus {
   Scheduled = 'scheduled',
   Confirmed = 'confirmed',
@@ -41,4 +41,15 @@ export const LOCKED_STATUSES: readonly AppointmentStatus[] = [
 /** True when an appointment in this status may not change its date, time or employee. */
 export function checkIsPlacementLocked(status: AppointmentStatus): boolean {
   return LOCKED_STATUSES.includes(status);
+}
+
+/** Statuses of bookings that may still be deleted, as made by mistake. */
+export const DELETABLE_STATUSES: readonly AppointmentStatus[] = [
+  AppointmentStatus.Scheduled,
+  AppointmentStatus.Confirmed,
+];
+
+/** True when an appointment in this status may be deleted; the others are history. */
+export function checkIsDeletable(status: AppointmentStatus): boolean {
+  return DELETABLE_STATUSES.includes(status);
 }

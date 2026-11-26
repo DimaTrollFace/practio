@@ -11,6 +11,14 @@ export enum AppointmentErrorCode {
   OutsideWorkingHours = 'OUTSIDE_WORKING_HOURS',
   AppointmentInPast = 'APPOINTMENT_IN_PAST',
   AppointmentLocked = 'APPOINTMENT_LOCKED',
+  StatusTransitionNotAllowed = 'STATUS_TRANSITION_NOT_ALLOWED',
+  StatusNotAllowedNow = 'STATUS_NOT_ALLOWED_NOW',
+  StatusNotCreatable = 'STATUS_NOT_CREATABLE',
+  CancellationReasonRequired = 'CANCELLATION_REASON_REQUIRED',
+  AppointmentNotDeletable = 'APPOINTMENT_NOT_DELETABLE',
+  InvalidDuration = 'INVALID_DURATION',
+  OffTimeGrid = 'OFF_TIME_GRID',
+  TooFarAhead = 'TOO_FAR_AHEAD',
 }
 
 export const APPOINTMENT_ERROR_CODES: readonly AppointmentErrorCode[] =
