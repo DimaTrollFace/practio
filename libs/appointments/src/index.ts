@@ -31,3 +31,14 @@ export {
   CREATABLE_STATUSES,
   type StatusTransition,
 } from './lib/appointment-transitions.js';
+export {
+  type AppointmentRecord,
+  type AppointmentSlot,
+  checkIsCancellationReasonValid,
+  checkIsDetailsEditable,
+  checkIsStarted,
+  checkIsStatusTimely,
+  checkIsWithinBookingHorizon,
+  lastBookableDate,
+  lockedFieldsOf,
+} from './lib/appointment-rules.js';

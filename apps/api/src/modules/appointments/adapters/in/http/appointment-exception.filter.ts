@@ -16,6 +16,14 @@ import { InvalidTimeRangeError } from '../../../domain/errors/invalid-time-range
 import { OutsideWorkingHoursError } from '../../../domain/errors/outside-working-hours.error';
 import { PatientBusyError } from '../../../domain/errors/patient-busy.error';
 import { PatientNotFoundError } from '../../../domain/errors/patient-not-found.error';
+import { AppointmentNotDeletableError } from '../../../domain/errors/appointment-not-deletable.error';
+import { CancellationReasonRequiredError } from '../../../domain/errors/cancellation-reason-required.error';
+import { InvalidDurationError } from '../../../domain/errors/invalid-duration.error';
+import { OffTimeGridError } from '../../../domain/errors/off-time-grid.error';
+import { StatusNotAllowedNowError } from '../../../domain/errors/status-not-allowed-now.error';
+import { StatusNotCreatableError } from '../../../domain/errors/status-not-creatable.error';
+import { StatusTransitionNotAllowedError } from '../../../domain/errors/status-transition-not-allowed.error';
+import { TooFarAheadError } from '../../../domain/errors/too-far-ahead.error';
 
 type AppointmentError =
   | InvalidTimeRangeError
@@ -27,7 +35,15 @@ type AppointmentError =
   | PatientBusyError
   | OutsideWorkingHoursError
   | AppointmentInPastError
-  | AppointmentLockedError;
+  | AppointmentLockedError
+  | AppointmentNotDeletableError
+  | CancellationReasonRequiredError
+  | InvalidDurationError
+  | OffTimeGridError
+  | StatusNotAllowedNowError
+  | StatusNotCreatableError
+  | StatusTransitionNotAllowedError
+  | TooFarAheadError;
 
 // Keyed by code, so a new code without a status fails to compile. The patient
 // and employee come in the body, so a missing one is a bad request, not 404.
@@ -63,6 +79,14 @@ const STATUS_BY_CODE: Record<AppointmentErrorCode, HttpStatus> = {
   OutsideWorkingHoursError,
   AppointmentInPastError,
   AppointmentLockedError,
+  AppointmentNotDeletableError,
+  CancellationReasonRequiredError,
+  InvalidDurationError,
+  OffTimeGridError,
+  StatusNotAllowedNowError,
+  StatusNotCreatableError,
+  StatusTransitionNotAllowedError,
+  TooFarAheadError,
 )
 export class AppointmentExceptionFilter implements ExceptionFilter {
   catch(error: AppointmentError, host: ArgumentsHost) {

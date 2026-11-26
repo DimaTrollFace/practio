@@ -19,5 +19,7 @@
       "scope:shared"
     ]
   },
-  "dependencies": {}
+  "dependencies": {
+    "@practio/dates": "^0.0.1"
+  }
 }

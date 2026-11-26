@@ -2,10 +2,26 @@ import { AppointmentStatus } from '@practio/appointments';
 import { describe, expect, it } from 'vitest';
 import { AppointmentInPastError } from '../errors/appointment-in-past.error';
 import { AppointmentLockedError } from '../errors/appointment-locked.error';
+import { AppointmentNotDeletableError } from '../errors/appointment-not-deletable.error';
+import { CancellationReasonRequiredError } from '../errors/cancellation-reason-required.error';
+import { InvalidDurationError } from '../errors/invalid-duration.error';
 import { InvalidTimeRangeError } from '../errors/invalid-time-range.error';
+import { OffTimeGridError } from '../errors/off-time-grid.error';
+import { StatusNotAllowedNowError } from '../errors/status-not-allowed-now.error';
+import { StatusNotCreatableError } from '../errors/status-not-creatable.error';
+import { StatusTransitionNotAllowedError } from '../errors/status-transition-not-allowed.error';
+import { TooFarAheadError } from '../errors/too-far-ahead.error';
 import { buildAppointment } from './appointment.fixture';
 import {
+  assertCancellationReason,
+  assertCreatableStatus,
+  assertDeletable,
+  assertDetailsEditable,
+  assertStatusTimely,
+  assertTransitionAllowed,
+  assertWithinLimits,
   checkIsAppointmentOverlapping,
+  clearStaleCancellationReason,
   assertMovable,
   assertNotInPast,
   assertValidAppointmentTimes,
@@ -156,5 +172,142 @@ describe('assertMovable', () => {
     expect(() => assertMovable(buildAppointment({ status }))).toThrow(
       AppointmentLockedError,
     );
+  });
+});
+
+const { Scheduled, Arrived, Completed, Cancelled } = AppointmentStatus;
+
+// The rules themselves are tested in @practio/appointments; these check that
+// each one throws its error.
+describe('assertTransitionAllowed', () => {
+  it('lets an arrived appointment complete', () => {
+    expect(() =>
+      assertTransitionAllowed({ from: Arrived, to: Completed }),
+    ).not.toThrow();
+  });
+
+  it('refuses to complete a scheduled appointment', () => {
+    expect(() =>
+      assertTransitionAllowed({ from: Scheduled, to: Completed }),
+    ).toThrow(StatusTransitionNotAllowedError);
+  });
+});
+
+describe('assertCreatableStatus', () => {
+  it('creates a scheduled appointment', () => {
+    expect(() => assertCreatableStatus(Scheduled)).not.toThrow();
+  });
+
+  it('refuses to create a completed appointment', () => {
+    expect(() => assertCreatableStatus(Completed)).toThrow(
+      StatusNotCreatableError,
+    );
+  });
+});
+
+describe('assertStatusTimely', () => {
+  const times = { date: DATE, start: at(10), end: at(11) };
+
+  it('completes a visit that has begun', () => {
+    const now = { date: DATE, minutes: at(10, 30) };
+    expect(() =>
+      assertStatusTimely({ status: Completed, times, now }),
+    ).not.toThrow();
+  });
+
+  it('refuses to complete a visit before it begins', () => {
+    const now = { date: DATE, minutes: at(9) };
+    expect(() => assertStatusTimely({ status: Completed, times, now })).toThrow(
+      StatusNotAllowedNowError,
+    );
+  });
+});
+
+describe('assertCancellationReason', () => {
+  it('accepts a cancelled appointment with a reason', () => {
+    const appointment = buildAppointment({
+      status: Cancelled,
+      cancellationReason: 'Patient is ill',
+    });
+    expect(() => assertCancellationReason(appointment)).not.toThrow();
+  });
+
+  it('refuses a cancelled appointment without a reason', () => {
+    const appointment = buildAppointment({ status: Cancelled });
+    expect(() => assertCancellationReason(appointment)).toThrow(
+      CancellationReasonRequiredError,
+    );
+  });
+});
+
+describe('clearStaleCancellationReason', () => {
+  it('drops the reason when the appointment is not cancelled', () => {
+    const appointment = buildAppointment({ cancellationReason: 'Old reason' });
+    const cleared = clearStaleCancellationReason(appointment);
+    expect(cleared.cancellationReason).toBeNull();
+  });
+
+  it('keeps the reason of a cancelled appointment', () => {
+    const appointment = buildAppointment({
+      status: Cancelled,
+      cancellationReason: 'Patient is ill',
+    });
+    const cleared = clearStaleCancellationReason(appointment);
+    expect(cleared.cancellationReason).toBe('Patient is ill');
+  });
+});
+
+describe('assertDeletable', () => {
+  it('deletes a scheduled appointment', () => {
+    expect(() => assertDeletable(buildAppointment())).not.toThrow();
+  });
+
+  it('keeps a completed appointment', () => {
+    const appointment = buildAppointment({ status: Completed });
+    expect(() => assertDeletable(appointment)).toThrow(
+      AppointmentNotDeletableError,
+    );
+  });
+});
+
+describe('assertDetailsEditable', () => {
+  const current = buildAppointment({ status: Completed });
+
+  it('edits the notes of a completed appointment', () => {
+    const updated = { ...current, notes: 'Follow up in a month' };
+    expect(() => assertDetailsEditable({ current, updated })).not.toThrow();
+  });
+
+  it('keeps the patient of a completed appointment', () => {
+    const updated = { ...current, patientId: 'patient-2' };
+    expect(() => assertDetailsEditable({ current, updated })).toThrow(
+      AppointmentLockedError,
+    );
+  });
+});
+
+describe('assertWithinLimits', () => {
+  const now = { date: DATE, minutes: at(9) };
+
+  it('accepts a booking within the limits', () => {
+    const times = { date: '2027-11-23', start: at(9, 5), end: at(9, 35) };
+    expect(() => assertWithinLimits({ times, now })).not.toThrow();
+  });
+
+  it('refuses a booking that is too short', () => {
+    const times = { date: DATE, start: at(9), end: at(9, 4) };
+    expect(() => assertWithinLimits({ times, now })).toThrow(
+      InvalidDurationError,
+    );
+  });
+
+  it('refuses a booking off the time grid', () => {
+    const times = { date: DATE, start: at(9, 3), end: at(9, 33) };
+    expect(() => assertWithinLimits({ times, now })).toThrow(OffTimeGridError);
+  });
+
+  it('refuses a booking more than 12 months ahead', () => {
+    const times = { date: '2027-11-24', start: at(9), end: at(9, 30) };
+    expect(() => assertWithinLimits({ times, now })).toThrow(TooFarAheadError);
   });
 });
