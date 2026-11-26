@@ -5,6 +5,7 @@ import { createDataSourceOptions } from '../data-source-options';
 import { readClinicNow } from './clinic-now';
 import { DEMO_CLINIC } from './demo-clinic';
 import {
+  writeAppointments,
   writeClinic,
   writeGenders,
   writePatients,
@@ -40,6 +41,7 @@ async function seed(): Promise<void> {
       const genderIds = await writeGenders(manager);
       await writePatients({ manager, genderIds, now });
       await writeSchedules({ manager, now });
+      await writeAppointments({ manager, now });
     });
   } finally {
     await dataSource.destroy();

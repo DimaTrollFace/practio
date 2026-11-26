@@ -2,7 +2,7 @@
 
 ## Run locally
 
-Postgres runs in Docker. Seed the demo account, then start the web app. That also starts the API.
+Postgres runs in Docker. Seed the demo clinic, then start the web app. That also starts the API.
 
 ```sh
 npm run db:up
@@ -10,7 +10,18 @@ npm run db:seed
 npm run start:dev
 ```
 
-Sign in as `demo@practio.dev` with password `practio`. Running the seed again restores that password.
+Every demo account uses the password `practio`:
+
+| Email                        | Role         |
+| ---------------------------- | ------------ |
+| `demo@practio.dev`           | Admin        |
+| `doctor@practio.dev`         | Doctor       |
+| `sarah.mitchell@practio.dev` | Doctor       |
+| `nurse@practio.dev`          | Nurse        |
+| `grace.turner@practio.dev`   | Nurse        |
+| `reception@practio.dev`      | Receptionist |
+
+The seed fills the calendar and the dashboard. It creates about 300 patients who signed up over the past year, weekly working hours for the doctors and nurses, and about 2,000 appointments, from 12 weeks before today to 3 weeks after. The data is the same on every run, with the dates placed around the day you run it. Running the seed again moves them to the new day and restores the passwords. It replaces the demo employees' hours and appointments and leaves everyone else's alone.
 
 ## Database migrations
 

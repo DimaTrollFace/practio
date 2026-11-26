@@ -43,7 +43,7 @@ export const DEMO_PATIENTS: DemoPatient[] = [
   },
 ];
 
-const GENERATED_PATIENTS_COUNT = 120;
+const GENERATED_PATIENTS_COUNT = 300;
 
 // A fixed seed and reference date give the same patients on every run, so
 // the name-matching upsert never duplicates them. Faker's output may change
