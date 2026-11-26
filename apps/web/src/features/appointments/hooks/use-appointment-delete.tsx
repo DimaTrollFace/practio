@@ -8,6 +8,7 @@ import { DialogConfirm } from '@/shared/components/confirm-dialog';
 import { useOpen } from '@/shared/hooks/use-open';
 import { useDeleteAppointmentMutation } from '../api/appointments-api';
 import type { Appointment } from '../types/appointment';
+import { appointmentDeleteErrorKey } from '../utils/appointment-error-message';
 
 export interface UseAppointmentDeleteOptions {
   appointment: Appointment;
@@ -38,7 +39,7 @@ export function useAppointmentDelete({
     onClose();
 
     if (isRtkApiError(result)) {
-      toast.error(t('appointment-delete-failed'));
+      toast.error(t(appointmentDeleteErrorKey(result.error)));
       return;
     }
 

@@ -13,10 +13,10 @@ const toClinicMoment = (moment: Dayjs): ClinicMoment => {
 };
 
 /**
- * The clinic's current day and minute, read again every minute, so a slot
- * stops offering "+" soon after its time passes while the page stays open.
+ * The clinic's current day and minute, read again every minute, so the
+ * calendar and the form follow the clock while the page stays open.
  */
-export function useCalendarNow(): ClinicMoment {
+export function useClinicNow(): ClinicMoment {
   const toDayjs = useDayjs();
   const [now, setNow] = useState(() => toClinicMoment(toDayjs()));
 

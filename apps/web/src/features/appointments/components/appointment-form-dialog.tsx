@@ -7,7 +7,12 @@ import {
   DialogTitle,
 } from '@mui/material';
 import { yupResolver } from '@hookform/resolvers/yup';
-import { AppointmentStatus } from '@practio/appointments';
+import {
+  AppointmentStatus,
+  lastBookableDate,
+  TIME_GRID_MINUTES,
+} from '@practio/appointments';
+import { dayjs } from '@practio/dates';
 import { Permission } from '@practio/permissions';
 import { skipToken } from '@reduxjs/toolkit/query';
 import { useId, useMemo, useState } from 'react';
@@ -19,10 +24,7 @@ import { isRtkApiError } from '@/shared/api';
 import { useFieldProps } from '@/shared/hooks/use-field-props';
 import { useTranslate } from '@/shared/i18n';
 import { useCheckPermission } from '@/entities/session';
-import {
-  type AppointmentStatusOption,
-  useSourceAppointmentStatuses,
-} from '@/entities/appointment';
+import { type AppointmentStatusOption } from '@/entities/appointment';
 import { DatePicker } from '@/shared/components/date-picker';
 import { Input } from '@/shared/components/input';
 import { ListResultError } from '@/shared/components/list-result';
@@ -34,7 +36,11 @@ import {
   useCreateAppointmentMutation,
   useUpdateAppointmentMutation,
 } from '../api/appointments-api';
+import { useAppointmentStatusOptions } from '../hooks/use-appointment-status-options';
+import { useClinicNow } from '../hooks/use-clinic-now';
+import { checkIsAppointmentDeletable } from '../utils/appointment-deletable';
 import { appointmentSaveErrorKey } from '../utils/appointment-error-message';
+import { lockedFormFieldsOf } from '../utils/appointment-locked-fields';
 import {
   type AppointmentInput,
   appointmentInputSchema,
@@ -109,12 +115,31 @@ export function AppointmentFormDialog({
   const isReady = !isEdit || appointment !== undefined;
   const isErrorShown = isEdit && isError && !appointment;
   const isLocked = isSubmitting || !isReady || !isWriteAllowed;
-  const isDeleteAllowed = appointment !== undefined && isWriteAllowed;
+
+  // A finished or cancelled appointment keeps some fields as they were.
+  const lockedFields = useMemo(
+    () => lockedFormFieldsOf(appointment),
+    [appointment],
+  );
+  const isPatientLocked = isLocked || lockedFields.has('patientId');
+  const isEmployeeLocked = isLocked || lockedFields.has('employeeId');
+  const isDateLocked = isLocked || lockedFields.has('date');
+  const isStartLocked = isLocked || lockedFields.has('startTime');
+  const isEndLocked = isLocked || lockedFields.has('endTime');
+  const isReasonLocked = isLocked || lockedFields.has('reason');
+
+  const isAppointmentDeletable = checkIsAppointmentDeletable(appointment);
+  const isDeleteAllowed = isAppointmentDeletable && isWriteAllowed;
+  // The appointment the delete button acts on; undefined hides the button.
+  const deletableAppointment = isDeleteAllowed ? appointment : undefined;
+
+  const now = useClinicNow();
+  const maxDate = useMemo(() => dayjs(lastBookableDate(now.date)), [now.date]);
 
   const { data: employees, isLoading: isEmployeesLoading } =
     useSourceEmployees();
 
-  const { data: statusOptions } = useSourceAppointmentStatuses();
+  const statusOptions = useAppointmentStatusOptions(appointment);
 
   const submit = handleSubmit(async (values) => {
     const body = toAppointmentBody(values);
@@ -175,7 +200,7 @@ export function AppointmentFormDialog({
                       // Autocomplete calls onChange(event, value); the field wants the value.
                       onChange={(_event, value) => onChange(value)}
                       className={styles.wide}
-                      readOnly={isLocked}
+                      readOnly={isPatientLocked}
                       required
                       data-testid="appointment-patient"
                     />
@@ -196,7 +221,7 @@ export function AppointmentFormDialog({
                       options={employees}
                       loading={isEmployeesLoading}
                       className={styles.wide}
-                      readOnly={isLocked}
+                      readOnly={isEmployeeLocked}
                       required
                       data-testid="appointment-employee"
                     />
@@ -224,7 +249,8 @@ export function AppointmentFormDialog({
                         // RHF focuses the first invalid field through this ref.
                         inputRef={ref}
                         disabled={disabled}
-                        readOnly={isLocked}
+                        readOnly={isDateLocked}
+                        maxDate={maxDate}
                         required
                         data-testid="appointment-date"
                       />
@@ -244,7 +270,8 @@ export function AppointmentFormDialog({
                       {...fieldProps}
                       inputRef={ref}
                       required
-                      readOnly={isLocked}
+                      readOnly={isStartLocked}
+                      minutesStep={TIME_GRID_MINUTES}
                       data-testid="appointment-start-time"
                     />
                   );
@@ -262,7 +289,8 @@ export function AppointmentFormDialog({
                       {...fieldProps}
                       inputRef={ref}
                       required
-                      readOnly={isLocked}
+                      readOnly={isEndLocked}
+                      minutesStep={TIME_GRID_MINUTES}
                       data-testid="appointment-end-time"
                     />
                   );
@@ -299,6 +327,7 @@ export function AppointmentFormDialog({
                       className={styles.wide}
                       readOnly={isLocked}
                       autoComplete="off"
+                      required
                       data-testid="appointment-cancellation-reason"
                     />
                   )}
@@ -311,7 +340,7 @@ export function AppointmentFormDialog({
                   <Input
                     {...getFieldProps(renderProps)}
                     className={styles.wide}
-                    readOnly={isLocked}
+                    readOnly={isReasonLocked}
                     autoComplete="off"
                     data-testid="appointment-reason"
                   />
@@ -338,9 +367,9 @@ export function AppointmentFormDialog({
           {isLoading && <Loading data-testid="appointment-form-loading" />}
         </DialogContent>
         <DialogActions>
-          {isDeleteAllowed && (
+          {deletableAppointment && (
             <AppointmentDeleteButton
-              appointment={appointment}
+              appointment={deletableAppointment}
               // The appointment is gone, so its edit dialog closes too.
               onDeleted={onClose}
               disabled={isSubmitting}

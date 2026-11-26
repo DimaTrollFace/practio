@@ -34,7 +34,7 @@ import { AppointmentsCalendarProvider } from './context/appointments-calendar-co
 import { useCalendarData } from './hooks/use-calendar-data';
 import { useCalendarFilter } from './hooks/use-calendar-filter';
 import { useCalendarMove } from './hooks/use-calendar-move';
-import { useCalendarNow } from './hooks/use-calendar-now';
+import { useClinicNow } from '../../hooks/use-clinic-now';
 import { useCalendarValidators } from './hooks/use-calendar-validators';
 import styles from './appointments-calendar.module.scss';
 
@@ -60,7 +60,7 @@ export function AppointmentsCalendar(props: AppointmentsCalendarProps) {
   const { week } = useCalendarWeek(filters.week);
   const checkIsPermitted = useCheckPermission();
   const isWriteAllowed = checkIsPermitted(Permission.CalendarWrite);
-  const now = useCalendarNow();
+  const now = useClinicNow();
 
   const range = useMemo(
     () => ({ from: week.from, to: week.to }),

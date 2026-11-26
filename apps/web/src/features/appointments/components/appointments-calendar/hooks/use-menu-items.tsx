@@ -6,6 +6,7 @@ import type { MenuButtonItem } from '@/shared/components/menu-button';
 import { useTranslate } from '@/shared/i18n';
 import { useAppointmentDelete } from '../../../hooks/use-appointment-delete';
 import type { Appointment } from '../../../types/appointment';
+import { checkIsAppointmentDeletable } from '../../../utils/appointment-deletable';
 import { useAppointmentsCalendar } from '../context/appointments-calendar-context';
 
 export interface UseMenuItemsResult {
@@ -14,7 +15,10 @@ export interface UseMenuItemsResult {
   dialog: ReactNode;
 }
 
-/** What the "⋯" on an appointment card offers: open it, and delete it with write access. */
+/**
+ * What the "⋯" on an appointment card offers: open it, and delete it with
+ * write access while it is scheduled or confirmed.
+ */
 export function useMenuItems(appointment: Appointment): UseMenuItemsResult {
   const { t } = useTranslate();
   const { isWriteAllowed, openAppointment } = useAppointmentsCalendar();
@@ -36,7 +40,9 @@ export function useMenuItems(appointment: Appointment): UseMenuItemsResult {
     },
   ];
 
-  if (isWriteAllowed) {
+  const isAppointmentDeletable = checkIsAppointmentDeletable(appointment);
+  const isDeleteAllowed = isWriteAllowed && isAppointmentDeletable;
+  if (isDeleteAllowed) {
     items.push({
       label: (
         <>

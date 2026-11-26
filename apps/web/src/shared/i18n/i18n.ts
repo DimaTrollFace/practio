@@ -358,8 +358,24 @@ i18n.use(initReactI18next).init({
           "This time is outside the employee's working hours.",
         'appointment-in-past': 'An appointment cannot start in the past.',
         'appointment-locked':
-          'A completed, cancelled or no-show appointment cannot be moved.',
+          'A completed, cancelled or no-show appointment cannot be moved or changed this way.',
         'appointment-end-after-start': 'End must be after start.',
+        'appointment-status-transition-not-allowed':
+          'The appointment cannot change to this status.',
+        'appointment-status-not-allowed-now':
+          'This status does not fit the appointment time: a patient arrives on the visit day, and a visit is completed or missed once it has begun.',
+        'appointment-status-not-creatable':
+          'A new appointment must be scheduled or confirmed.',
+        'appointment-cancellation-reason-required':
+          'Say why the appointment is cancelled.',
+        'appointment-not-deletable':
+          'Only a scheduled or confirmed appointment can be deleted.',
+        'appointment-invalid-duration':
+          'An appointment lasts from 5 minutes to 8 hours.',
+        'appointment-off-time-grid':
+          'Start and end must fall on a 5-minute mark.',
+        'appointment-too-far-ahead':
+          'An appointment can be booked at most 12 months ahead.',
         'appointment-delete-title': 'Delete appointment?',
         'appointment-delete-message':
           'The appointment of {{name}} on {{date}} at {{time}} will be deleted.',

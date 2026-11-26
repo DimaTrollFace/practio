@@ -70,6 +70,35 @@ describe('appointmentInputSchema', () => {
     ).toEqual(['endTime']);
   });
 
+  it('rejects times off the 5-minute grid', async () => {
+    expect(
+      await invalidPaths({ ...valid, startTime: '10:03', endTime: '10:31' }),
+    ).toEqual(['startTime', 'endTime']);
+  });
+
+  it('rejects an appointment longer than 8 hours', async () => {
+    expect(
+      await invalidPaths({ ...valid, startTime: '08:00', endTime: '16:05' }),
+    ).toEqual(['endTime']);
+  });
+
+  it('allows exactly 8 hours', async () => {
+    expect(
+      await invalidPaths({ ...valid, startTime: '08:00', endTime: '16:00' }),
+    ).toEqual([]);
+  });
+
+  it('requires a reason for a cancelled appointment', async () => {
+    const cancelled = { ...valid, status: AppointmentStatus.Cancelled };
+    expect(await invalidPaths(cancelled)).toEqual(['cancellationReason']);
+    expect(
+      await invalidPaths({
+        ...cancelled,
+        cancellationReason: 'Patient is ill',
+      }),
+    ).toEqual([]);
+  });
+
   it('rejects malformed times and an unknown status', async () => {
     expect(
       await invalidPaths({ ...valid, startTime: '9am', status: 'lost' }),

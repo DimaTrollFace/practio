@@ -1,5 +1,10 @@
-import { APPOINTMENT_STATUSES, AppointmentStatus } from '@practio/appointments';
-import { type Dayjs, dayjs, TIME_PATTERN } from '@practio/dates';
+import {
+  APPOINTMENT_STATUSES,
+  AppointmentStatus,
+  checkIsDurationAllowed,
+  TIME_GRID_MINUTES,
+} from '@practio/appointments';
+import { type Dayjs, dayjs, parseTime, TIME_PATTERN } from '@practio/dates';
 import { type InferType, mixed, object, string } from 'yup';
 import type { CreateAppointmentInput } from '../api/appointments-api';
 
@@ -12,8 +17,40 @@ const optionalText = (max: number) =>
     .trim()
     .max(max);
 
+// A complete `HH:mm` on the booking time grid.
 const time = () =>
-  string().default('').required().matches(TIME_PATTERN, 'rule-invalid');
+  string()
+    .default('')
+    .required()
+    .matches(TIME_PATTERN, 'rule-invalid')
+    .test('on-time-grid', 'appointment-off-time-grid', (value) => {
+      const isComplete = TIME_PATTERN.test(value);
+      if (!isComplete) return true;
+
+      const minutes = parseTime(value);
+
+      return minutes % TIME_GRID_MINUTES === 0;
+    });
+
+// The start and end of the form as minutes, or undefined while either is
+// incomplete.
+function readMinuteRange({
+  startTime,
+  endTime,
+}: {
+  startTime: string;
+  endTime: string;
+}) {
+  const isStartComplete = TIME_PATTERN.test(startTime);
+  const isEndComplete = TIME_PATTERN.test(endTime);
+  const isComplete = isStartComplete && isEndComplete;
+  if (!isComplete) return undefined;
+
+  const start = parseTime(startTime);
+  const end = parseTime(endTime);
+
+  return { start, end };
+}
 
 // The same rules as the API's CreateAppointmentRequestDto.
 export const appointmentInputSchema = object({
@@ -31,20 +68,27 @@ export const appointmentInputSchema = object({
     .required()
     .test('valid-date', 'rule-invalid', (value) => value.isValid()),
   startTime: time(),
-  endTime: time().test(
-    'after-start',
-    'appointment-end-after-start',
-    (endTime, context) => {
+  endTime: time()
+    .test('after-start', 'appointment-end-after-start', (endTime, context) => {
       const startTime: string = context.parent.startTime ?? '';
+      const range = readMinuteRange({ startTime, endTime });
+      if (!range) return true;
 
-      if (!TIME_PATTERN.test(startTime) || !TIME_PATTERN.test(endTime)) {
-        return true;
-      }
+      return range.end > range.start;
+    })
+    .test(
+      'duration-allowed',
+      'appointment-invalid-duration',
+      (endTime, context) => {
+        const startTime: string = context.parent.startTime ?? '';
+        const range = readMinuteRange({ startTime, endTime });
+        if (!range) return true;
+        // An end before the start has its own message.
+        if (range.end <= range.start) return true;
 
-      // Zero-padded `HH:mm` strings sort like the times they hold.
-      return endTime > startTime;
-    },
-  ),
+        return checkIsDurationAllowed(range);
+      },
+    ),
   status: mixed<AppointmentStatus>()
     .oneOf(APPOINTMENT_STATUSES)
     .nullable()
@@ -52,7 +96,12 @@ export const appointmentInputSchema = object({
     .required(),
   reason: optionalText(500),
   notes: optionalText(2000),
-  cancellationReason: optionalText(500),
+  // A cancelled appointment says why.
+  cancellationReason: optionalText(500).when('status', {
+    is: AppointmentStatus.Cancelled,
+    then: (schema) =>
+      schema.required('appointment-cancellation-reason-required'),
+  }),
 });
 
 /** What the form submits after validation. */
