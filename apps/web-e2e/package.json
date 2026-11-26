@@ -13,7 +13,7 @@
     "targets": {
       "e2e": {
         "dependsOn": [
-          "testing-db:ensure-e2e-database",
+          "testing-db:reset-e2e-database",
           "@practio/api:build"
         ]
       }

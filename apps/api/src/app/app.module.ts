@@ -3,6 +3,7 @@ import { ConfigModule, ConfigService } from '@nestjs/config';
 import { APP_GUARD } from '@nestjs/core';
 import { ScheduleModule } from '@nestjs/schedule';
 import { ThrottlerGuard, ThrottlerModule } from '@nestjs/throttler';
+import { createDataSourceOptions } from '../database/data-source-options';
 import {
   AccessTokenGuard,
   AuthModule,
@@ -80,7 +81,7 @@ import { outsideGroup, userOrIpTracker } from '../shared/throttle';
         };
       },
     }),
-    DatabaseModule,
+    DatabaseModule.forRoot({ createOptions: createDataSourceOptions }),
     AuthModule,
     UsersModule,
     SchedulesModule,

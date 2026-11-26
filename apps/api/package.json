@@ -66,13 +66,13 @@
         "executor": "nx:run-commands",
         "dependsOn": [
           "build",
-          "testing-db:ensure-e2e-database"
+          "testing-db:reset-e2e-database"
         ],
         "readyWhen": {
           "signal": true
         },
         "options": {
-          "command": "DB_NAME=practio_e2e DB_SYNCHRONIZE=true THROTTLE_IP_LIMIT=1000 THROTTLE_DEFAULT_LIMIT=100000 PORT=3099 node apps/api/dist/main.js"
+          "command": "DB_NAME=practio_e2e THROTTLE_IP_LIMIT=1000 THROTTLE_DEFAULT_LIMIT=100000 PORT=3099 node apps/api/dist/main.js"
         }
       },
       "test": {

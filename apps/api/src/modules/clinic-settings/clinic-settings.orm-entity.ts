@@ -13,6 +13,11 @@ export const DEFAULT_CALENDAR_START_TIME = '08:00';
 export const DEFAULT_CALENDAR_END_TIME = '20:00';
 export const DEFAULT_CALENDAR_STEP_MINUTES = 30;
 
+// Postgres stores a time default as `HH:mm:ss`. Written the same way here, the
+// entity matches the column, so migration:generate finds no change.
+const STORED_CALENDAR_START_TIME = `${DEFAULT_CALENDAR_START_TIME}:00`;
+const STORED_CALENDAR_END_TIME = `${DEFAULT_CALENDAR_END_TIME}:00`;
+
 @Entity({ name: 'clinic_settings' })
 export class ClinicSettingsOrmEntity {
   @PrimaryColumn({ type: 'smallint' })
@@ -36,14 +41,14 @@ export class ClinicSettingsOrmEntity {
   @Column({
     name: 'calendar_start_time',
     type: 'time',
-    default: DEFAULT_CALENDAR_START_TIME,
+    default: STORED_CALENDAR_START_TIME,
   })
   calendarStartTime!: string;
 
   @Column({
     name: 'calendar_end_time',
     type: 'time',
-    default: DEFAULT_CALENDAR_END_TIME,
+    default: STORED_CALENDAR_END_TIME,
   })
   calendarEndTime!: string;
 

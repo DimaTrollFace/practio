@@ -21,13 +21,13 @@
       "scope:test"
     ],
     "targets": {
-      "ensure-e2e-database": {
+      "reset-e2e-database": {
         "executor": "nx:run-commands",
         "dependsOn": [
           "build"
         ],
         "options": {
-          "command": "node libs/testing-db/dist/ensure-e2e-database.js"
+          "command": "node libs/testing-db/dist/reset-e2e-database.js"
         }
       }
     }

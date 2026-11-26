@@ -102,6 +102,19 @@ export async function ensureDatabase(name: string): Promise<void> {
   });
 }
 
+// Drops the database and creates it empty, so the API's migrations build every
+// table from scratch. FORCE ends connections a crashed run left open.
+export async function recreateDatabase(name: string): Promise<void> {
+  loadEnv();
+  assertTestDatabase(name);
+
+  await withClient(adminDatabase, async (admin) => {
+    const database = quoteIdent(name);
+    await admin.query(`DROP DATABASE IF EXISTS ${database} WITH (FORCE)`);
+    await admin.query(`CREATE DATABASE ${database}`);
+  });
+}
+
 export async function withTestDatabase<T>(
   name: string,
   run: (client: Client) => Promise<T>,

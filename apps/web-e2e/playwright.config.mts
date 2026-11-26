@@ -45,7 +45,6 @@ export default defineConfig({
       env: {
         ...process.env,
         DB_NAME: 'practio_e2e',
-        DB_SYNCHRONIZE: 'true',
         PORT: '3099',
         // Every browser logs in from one IP; the per-email limit still holds.
         THROTTLE_IP_LIMIT: '1000',

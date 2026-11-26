@@ -3,8 +3,6 @@ import { hash } from 'bcrypt';
 import { existsSync } from 'node:fs';
 import { Role } from '@practio/permissions';
 import { DataSource } from 'typeorm';
-import { PasswordResetTokenOrmEntity } from '../modules/auth/adapters/out/persistence/password-reset-token.orm-entity';
-import { RefreshSessionOrmEntity } from '../modules/auth/adapters/out/persistence/refresh-session.orm-entity';
 import {
   CLINIC_SETTINGS_ID,
   ClinicSettingsOrmEntity,
@@ -12,6 +10,7 @@ import {
 import { GenderOrmEntity } from '../modules/genders/gender.orm-entity';
 import { PatientOrmEntity } from '../modules/patients/patient.orm-entity';
 import { UserOrmEntity } from '../modules/users/user.orm-entity';
+import { createDataSourceOptions } from './data-source-options';
 
 const DEMO_PASSWORD = 'practio';
 const DEMO_CLINIC = {
@@ -329,27 +328,15 @@ async function seed(): Promise<void> {
     throw new Error('Refusing to seed when NODE_ENV is production');
   }
 
-  const dataSource = new DataSource({
-    type: 'postgres',
-    host: process.env.DB_HOST ?? 'localhost',
-    port: Number(process.env.DB_PORT ?? 5432),
-    username: process.env.DB_USER ?? 'practio',
-    password: process.env.DB_PASSWORD ?? 'practio',
-    database: process.env.DB_NAME ?? 'practio',
-    entities: [
-      UserOrmEntity,
-      RefreshSessionOrmEntity,
-      PasswordResetTokenOrmEntity,
-      ClinicSettingsOrmEntity,
-      GenderOrmEntity,
-      PatientOrmEntity,
-    ],
-    synchronize: true,
-  });
+  const dataSource = new DataSource(createDataSourceOptions());
 
   await dataSource.initialize();
 
   try {
+    // Seeding a fresh database needs the tables, so bring the schema up to
+    // date first. Already applied migrations are skipped.
+    await dataSource.runMigrations();
+
     const users = dataSource.getRepository(UserOrmEntity);
     const passwordHash = await hash(DEMO_PASSWORD, BCRYPT_COST);
 
