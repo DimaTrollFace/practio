@@ -22,7 +22,7 @@ import { useCheckPermission } from '@/entities/session';
 import {
   type AppointmentStatusOption,
   useSourceAppointmentStatuses,
-} from '../hooks/use-source-appointment-statuses';
+} from '@/entities/appointment';
 import { DatePicker } from '@/shared/components/date-picker';
 import { Input } from '@/shared/components/input';
 import { ListResultError } from '@/shared/components/list-result';

@@ -1,7 +1,7 @@
 import { PieChart } from '@mui/x-charts/PieChart';
 import { useMemo } from 'react';
 import { useFormatNumber, useTranslate } from '@/shared/i18n';
-import { STATUS_CHART_COLORS } from '../constants/status-chart-colors';
+import { useSourceAppointmentStatuses } from '@/entities/appointment';
 import type { ReportOverview } from '../types/report-overview';
 import { DashboardCard } from './dashboard-card';
 
@@ -16,6 +16,7 @@ const CHART_HEIGHT = 280;
 export function StatusBreakdownChart({ overview }: StatusBreakdownChartProps) {
   const { t } = useTranslate();
   const formatNumber = useFormatNumber();
+  const { map: statusMap } = useSourceAppointmentStatuses();
   const isLoading = overview === undefined;
   const totals = overview?.statusTotals;
 
@@ -24,13 +25,12 @@ export function StatusBreakdownChart({ overview }: StatusBreakdownChartProps) {
       (totals ?? [])
         // An empty slice adds a legend entry with nothing to point at.
         .filter(({ count }) => count > 0)
-        .map(({ status, count }) => ({
-          id: status,
-          value: count,
-          label: t(`appointment-status-${status}`),
-          color: STATUS_CHART_COLORS[status],
-        })),
-    [totals, t],
+        .map(({ status, count }) => {
+          const { title, mainColor } = statusMap[status];
+
+          return { id: status, value: count, label: title, color: mainColor };
+        }),
+    [totals, statusMap],
   );
 
   const isEmpty = !isLoading && data.length === 0;

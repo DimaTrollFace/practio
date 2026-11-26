@@ -39,6 +39,16 @@ describe('useSourceAppointmentStatuses', () => {
     }
   });
 
+  it('maps every status to its option', () => {
+    const { result } = renderHook(() => useSourceAppointmentStatuses(), {
+      wrapper: I18nWrapper,
+    });
+
+    for (const option of result.current.data) {
+      expect(result.current.map[option.id]).toBe(option);
+    }
+  });
+
   it('keeps the same array across renders', () => {
     const { result, rerender } = renderHook(
       () => useSourceAppointmentStatuses(),

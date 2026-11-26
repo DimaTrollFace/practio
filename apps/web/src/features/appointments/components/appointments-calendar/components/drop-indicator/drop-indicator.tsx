@@ -1,7 +1,7 @@
 import type { CSSProperties } from 'react';
 import type { CalendarRenderDropIndicatorProps } from '@/shared/components/calendar';
 import type { Appointment } from '../../../../types/appointment';
-import { getAppointmentStatusConfig } from '../../../../utils/appointment-status-config';
+import { getAppointmentStatusConfig } from '@/entities/appointment';
 import styles from './drop-indicator.module.scss';
 
 /** Where the dragged appointment would land, tinted with its status. */

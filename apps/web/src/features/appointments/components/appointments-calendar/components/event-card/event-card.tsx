@@ -11,7 +11,10 @@ import type { CalendarRenderEventProps } from '@/shared/components/calendar';
 import { useTranslate } from '@/shared/i18n';
 import { formatPatientName } from '@/entities/patient';
 import type { Appointment } from '../../../../types/appointment';
-import { getAppointmentStatusConfig } from '../../../../utils/appointment-status-config';
+import {
+  toKnownAppointmentStatus,
+  useSourceAppointmentStatuses,
+} from '@/entities/appointment';
 import { EventMenu } from '../event-menu';
 import { useAppointmentsCalendar } from '../../context/appointments-calendar-context';
 import styles from './event-card.module.scss';
@@ -38,9 +41,14 @@ export function EventCard({ event, isDraggable, isDragging }: EventCardProps) {
   const isFreed =
     appointment.status === AppointmentStatus.Cancelled ||
     appointment.status === AppointmentStatus.NoShow;
-  const { Icon, mainColor, lightColor } = getAppointmentStatusConfig(
-    appointment.status,
-  );
+  const { map: statusMap } = useSourceAppointmentStatuses();
+  const knownStatus = toKnownAppointmentStatus(appointment.status);
+  const {
+    Icon,
+    mainColor,
+    lightColor,
+    title: statusTitle,
+  } = statusMap[knownStatus];
   const statusStyle = {
     '--status-main': mainColor,
     '--status-light': lightColor,
@@ -89,9 +97,7 @@ export function EventCard({ event, isDraggable, isDragging }: EventCardProps) {
           <EventMenu appointment={appointment} />
         </span>
         <span className={styles.row}>
-          <span className={styles.ellipsis}>
-            {t(`appointment-status-${appointment.status}`)}
-          </span>
+          <span className={styles.ellipsis}>{statusTitle}</span>
           <span className={styles.nowrap}>
             {t('appointment-duration-minutes', {
               count: event.end - event.start,
