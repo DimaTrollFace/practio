@@ -9,7 +9,7 @@
     "emitDeclarationOnly": false,
     "noEmit": false
   },
-  "include": ["src/database/seed.ts", "src/database/data-source.ts"],
+  "include": ["src/database/seed/run-seed.ts", "src/database/data-source.ts"],
   "ts-node": {
     "experimentalResolver": true,
     "moduleTypes": {

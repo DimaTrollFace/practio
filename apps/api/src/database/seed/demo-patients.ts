@@ -1,65 +1,11 @@
-import 'reflect-metadata';
-import { hash } from 'bcrypt';
-import { existsSync } from 'node:fs';
-import { Role } from '@practio/permissions';
-import { DataSource } from 'typeorm';
-import {
-  CLINIC_SETTINGS_ID,
-  ClinicSettingsOrmEntity,
-} from '../modules/clinic-settings/clinic-settings.orm-entity';
-import { GenderOrmEntity } from '../modules/genders/gender.orm-entity';
-import { PatientOrmEntity } from '../modules/patients/patient.orm-entity';
-import { UserOrmEntity } from '../modules/users/user.orm-entity';
-import { createDataSourceOptions } from './data-source-options';
+import { createRandomTools } from './random';
 
-const DEMO_PASSWORD = 'practio';
-const DEMO_CLINIC = {
-  timeZone: 'Europe/Kyiv',
-  title: 'Practio Demo Clinic',
-  description: 'Appointments, schedules and patient records for a demo clinic.',
-};
-
-interface DemoUser {
-  email: string;
-  firstName: string;
-  lastName: string;
-  role: Role;
-}
-
-// One account per role, all sharing DEMO_PASSWORD.
-const DEMO_USERS: DemoUser[] = [
-  {
-    email: 'demo@practio.dev',
-    firstName: 'Demo',
-    lastName: 'Admin',
-    role: Role.Admin,
-  },
-  {
-    email: 'doctor@practio.dev',
-    firstName: 'Demo',
-    lastName: 'Doctor',
-    role: Role.Doctor,
-  },
-  {
-    email: 'nurse@practio.dev',
-    firstName: 'Demo',
-    lastName: 'Nurse',
-    role: Role.Nurse,
-  },
-  {
-    email: 'reception@practio.dev',
-    firstName: 'Demo',
-    lastName: 'Receptionist',
-    role: Role.Receptionist,
-  },
-];
-const DEMO_GENDERS = ['Male', 'Female', 'Other'];
-
-interface DemoPatient {
+export interface DemoPatient {
   firstName: string;
   lastName: string;
   middleName?: string | null;
   dateOfBirth: string | null;
+  /** A title from DEMO_GENDERS, or null when not stated. */
   gender: string | null;
   phone: string | null;
   email: string | null;
@@ -68,7 +14,7 @@ interface DemoPatient {
 }
 
 // Matched by first and last name, so seeding twice adds nobody.
-const DEMO_PATIENTS: DemoPatient[] = [
+export const DEMO_PATIENTS: DemoPatient[] = [
   {
     firstName: 'Olena',
     lastName: 'Kovalenko',
@@ -94,6 +40,12 @@ const DEMO_PATIENTS: DemoPatient[] = [
     email: 'bondar.family@example.com',
   },
 ];
+
+const GENERATED_PATIENTS_COUNT = 120;
+
+// A fixed seed gives the same patients on every run, so the name-matching
+// upsert never duplicates them.
+const PATIENTS_RANDOM_SEED = 20261121;
 
 // Pools for the generated patients. Surnames have one form for both genders,
 // so a name never contradicts its gender.
@@ -227,18 +179,6 @@ const NOTES = [
   'Hypertension, monitored quarterly.',
 ];
 
-// mulberry32: a fixed seed gives the same patients on every run, so the
-// name-matching upsert below never duplicates them.
-function createRandom(seed: number): () => number {
-  let state = seed;
-  return () => {
-    state = (state + 0x6d2b79f5) | 0;
-    let t = Math.imul(state ^ (state >>> 15), 1 | state);
-    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
-    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
-  };
-}
-
 // About 45% female, 45% male, 5% other, 5% not stated.
 function toDemoGender(roll: number): string | null {
   if (roll < 0.45) return 'Female';
@@ -248,13 +188,16 @@ function toDemoGender(roll: number): string | null {
   return null;
 }
 
-function generateDemoPatients(count: number): DemoPatient[] {
-  const random = createRandom(20261121);
-  const pick = <T>(items: readonly T[]): T =>
-    items[Math.floor(random() * items.length)];
-  const checkIsChosen = (probability: number) => random() < probability;
-  const digits = (length: number) =>
-    Array.from({ length }, () => Math.floor(random() * 10)).join('');
+// The fixed patients first, then the generated ones.
+export function listDemoPatients(): DemoPatient[] {
+  const generated = generateDemoPatients(GENERATED_PATIENTS_COUNT);
+
+  return [...DEMO_PATIENTS, ...generated];
+}
+
+export function generateDemoPatients(count: number): DemoPatient[] {
+  const { random, pick, checkIsChosen, digits } =
+    createRandomTools(PATIENTS_RANDOM_SEED);
   const pad = (value: number) => String(value).padStart(2, '0');
 
   const taken = new Set(
@@ -311,82 +254,3 @@ function generateDemoPatients(count: number): DemoPatient[] {
 
   return result;
 }
-
-const GENERATED_PATIENTS_COUNT = 120;
-
-// Same cost as BcryptPasswordHasher.
-const BCRYPT_COST = 10;
-
-for (const path of ['apps/api/.env', '.env']) {
-  if (existsSync(path)) {
-    process.loadEnvFile(path);
-  }
-}
-
-async function seed(): Promise<void> {
-  if (process.env.NODE_ENV === 'production') {
-    throw new Error('Refusing to seed when NODE_ENV is production');
-  }
-
-  const dataSource = new DataSource(createDataSourceOptions());
-
-  await dataSource.initialize();
-
-  try {
-    // Seeding a fresh database needs the tables, so bring the schema up to
-    // date first. Already applied migrations are skipped.
-    await dataSource.runMigrations();
-
-    const users = dataSource.getRepository(UserOrmEntity);
-    const passwordHash = await hash(DEMO_PASSWORD, BCRYPT_COST);
-
-    for (const demo of DEMO_USERS) {
-      const existing = await users.findOneBy({ email: demo.email });
-      await users.save(
-        users.merge(existing ?? users.create(), { ...demo, passwordHash }),
-      );
-      console.log(`Demo ${demo.role} ready: ${demo.email} / ${DEMO_PASSWORD}`);
-    }
-
-    await dataSource
-      .getRepository(ClinicSettingsOrmEntity)
-      .save({ id: CLINIC_SETTINGS_ID, ...DEMO_CLINIC });
-    console.log(`Clinic ready: ${DEMO_CLINIC.title} (${DEMO_CLINIC.timeZone})`);
-
-    const genders = dataSource.getRepository(GenderOrmEntity);
-    const genderIds = new Map<string, string>();
-    for (const title of DEMO_GENDERS) {
-      const gender =
-        (await genders.findOneBy({ title })) ??
-        (await genders.save(genders.create({ title })));
-      genderIds.set(title, gender.id);
-    }
-    console.log(`Genders ready: ${DEMO_GENDERS.join(', ')}`);
-
-    const patients = dataSource.getRepository(PatientOrmEntity);
-    const demoPatients = [
-      ...DEMO_PATIENTS,
-      ...generateDemoPatients(GENERATED_PATIENTS_COUNT),
-    ];
-    for (const { gender, ...demo } of demoPatients) {
-      const existing = await patients.findOneBy({
-        firstName: demo.firstName,
-        lastName: demo.lastName,
-      });
-      await patients.save(
-        patients.merge(existing ?? patients.create(), {
-          ...demo,
-          genderId: gender ? (genderIds.get(gender) ?? null) : null,
-        }),
-      );
-    }
-    console.log(`Demo patients ready: ${demoPatients.length}`);
-  } finally {
-    await dataSource.destroy();
-  }
-}
-
-seed().catch((error: unknown) => {
-  console.error(error);
-  process.exit(1);
-});

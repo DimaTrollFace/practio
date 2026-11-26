@@ -9,7 +9,7 @@
     "test:api:e2e": "npx nx e2e @practio/api-e2e",
     "test:web:e2e": "npx nx e2e @practio/web-e2e",
     "db:up": "docker compose up -d --wait",
-    "db:seed": "npx ts-node --project apps/api/tsconfig.scripts.json apps/api/src/database/seed.ts",
+    "db:seed": "npx ts-node --project apps/api/tsconfig.scripts.json apps/api/src/database/seed/run-seed.ts",
     "db:typeorm": "TS_NODE_PROJECT=apps/api/tsconfig.scripts.json npx typeorm-ts-node-commonjs",
     "db:migrate": "npm run db:typeorm -- migration:run -d apps/api/src/database/data-source.ts",
     "db:migrate:revert": "npm run db:typeorm -- migration:revert -d apps/api/src/database/data-source.ts",
