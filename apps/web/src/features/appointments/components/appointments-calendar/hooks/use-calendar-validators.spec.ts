@@ -66,6 +66,15 @@ const column = (employeeId: string): AppointmentResource => ({
 
 const anna = column('e1');
 const boris = column('e2');
+
+// A day just past the 12-month booking horizon, with the same working hours.
+const FAR = '2027-11-25';
+const annaFar: AppointmentResource = {
+  ...anna,
+  id: `${FAR}:e1`,
+  data: { ...anna.data, date: FAR },
+  workingSlots: [at('09:00', '18:00', FAR)],
+};
 const moved = appointment({});
 
 function renderValidators(args: Partial<UseCalendarValidatorsArgs> = {}) {
@@ -159,6 +168,24 @@ describe('useCalendarValidators', () => {
       expect(validators.checkIsResizeAllowed?.(props)).toBe(false);
     });
 
+    it('refuses a resize past 8 hours', () => {
+      const validators = renderValidators();
+
+      expect(
+        validators.checkIsResizeAllowed?.(placing(at('09:00', '17:30'))),
+      ).toBe(false);
+      expect(
+        validators.checkIsResizeAllowed?.(placing(at('09:00', '17:00'))),
+      ).toBe(true);
+    });
+
+    it('refuses a time past the booking horizon', () => {
+      const validators = renderValidators();
+      const props = placing(at('10:00', '10:30', FAR), annaFar);
+
+      expect(validators.checkIsDropAllowed?.(props)).toBe(false);
+    });
+
     it('refuses a time the employee is busy, even with an appointment the search hides', () => {
       // Not on the calendar (no event), but loaded: the API would refuse it.
       const hidden = appointment({
@@ -243,6 +270,17 @@ describe('useCalendarValidators', () => {
       expect(
         validators.checkIsCellAvailable?.(cell(at('18:00', '18:30'))),
       ).toBe(false);
+    });
+
+    it('does not offer a cell past the booking horizon', () => {
+      const validators = renderValidators();
+      const farCell = {
+        interval: at('10:00', '10:30', FAR),
+        resource: annaFar,
+        events: [],
+      };
+
+      expect(validators.checkIsCellAvailable?.(farCell)).toBe(false);
     });
 
     it('offers cells even without write access; the cell hides its "+"', () => {

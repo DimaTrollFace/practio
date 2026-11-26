@@ -385,6 +385,8 @@ i18n.use(initReactI18next).init({
         'appointment-notes-placeholder': 'Anything the team should know.',
         'appointment-duration-minutes': '{{count}} min',
         'appointment-actions': 'Appointment actions',
+        'appointment-mark-no-show': 'Mark as no-show',
+        'appointment-marked-no-show': '{{name}} was marked as a no-show.',
         'appointment-status-scheduled': 'Scheduled',
         'appointment-status-confirmed': 'Confirmed',
         'appointment-status-arrived': 'Arrived',

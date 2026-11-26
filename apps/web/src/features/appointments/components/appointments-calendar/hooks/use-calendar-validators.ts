@@ -1,3 +1,7 @@
+import {
+  checkIsDurationAllowed,
+  checkIsWithinBookingHorizon,
+} from '@practio/appointments';
 import type { ClinicMoment } from '@practio/dates';
 import { useMemo } from 'react';
 import {
@@ -31,8 +35,9 @@ export interface UseCalendarValidatorsArgs {
 }
 
 /**
- * What the calendar allows: only with write access, only in the future, never
- * a locked appointment and never onto a clash.
+ * What the calendar allows: only with write access, only in the future and
+ * within the booking horizon, never a locked appointment, never onto a clash,
+ * and never a resize past the allowed duration.
  */
 export function useCalendarValidators({
   events,
@@ -70,12 +75,24 @@ export function useCalendarValidators({
       return !isLocked && !isStarted;
     };
 
-    // A drop and a resize end the same way: the new time must be ahead and free.
-    const checkIsPlaceable = (props: Validator) => {
-      const isTargetFuture = checkIsFuture(props.toInterval);
-      const isTargetFree = checkIsFree(props);
+    const checkIsBookable = (interval: CalendarInterval) => {
+      const isFuture = checkIsFuture(interval);
+      const isWithinHorizon = checkIsWithinBookingHorizon({
+        date: interval.date,
+        now,
+      });
 
-      return isTargetFuture && isTargetFree;
+      return isFuture && isWithinHorizon;
+    };
+
+    // A drop and a resize end the same way: the new time must be bookable,
+    // free and of an allowed duration.
+    const checkIsPlaceable = (props: Validator) => {
+      const isTargetBookable = checkIsBookable(props.toInterval);
+      const isTargetFree = checkIsFree(props);
+      const isDurationAllowed = checkIsDurationAllowed(props.toInterval);
+
+      return isTargetBookable && isTargetFree && isDurationAllowed;
     };
 
     const checkIsDropAllowed = (props: Validator) => {
@@ -92,10 +109,10 @@ export function useCalendarValidators({
 
     const checkIsCellAvailable = (props: CellValidator) => {
       const isWorkingTime = DEFAULT_VALIDATORS.checkIsCellAvailable(props);
-      const isCellFuture = checkIsFuture(props.interval);
+      const isCellBookable = checkIsBookable(props.interval);
       const isUnderEvent = checkIsIntervalInside(props.interval, events);
 
-      return isWorkingTime && isCellFuture && !isUnderEvent;
+      return isWorkingTime && isCellBookable && !isUnderEvent;
     };
 
     return {

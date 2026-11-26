@@ -1,3 +1,4 @@
+import type { ClinicMoment } from '@practio/dates';
 import {
   createContext,
   type ReactNode,
@@ -13,6 +14,8 @@ import { AppointmentFormDialog } from '../../appointment-form-dialog';
 export interface AppointmentsCalendarContextValue {
   /** The user may create, move, resize and delete appointments. */
   isWriteAllowed: boolean;
+  /** The clinic's current moment, read again every minute. */
+  now: ClinicMoment;
   /** The clinic's today, `YYYY-MM-DD`: its columns are tinted. */
   today: string;
   /** The ids of the columns that close a day: a stronger line follows them. */
@@ -32,7 +35,7 @@ const AppointmentsCalendarContext =
 export interface AppointmentsCalendarProviderProps
   extends Pick<
     AppointmentsCalendarContextValue,
-    'isWriteAllowed' | 'today' | 'dayEndIds'
+    'isWriteAllowed' | 'now' | 'dayEndIds'
   > {
   children: ReactNode;
 }
@@ -43,10 +46,11 @@ export interface AppointmentsCalendarProviderProps
  */
 export function AppointmentsCalendarProvider({
   isWriteAllowed,
-  today,
+  now,
   dayEndIds,
   children,
 }: AppointmentsCalendarProviderProps) {
+  const today = now.date;
   const [dialog, setDialog] = useState<DialogState | null>(null);
 
   const openAppointment = useCallback(
@@ -62,12 +66,13 @@ export function AppointmentsCalendarProvider({
   const value = useMemo(
     (): AppointmentsCalendarContextValue => ({
       isWriteAllowed,
+      now,
       today,
       dayEndIds,
       openAppointment,
       createAppointment,
     }),
-    [isWriteAllowed, today, dayEndIds, openAppointment, createAppointment],
+    [isWriteAllowed, now, today, dayEndIds, openAppointment, createAppointment],
   );
 
   return (

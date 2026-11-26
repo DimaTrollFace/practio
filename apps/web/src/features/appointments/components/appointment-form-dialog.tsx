@@ -43,6 +43,7 @@ import { appointmentSaveErrorKey } from '../utils/appointment-error-message';
 import { lockedFormFieldsOf } from '../utils/appointment-locked-fields';
 import {
   type AppointmentInput,
+  type AppointmentInputContext,
   appointmentInputSchema,
   type AppointmentPrefill,
   toAppointmentBody,
@@ -102,8 +103,19 @@ export function AppointmentFormDialog({
     return appointmentInputSchema.cast(appointment, { stripUnknown: true });
   }, [appointment]);
 
-  const { control, handleSubmit, formState } = useForm<AppointmentInput>({
+  // The schema checks how far ahead the date is against the clinic's now.
+  const now = useClinicNow();
+  const validationContext = useMemo(
+    (): AppointmentInputContext => ({ now }),
+    [now],
+  );
+
+  const { control, handleSubmit, formState } = useForm<
+    AppointmentInput,
+    AppointmentInputContext
+  >({
     defaultValues,
+    context: validationContext,
     // Fills the form once the appointment loads; a refetch keeps what was typed.
     values: loadedValues,
     resetOptions: { keepDirtyValues: true },
@@ -133,7 +145,6 @@ export function AppointmentFormDialog({
   // The appointment the delete button acts on; undefined hides the button.
   const deletableAppointment = isDeleteAllowed ? appointment : undefined;
 
-  const now = useClinicNow();
   const maxDate = useMemo(() => dayjs(lastBookableDate(now.date)), [now.date]);
 
   const { data: employees, isLoading: isEmployeesLoading } =

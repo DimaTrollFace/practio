@@ -88,6 +88,35 @@ describe('appointmentInputSchema', () => {
     ).toEqual([]);
   });
 
+  describe('booking horizon', () => {
+    const now = { date: '2026-11-23', minutes: 0 };
+
+    async function checkIsDateValid(date: string) {
+      const values = { ...valid, date: dayjs(date) };
+      const isValid = await appointmentInputSchema.isValid(values, {
+        context: { now },
+      });
+
+      return isValid;
+    }
+
+    it('accepts a date 12 months ahead', async () => {
+      const isValid = await checkIsDateValid('2027-11-23');
+      expect(isValid).toBe(true);
+    });
+
+    it('rejects a date further ahead', async () => {
+      const isValid = await checkIsDateValid('2027-11-24');
+      expect(isValid).toBe(false);
+    });
+
+    it('is not checked without now', async () => {
+      const values = { ...valid, date: dayjs('2030-01-01') };
+      const isValid = await appointmentInputSchema.isValid(values);
+      expect(isValid).toBe(true);
+    });
+  });
+
   it('requires a reason for a cancelled appointment', async () => {
     const cancelled = { ...valid, status: AppointmentStatus.Cancelled };
     expect(await invalidPaths(cancelled)).toEqual(['cancellationReason']);

@@ -2,9 +2,16 @@ import {
   APPOINTMENT_STATUSES,
   AppointmentStatus,
   checkIsDurationAllowed,
+  checkIsWithinBookingHorizon,
   TIME_GRID_MINUTES,
 } from '@practio/appointments';
-import { type Dayjs, dayjs, parseTime, TIME_PATTERN } from '@practio/dates';
+import {
+  type ClinicMoment,
+  type Dayjs,
+  dayjs,
+  parseTime,
+  TIME_PATTERN,
+} from '@practio/dates';
 import { type InferType, mixed, object, string } from 'yup';
 import type { CreateAppointmentInput } from '../api/appointments-api';
 
@@ -52,6 +59,12 @@ function readMinuteRange({
   return { start, end };
 }
 
+/** What the form passes to the schema besides the values (useForm `context`). */
+export interface AppointmentInputContext {
+  /** The clinic's current moment; without it the booking horizon is not checked. */
+  now?: ClinicMoment;
+}
+
 // The same rules as the API's CreateAppointmentRequestDto.
 export const appointmentInputSchema = object({
   patientId: string().nullable().default(null).required(),
@@ -66,7 +79,17 @@ export const appointmentInputSchema = object({
       typeof value === 'string' ? dayjs(value) : value,
     )
     .required()
-    .test('valid-date', 'rule-invalid', (value) => value.isValid()),
+    .test('valid-date', 'rule-invalid', (value) => value.isValid())
+    .test('within-horizon', 'appointment-too-far-ahead', (value, context) => {
+      const { now } = (context.options.context ??
+        {}) as AppointmentInputContext;
+      if (!now) return true;
+      if (!value.isValid()) return true;
+
+      const date = value.format('YYYY-MM-DD');
+
+      return checkIsWithinBookingHorizon({ date, now });
+    }),
   startTime: time(),
   endTime: time()
     .test('after-start', 'appointment-end-after-start', (endTime, context) => {

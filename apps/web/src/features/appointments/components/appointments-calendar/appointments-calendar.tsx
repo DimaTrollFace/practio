@@ -93,7 +93,7 @@ export function AppointmentsCalendar(props: AppointmentsCalendarProps) {
   return (
     <AppointmentsCalendarProvider
       isWriteAllowed={isWriteAllowed}
-      today={now.date}
+      now={now}
       dayEndIds={dayEndIds}
     >
       <ListResult
