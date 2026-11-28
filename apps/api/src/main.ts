@@ -4,18 +4,22 @@
  */
 
 import { Logger, ValidationPipe } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { NestFactory } from '@nestjs/core';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
 import { AppModule } from './app/app.module';
 import { parseTrustProxy } from './app/trust-proxy';
+import { Environment } from './shared/config/environment';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  const config = app.get<ConfigService<Environment, true>>(ConfigService);
   // Behind a reverse proxy, req.ip (and so every per-IP rate limit) must be
   // the client's address, not the proxy's.
-  app.set('trust proxy', parseTrustProxy(process.env.TRUST_PROXY));
+  const trustProxy = config.get('TRUST_PROXY', { infer: true });
+  app.set('trust proxy', parseTrustProxy(trustProxy));
   app.use(cookieParser());
   const globalPrefix = 'api';
   app.setGlobalPrefix(globalPrefix);
@@ -42,7 +46,7 @@ async function bootstrap() {
     },
   );
 
-  const port = process.env.PORT || 3000;
+  const port = config.get('PORT', { infer: true });
   await app.listen(port);
   await signalNxReady(app.getHttpServer());
   Logger.log(`🚀 Application: http://localhost:${port}/${globalPrefix}`);

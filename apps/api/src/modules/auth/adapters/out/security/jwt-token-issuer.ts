@@ -3,6 +3,7 @@ import { Injectable } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { isRole, type Role } from '@practio/permissions';
+import { Environment } from '../../../../../shared/config/environment';
 import {
   AccessTokenClaims,
   AccessTokenReader,
@@ -41,10 +42,10 @@ export class JwtTokenIssuer
 
   constructor(
     private readonly jwt: JwtService,
-    config: ConfigService,
+    config: ConfigService<Environment, true>,
   ) {
-    this.accessSecret = config.getOrThrow('JWT_ACCESS_SECRET');
-    this.refreshSecret = config.getOrThrow('JWT_REFRESH_SECRET');
+    this.accessSecret = config.get('JWT_ACCESS_SECRET', { infer: true });
+    this.refreshSecret = config.get('JWT_REFRESH_SECRET', { infer: true });
   }
 
   async issue(input: IssueTokensInput): Promise<AuthTokens> {

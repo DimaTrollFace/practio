@@ -1,6 +1,6 @@
-import { ConfigService } from '@nestjs/config';
 import { createTransport } from 'nodemailer';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { createTestConfig } from '../../../../../shared/config/testing/create-test-config';
 import { PasswordResetConfig } from '../../../application/ports/out/password-reset-config';
 import { SmtpPasswordResetNotifier } from './smtp-password-reset-notifier';
 
@@ -14,8 +14,8 @@ const THIRTY_MINUTES: PasswordResetConfig = { ttlSeconds: () => 1800 };
 
 const sendMail = vi.fn();
 
-function createConfig(overrides: Record<string, string> = {}): ConfigService {
-  return new ConfigService({
+function createConfig(overrides: Record<string, string> = {}) {
+  return createTestConfig({
     SMTP_HOST: 'smtp.practio.test',
     SMTP_PORT: '1025',
     MAIL_FROM: FROM,
@@ -57,14 +57,6 @@ describe('SmtpPasswordResetNotifier', () => {
       secure: true,
       auth: { user: 'mailer', pass: 'secret' },
     });
-  });
-
-  it('rejects a port that is not a positive integer', () => {
-    const config = createConfig({ SMTP_PORT: 'abc' });
-
-    expect(() => new SmtpPasswordResetNotifier(config, THIRTY_MINUTES)).toThrow(
-      'SMTP_PORT must be a positive integer',
-    );
   });
 
   it('mails the reset link to the user', async () => {

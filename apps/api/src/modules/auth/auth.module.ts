@@ -2,6 +2,7 @@ import { Module } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
+import { Environment } from '../../shared/config/environment';
 import {
   TRANSACTION_RUNNER,
   TransactionRunner,
@@ -99,10 +100,11 @@ import { RotateRefreshTokenUseCase } from './application/use-cases/rotate-refres
       inject: [ConfigService, PASSWORD_RESET_CONFIG],
       // Sends mail when SMTP_HOST is set, otherwise logs the link.
       useFactory: (
-        config: ConfigService,
+        config: ConfigService<Environment, true>,
         resetConfig: PasswordResetConfig,
       ): PasswordResetNotifier => {
-        const isSmtpConfigured = Boolean(config.get<string>('SMTP_HOST'));
+        const smtpHost = config.get('SMTP_HOST', { infer: true });
+        const isSmtpConfigured = smtpHost !== undefined;
         if (isSmtpConfigured) {
           return new SmtpPasswordResetNotifier(config, resetConfig);
         }

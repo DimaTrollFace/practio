@@ -12,6 +12,10 @@ import {
 } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import {
+  Environment,
+  NodeEnvironment,
+} from '../../../../../shared/config/environment';
+import {
   ApiAcceptedResponse,
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -71,7 +75,7 @@ export class AuthController {
     private readonly logoutUseCase: LogoutUseCase,
     private readonly getCurrentUserUseCase: GetCurrentUserUseCase,
     private readonly changePasswordUseCase: ChangePasswordUseCase,
-    private readonly config: ConfigService,
+    private readonly config: ConfigService<Environment, true>,
   ) {}
 
   @Get('me')
@@ -276,9 +280,12 @@ export class AuthController {
   }
 
   private refreshCookieBaseOptions(): CookieOptions {
+    const nodeEnvironment = this.config.get('NODE_ENV', { infer: true });
+    const isProduction = nodeEnvironment === NodeEnvironment.Production;
+
     return {
       httpOnly: true,
-      secure: this.config.get('NODE_ENV') === 'production',
+      secure: isProduction,
       sameSite: 'lax',
       // Browser sends the cookie to /api/auth, including refresh and logout.
       path: '/api/auth',

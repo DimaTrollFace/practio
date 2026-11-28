@@ -16,6 +16,7 @@ import { PatientsModule } from '../modules/patients/patients.module';
 import { ReportingModule } from '../modules/reporting/reporting.module';
 import { SchedulesModule } from '../modules/schedules/schedules.module';
 import { UsersModule } from '../modules/users/users.module';
+import { Environment, validateEnvironment } from '../shared/config/environment';
 import { DatabaseModule } from '../shared/database/database.module';
 import { outsideGroup, userOrIpTracker } from '../shared/throttle';
 
@@ -24,21 +25,17 @@ import { outsideGroup, userOrIpTracker } from '../shared/throttle';
     ConfigModule.forRoot({
       isGlobal: true,
       envFilePath: ['apps/api/.env', '.env'],
+      // Fails startup with a list of every invalid variable.
+      validate: validateEnvironment,
     }),
     ScheduleModule.forRoot(),
     ThrottlerModule.forRootAsync({
       inject: [ConfigService],
-      useFactory: (config: ConfigService) => {
-        const defaultLimit = readPositiveInt({
-          config,
-          key: 'THROTTLE_DEFAULT_LIMIT',
-          fallback: DEFAULT_LIMIT,
+      useFactory: (config: ConfigService<Environment, true>) => {
+        const defaultLimit = config.get('THROTTLE_DEFAULT_LIMIT', {
+          infer: true,
         });
-        const ipLimit = readPositiveInt({
-          config,
-          key: 'THROTTLE_IP_LIMIT',
-          fallback: DEFAULT_IP_LIMIT,
-        });
+        const ipLimit = config.get('THROTTLE_IP_LIMIT', { infer: true });
         const checkIsOutsideLogin = outsideGroup('login');
         const checkIsOutsideReset = outsideGroup('reset');
 
@@ -102,25 +99,3 @@ import { outsideGroup, userOrIpTracker } from '../shared/throttle';
   ],
 })
 export class AppModule {}
-
-// Requests per caller per minute, on every route. The e2e server raises it:
-// every test runs as a few users from one IP.
-const DEFAULT_LIMIT = 120;
-// Requests per IP per 15 minutes, for login and for reset. The e2e server
-// raises it too. Per-email limits stay fixed.
-const DEFAULT_IP_LIMIT = 20;
-
-interface ReadPositiveIntInput {
-  config: ConfigService;
-  key: string;
-  fallback: number;
-}
-
-function readPositiveInt({ config, key, fallback }: ReadPositiveIntInput) {
-  const value = Number(config.get(key, fallback));
-  if (!Number.isSafeInteger(value) || value <= 0) {
-    throw new Error(`${key} must be a positive integer`);
-  }
-
-  return value;
-}

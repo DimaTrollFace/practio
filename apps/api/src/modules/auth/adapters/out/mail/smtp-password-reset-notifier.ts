@@ -1,22 +1,18 @@
 import { ConfigService } from '@nestjs/config';
 import { createTransport, Transporter } from 'nodemailer';
 import type SMTPTransport from 'nodemailer/lib/smtp-transport';
+import { Environment } from '../../../../../shared/config/environment';
 import { PasswordResetConfig } from '../../../application/ports/out/password-reset-config';
 import {
   PasswordResetNotification,
   PasswordResetNotifier,
 } from '../../../application/ports/out/password-reset-notifier';
-import {
-  buildPasswordResetUrl,
-  DEFAULT_WEB_ORIGIN,
-} from './password-reset-url';
+import { buildPasswordResetUrl } from './password-reset-url';
 import { renderHtmlTemplate, renderTextTemplate } from './render-template';
 import htmlTemplate from './templates/password-reset.html?raw';
 import textTemplate from './templates/password-reset.txt?raw';
 
 const SUBJECT = 'Reset your Practio password';
-const DEFAULT_SMTP_PORT = 587;
-const DEFAULT_MAIL_FROM = 'Practio <no-reply@practio.dev>';
 const SECONDS_PER_MINUTE = 60;
 
 // Mails the reset link through the SMTP server from the SMTP_* variables.
@@ -26,10 +22,13 @@ export class SmtpPasswordResetNotifier implements PasswordResetNotifier {
   private readonly webOrigin: string;
   private readonly expiresInMinutes: number;
 
-  constructor(config: ConfigService, resetConfig: PasswordResetConfig) {
+  constructor(
+    config: ConfigService<Environment, true>,
+    resetConfig: PasswordResetConfig,
+  ) {
     this.transporter = createTransport(this.readSmtpOptions(config));
-    this.from = config.get<string>('MAIL_FROM', DEFAULT_MAIL_FROM);
-    this.webOrigin = config.get<string>('WEB_ORIGIN', DEFAULT_WEB_ORIGIN);
+    this.from = config.get('MAIL_FROM', { infer: true });
+    this.webOrigin = config.get('WEB_ORIGIN', { infer: true });
     this.expiresInMinutes = Math.ceil(
       resetConfig.ttlSeconds() / SECONDS_PER_MINUTE,
     );
@@ -53,27 +52,19 @@ export class SmtpPasswordResetNotifier implements PasswordResetNotifier {
     });
   }
 
-  private readSmtpOptions(config: ConfigService): SMTPTransport.Options {
-    const host = config.get<string>('SMTP_HOST');
-    const port = this.readPort(config);
-    const isSecure = config.get<string>('SMTP_SECURE') === 'true';
+  private readSmtpOptions(
+    config: ConfigService<Environment, true>,
+  ): SMTPTransport.Options {
+    const host = config.get('SMTP_HOST', { infer: true });
+    const port = config.get('SMTP_PORT', { infer: true });
+    const isSecure = config.get('SMTP_SECURE', { infer: true });
     const options: SMTPTransport.Options = { host, port, secure: isSecure };
-    const user = config.get<string>('SMTP_USER');
+    const user = config.get('SMTP_USER', { infer: true });
     if (!user) return options;
 
-    const pass = config.get<string>('SMTP_PASSWORD');
+    const pass = config.get('SMTP_PASSWORD', { infer: true });
     const auth = { user, pass };
 
     return { ...options, auth };
-  }
-
-  private readPort(config: ConfigService): number {
-    const configured = config.get('SMTP_PORT', DEFAULT_SMTP_PORT);
-    const port = Number(configured);
-    if (!Number.isSafeInteger(port) || port <= 0) {
-      throw new Error('SMTP_PORT must be a positive integer');
-    }
-
-    return port;
   }
 }

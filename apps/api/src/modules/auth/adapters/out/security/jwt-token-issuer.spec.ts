@@ -1,5 +1,6 @@
 import { JwtService } from '@nestjs/jwt';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import { createTestConfig } from '../../../../../shared/config/testing/create-test-config';
 import { buildAuthUser } from '../../../domain/entities/auth-user.fixture';
 import { JwtTokenIssuer } from './jwt-token-issuer';
 
@@ -12,13 +13,12 @@ const NOW = new Date('2026-11-02T12:00:00.000Z');
 const jwt = new JwtService();
 
 function createIssuer(): JwtTokenIssuer {
-  return new JwtTokenIssuer(new JwtService(), {
-    getOrThrow(key: string) {
-      if (key === 'JWT_ACCESS_SECRET') return ACCESS_SECRET;
-      if (key === 'JWT_REFRESH_SECRET') return REFRESH_SECRET;
-      throw new Error(`Unexpected config key ${key}`);
-    },
-  } as ConstructorParameters<typeof JwtTokenIssuer>[1]);
+  const config = createTestConfig({
+    JWT_ACCESS_SECRET: ACCESS_SECRET,
+    JWT_REFRESH_SECRET: REFRESH_SECRET,
+  });
+
+  return new JwtTokenIssuer(new JwtService(), config);
 }
 
 function claimsOf(token: string) {

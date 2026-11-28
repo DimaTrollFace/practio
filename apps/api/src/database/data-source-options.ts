@@ -1,4 +1,5 @@
 import type { DataSourceOptions } from 'typeorm';
+import { validateDatabaseEnvironment } from '../shared/config/environment';
 import { ENTITIES } from './entities';
 import { MIGRATIONS } from './migrations';
 
@@ -8,13 +9,16 @@ type PostgresDataSourceOptions = Extract<
 >;
 
 // The connection the app, the migration CLI and the seed share. Reads
-// process.env when called, so call it after .env is loaded.
+// process.env when called, so call it after .env is loaded. Checks the DB_*
+// variables against the same schema as the app, since the CLI and the seed
+// run outside Nest.
 export function createDataSourceOptions(): PostgresDataSourceOptions {
-  const host = process.env.DB_HOST ?? 'localhost';
-  const port = Number(process.env.DB_PORT ?? 5432);
-  const username = process.env.DB_USER ?? 'practio';
-  const password = process.env.DB_PASSWORD ?? 'practio';
-  const database = process.env.DB_NAME ?? 'practio';
+  const environment = validateDatabaseEnvironment(process.env);
+  const host = environment.DB_HOST;
+  const port = environment.DB_PORT;
+  const username = environment.DB_USER;
+  const password = environment.DB_PASSWORD;
+  const database = environment.DB_NAME;
 
   return {
     type: 'postgres',

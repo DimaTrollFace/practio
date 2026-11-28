@@ -1,5 +1,3 @@
-export const DEFAULT_WEB_ORIGIN = 'http://localhost:4200';
-
 export interface PasswordResetUrlParts {
   webOrigin: string;
   rawToken: string;
