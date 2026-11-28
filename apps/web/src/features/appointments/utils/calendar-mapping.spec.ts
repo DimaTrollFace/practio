@@ -405,7 +405,7 @@ describe('toCalendarGrid', () => {
       ...settings,
       calendarStartTime: '00:10',
       calendarEndTime: '23:50',
-      calendarStepMinutes: 30,
+      calendarStepMinutes: 30 as const,
     };
     const appointments = [
       appointment({ startTime: '00:00', endTime: '00:30' }),
