@@ -1,5 +1,15 @@
 # Practio
 
+[![License: MIT](https://img.shields.io/github/license/DimaTrollFace/practio)](LICENSE)
+[![Last commit](https://img.shields.io/github/last-commit/DimaTrollFace/practio)](https://github.com/DimaTrollFace/practio/commits)
+![Node.js 24](https://img.shields.io/badge/Node.js-24-5FA04E?logo=nodedotjs&logoColor=white)
+![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![NestJS](https://img.shields.io/badge/NestJS-12-E0234E?logo=nestjs&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-17-4169E1?logo=postgresql&logoColor=white)
+![Nx](https://img.shields.io/badge/Nx-24-143055?logo=nx&logoColor=white)
+![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
+
 Practio is a web app for running a small clinic. Staff book and move appointments on a drag-and-drop calendar, keep patient records, manage employees and their weekly working hours, and see how the clinic is doing on a reporting dashboard. Access is role-based (admin, doctor, nurse, receptionist) with configurable permissions, and users can reset a forgotten password by email.
 
 ![Practio dashboard](docs/images/dashboard.png)
