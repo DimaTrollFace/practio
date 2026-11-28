@@ -1,0 +1,16 @@
+# Keep the build context small and free of secrets.
+**/node_modules
+**/dist
+**/out-tsc
+**/test-output
+**/coverage
+.nx
+.git
+.env
+.env.*
+!.env.example
+.idea
+.vscode
+.cursor
+.claude
+**/.DS_Store

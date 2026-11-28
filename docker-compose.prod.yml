@@ -1,0 +1,91 @@
+# Production stack for one server. Settings come from .env.prod
+# (copy .env.prod.example). Runbook: docs/deploy.md.
+#
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+
+# Own project name, so it never shares containers or volumes with the dev
+# stack (docker-compose.dev.yml) when both run on one machine.
+name: practio-prod
+
+x-database-env: &database-env
+  DB_HOST: postgres
+  DB_PORT: 5432
+  DB_USER: ${DB_USER:-practio}
+  DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env.prod}
+  DB_NAME: ${DB_NAME:-practio}
+
+services:
+  postgres:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${DB_USER:-practio}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env.prod}
+      POSTGRES_DB: ${DB_NAME:-practio}
+    # No ports: only the API reaches the database, over the compose network.
+    volumes:
+      - postgres-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U "$$POSTGRES_USER" -d "$$POSTGRES_DB"']
+      interval: 5s
+      timeout: 5s
+      retries: 20
+
+  api:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: api
+    restart: unless-stopped
+    env_file: .env.prod
+    environment:
+      <<: *database-env
+      NODE_ENV: production
+      PORT: 3000
+      # Caddy is one proxy hop in front, so req.ip is the visitor's address.
+      TRUST_PROXY: 1
+      WEB_ORIGIN: https://${DOMAIN:?Set DOMAIN in .env.prod}
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  web:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: web
+    restart: unless-stopped
+    environment:
+      DOMAIN: ${DOMAIN:?Set DOMAIN in .env.prod}
+    ports:
+      - '80:80'
+      - '443:443'
+      - '443:443/udp'
+    volumes:
+      # Keeps the HTTPS certificates across restarts.
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      - api
+
+  # One-off: fills the database with the demo clinic. Runs only when asked:
+  #   docker compose -f docker-compose.prod.yml --env-file .env.prod --profile tools run --rm seed
+  seed:
+    profiles: ['tools']
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      target: builder
+    environment:
+      <<: *database-env
+      # The seed refuses to run when NODE_ENV is production.
+      NODE_ENV: development
+    command: ['npm', 'run', 'db:seed']
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+volumes:
+  postgres-data:
+  caddy-data:
+  caddy-config:

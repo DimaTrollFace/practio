@@ -37,6 +37,7 @@ testem.log
 # env
 .env
 .env.local
+.env.prod
 
 # local MCP credentials
 .cursor/mcp.headers
@@ -58,3 +59,5 @@ vitest.config.*.timestamp*
 test-output
 
 .nx/polygraph
+# personal notes
+*.local.md

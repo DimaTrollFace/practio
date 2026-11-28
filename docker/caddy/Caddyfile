@@ -1,0 +1,18 @@
+# DOMAIN comes from .env.prod. Caddy gets an HTTPS certificate for it
+# from Let's Encrypt and renews it on its own.
+{$DOMAIN} {
+	encode zstd gzip
+
+	# The API. Its routes all start with /api, including Swagger at /api/docs.
+	handle /api/* {
+		reverse_proxy api:3000
+	}
+
+	# The web app. Unknown paths get index.html, so the React router can
+	# handle deep links such as /calendar after a page reload.
+	handle {
+		root * /srv
+		try_files {path} /index.html
+		file_server
+	}
+}
