@@ -22,7 +22,11 @@
     "prod:down": "docker compose -f docker-compose.prod.yml --env-file .env.prod down",
     "prod:logs": "docker compose -f docker-compose.prod.yml --env-file .env.prod logs -f",
     "prod:seed": "docker compose -f docker-compose.prod.yml --env-file .env.prod --profile tools run --rm seed",
-    "prepare": "husky"
+    "prepare": "husky",
+    "prod:local": "docker compose -p practio-local -f docker-compose.prod.yml --env-file docker/local-prod.env up -d --build",
+    "prod:local:down": "docker compose -p practio-local -f docker-compose.prod.yml --env-file docker/local-prod.env down",
+    "prod:local:logs": "docker compose -p practio-local -f docker-compose.prod.yml --env-file docker/local-prod.env logs -f",
+    "prod:local:seed": "docker compose -p practio-local -f docker-compose.prod.yml --env-file docker/local-prod.env --profile tools run --rm seed"
   },
   "private": true,
   "dependencies": {

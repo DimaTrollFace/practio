@@ -180,20 +180,21 @@ The API reads `apps/api/.env` and then `.env` at the root, and checks every valu
 
 Run these from the repository root.
 
-| Command                                | What it does                                                         |
-| -------------------------------------- | -------------------------------------------------------------------- |
-| `npm run dev:up`                       | Start Postgres, pgAdmin and Mailpit in Docker                        |
-| `npm run dev:down`                     | Stop them                                                            |
-| `npm run dev:logs`                     | Follow their logs                                                    |
-| `npm run dev:start`                    | Start the web app and the API                                        |
-| `npm run db:seed`                      | Apply migrations and load the demo data                              |
-| `npm test`                             | Run all unit tests                                                   |
-| `npm run test:web`                     | Run the web app's unit tests                                         |
-| `npm run test:api:e2e`                 | Run the API end-to-end tests                                         |
-| `npm run test:web:e2e`                 | Run the Playwright end-to-end tests                                  |
-| `npx nx lint <project>`                | Lint one project, such as `@practio/web` or `@practio/api`           |
-| `npx nx graph`                         | Open the project dependency graph                                    |
-| `npm run generate-api -w @practio/web` | Regenerate the web API client from Swagger (the API must be running) |
+| Command                                | What it does                                                                         |
+| -------------------------------------- | ------------------------------------------------------------------------------------ |
+| `npm run dev:up`                       | Start Postgres, pgAdmin and Mailpit in Docker                                        |
+| `npm run dev:down`                     | Stop them                                                                            |
+| `npm run dev:logs`                     | Follow their logs                                                                    |
+| `npm run dev:start`                    | Start the web app and the API                                                        |
+| `npm run prod:local`                   | Run the production Docker stack locally on https://localhost (see [Deploy](#deploy)) |
+| `npm run db:seed`                      | Apply migrations and load the demo data                                              |
+| `npm test`                             | Run all unit tests                                                                   |
+| `npm run test:web`                     | Run the web app's unit tests                                                         |
+| `npm run test:api:e2e`                 | Run the API end-to-end tests                                                         |
+| `npm run test:web:e2e`                 | Run the Playwright end-to-end tests                                                  |
+| `npx nx lint <project>`                | Lint one project, such as `@practio/web` or `@practio/api`                           |
+| `npx nx graph`                         | Open the project dependency graph                                                    |
+| `npm run generate-api -w @practio/web` | Regenerate the web API client from Swagger (the API must be running)                 |
 
 ## Tests
 
@@ -234,6 +235,19 @@ The e2e suites drop and recreate their database before each run, so they also pr
 ## Deploy
 
 Production runs with Docker Compose on one server: Caddy for HTTPS and the web app, plus the API and Postgres. Every push to `main` that passes CI deploys automatically. See [docs/deploy.md](docs/deploy.md) for the server setup and the one-time GitHub configuration.
+
+### Run the production stack locally
+
+To check the real production build (the same Docker images, with Caddy, the API and Postgres) before it ships:
+
+```sh
+npm run prod:local        # build the images and start them
+npm run prod:local:seed   # optional: load the demo clinic
+```
+
+Open https://localhost. Caddy uses its own local certificate, so the browser warns once; accept it to continue. Settings come from `docker/local-prod.env`, which holds local-only values. The stack runs as its own Docker project (`practio-local`), apart from the dev services. Ports 80 and 443 must be free.
+
+`npm run prod:local:logs` follows the logs (password reset links are printed there), and `npm run prod:local:down` stops the stack.
 
 ## Troubleshooting
 
