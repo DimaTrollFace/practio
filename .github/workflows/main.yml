@@ -95,8 +95,9 @@ jobs:
 
       - run: npm ci
 
+      # CI runs Chromium only; see apps/web-e2e/playwright.config.mts.
       - name: Install Playwright browsers
-        run: npx playwright install --with-deps chromium firefox webkit
+        run: npx playwright install --with-deps chromium
 
       - name: API e2e
         run: npx nx e2e @practio/api-e2e
@@ -105,7 +106,7 @@ jobs:
         run: npx nx e2e @practio/web-e2e
 
       - name: Upload Playwright report
-        if: failure()
+        if: failure() || cancelled()
         uses: actions/upload-artifact@v6
         with:
           name: playwright-report

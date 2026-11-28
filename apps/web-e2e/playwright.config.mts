@@ -11,6 +11,28 @@ const webServerAddress = isCI
 // For CI, you may want to set BASE_URL to the deployed application.
 const baseURL = process.env['BASE_URL'] || webServerAddress;
 
+// The Nx preset runs CI on one worker with two retries, which outlasts the
+// job's time limit. Each worker seeds its own users, so tests run in parallel
+// safely; GitHub's runners for public repositories have 4 CPUs.
+const CI_WORKERS = 4;
+const workers = isCI ? CI_WORKERS : undefined;
+const retries = isCI ? 1 : 0;
+
+const chromium = {
+  name: 'chromium',
+  use: { ...devices['Desktop Chrome'] },
+};
+const firefox = {
+  name: 'firefox',
+  use: { ...devices['Desktop Firefox'] },
+};
+const webkit = {
+  name: 'webkit',
+  use: { ...devices['Desktop Safari'] },
+};
+// CI runs Chromium only to stay fast; local runs cover all three browsers.
+const projects = isCI ? [chromium] : [chromium, firefox, webkit];
+
 /**
  * Read environment variables from file.
  * https://github.com/motdotla/dotenv
@@ -29,6 +51,8 @@ const baseURL = process.env['BASE_URL'] || webServerAddress;
  */
 export default defineConfig({
   ...nxE2EPreset(import.meta.dirname, { testDir: './src' }),
+  workers,
+  retries,
   /* Shared settings for all the projects below. See https://playwright.dev/docs/api/class-testoptions. */
   use: {
     baseURL,
@@ -64,40 +88,5 @@ export default defineConfig({
       },
     },
   ],
-  projects: [
-    {
-      name: 'chromium',
-      use: { ...devices['Desktop Chrome'] },
-    },
-
-    {
-      name: 'firefox',
-      use: { ...devices['Desktop Firefox'] },
-    },
-
-    {
-      name: 'webkit',
-      use: { ...devices['Desktop Safari'] },
-    },
-
-    // Uncomment for mobile browsers support
-    /* {
-      name: 'Mobile Chrome',
-      use: { ...devices['Pixel 5'] },
-    },
-    {
-      name: 'Mobile Safari',
-      use: { ...devices['iPhone 12'] },
-    }, */
-
-    // Uncomment for branded browsers
-    /* {
-      name: 'Microsoft Edge',
-      use: { ...devices['Desktop Edge'], channel: 'msedge' },
-    },
-    {
-      name: 'Google Chrome',
-      use: { ...devices['Desktop Chrome'], channel: 'chrome' },
-    } */
-  ],
+  projects,
 });
