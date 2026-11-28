@@ -1,0 +1,16 @@
+# Runs lint, typecheck and unit tests for the projects changed since main.
+# Skip in an emergency with `git push --no-verify`; CI on main still checks everything.
+
+# The API repository specs need Postgres (the practio_test database).
+node -e "
+const socket = require('net').connect(5432, 'localhost');
+socket.on('connect', () => process.exit(0));
+socket.on('error', () => process.exit(1));
+" || {
+  echo "Postgres isn't running on localhost:5432. Run \`npm run dev:up\` first."
+  exit 1
+}
+
+npx nx affected -t lint typecheck --base=origin/main --head=HEAD
+# One at a time: the web specs time out when they share the machine with other suites.
+npx nx affected -t test --parallel=1 --base=origin/main --head=HEAD

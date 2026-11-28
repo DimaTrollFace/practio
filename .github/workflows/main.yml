@@ -1,0 +1,157 @@
+# Checks and deploys main. Other branches are checked locally by the Husky pre-push hook.
+name: main
+
+on:
+  push:
+    branches: [main]
+
+concurrency:
+  group: main
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NX_NO_CLOUD: true
+  NX_DAEMON: false
+  DB_HOST: localhost
+  DB_PORT: 5432
+  DB_USER: practio
+  DB_PASSWORD: practio
+  DB_NAME: practio
+  # Test-only values for the CI run, not production secrets.
+  JWT_ACCESS_SECRET: ci-access-secret
+  JWT_REFRESH_SECRET: ci-refresh-secret
+  SMTP_HOST: ''
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: practio
+          POSTGRES_PASSWORD: practio
+          POSTGRES_DB: practio
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U practio -d practio"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Formatting
+        run: npx nx format:check --all
+
+      - name: Lint, typecheck and build
+        run: npx nx run-many -t lint typecheck build
+
+      # One at a time: the web specs time out when they share the runner with other suites.
+      - name: Unit tests
+        run: npx nx run-many -t test --parallel=1
+
+      - name: Migrations match the entities
+        run: |
+          npm run db:migrate
+          npm run db:migrate:check
+
+  e2e:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    services:
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: practio
+          POSTGRES_PASSWORD: practio
+          POSTGRES_DB: practio
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U practio -d practio"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 24
+          cache: npm
+
+      - run: npm ci
+
+      - name: Install Playwright browsers
+        run: npx playwright install --with-deps chromium firefox webkit
+
+      - name: API e2e
+        run: npx nx e2e @practio/api-e2e
+
+      - name: Web e2e
+        run: npx nx e2e @practio/web-e2e
+
+      - name: Upload Playwright report
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: apps/web-e2e/test-output/playwright
+          retention-days: 7
+
+  deploy:
+    needs: [checks, e2e]
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: production
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    steps:
+      - name: Check deploy secrets
+        id: config
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+        run: |
+          if [ -z "$DEPLOY_HOST" ]; then
+            echo "DEPLOY_HOST is not set; skipping the deploy. See docs/deploy.md."
+            echo "isConfigured=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "isConfigured=true" >> "$GITHUB_OUTPUT"
+
+      - name: Deploy over SSH
+        if: steps.config.outputs.isConfigured == 'true'
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.DEPLOY_HOST }}
+          username: ${{ secrets.DEPLOY_USER }}
+          key: ${{ secrets.DEPLOY_SSH_KEY }}
+          port: ${{ secrets.DEPLOY_PORT || 22 }}
+          command_timeout: 25m
+          script: |
+            set -e
+            cd "${{ secrets.DEPLOY_PATH }}"
+            git fetch origin main
+            git reset --hard origin/main
+            docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+            docker image prune -f
+
+      - name: Smoke check
+        if: steps.config.outputs.isConfigured == 'true'
+        env:
+          DEPLOY_URL: ${{ secrets.DEPLOY_URL }}
+        run: curl -fsS --retry 10 --retry-delay 6 --retry-all-errors "$DEPLOY_URL/api/docs" -o /dev/null

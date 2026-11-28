@@ -31,6 +31,45 @@ dc exec postgres pg_dump -U practio practio > backup.sql
 
 The same commands are available as `npm run prod:up`, `prod:down`, `prod:logs` and `prod:seed`.
 
+## Continuous deployment
+
+`.github/workflows/main.yml` runs on every push to `main`. When the `checks` and `e2e` jobs pass, the `deploy` job connects to the server over SSH and runs:
+
+```sh
+cd "$DEPLOY_PATH"
+git fetch origin main
+git reset --hard origin/main
+docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+docker image prune -f
+```
+
+Then it requests `$DEPLOY_URL/api/docs` and fails if the site doesn't answer. Pushes to other branches never deploy. Until `DEPLOY_HOST` is set, the job skips the deploy and passes.
+
+### One-time setup
+
+1. **On the server**, clone the repository into the deploy folder (for example `/opt/practio`) and create `.env.prod` there, as in [Configuration](#configuration). `git reset --hard` never touches `.env.prod`, because it is gitignored.
+2. **Create a deploy-only SSH key** on your own machine, with no passphrase:
+
+   ```sh
+   ssh-keygen -t ed25519 -C "practio-deploy" -f practio-deploy -N ""
+   ```
+
+   Append `practio-deploy.pub` to `~/.ssh/authorized_keys` of the deploy user on the server. That user must be able to run `docker` and own the deploy folder.
+
+3. **In GitHub**, go to Settings → Environments → New environment, and create an environment named `production`. Under _Deployment branches and tags_, choose _Selected branches_ and add `main`.
+4. **Add these as environment secrets** of `production`:
+
+   | Secret           | Value                                                       |
+   | ---------------- | ----------------------------------------------------------- |
+   | `DEPLOY_HOST`    | Server IP or hostname                                       |
+   | `DEPLOY_USER`    | SSH user                                                    |
+   | `DEPLOY_SSH_KEY` | Contents of the private key file `practio-deploy`           |
+   | `DEPLOY_PATH`    | Repository folder on the server, for example `/opt/practio` |
+   | `DEPLOY_URL`     | Public URL without a trailing slash, `https://<DOMAIN>`     |
+   | `DEPLOY_PORT`    | Optional, when SSH doesn't listen on 22                     |
+
+5. Delete the local copy of the private key once it's saved in GitHub.
+
 ## Notes
 
 - Auth cookies are `Secure` in production, so the app must be served over HTTPS.

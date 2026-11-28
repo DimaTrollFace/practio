@@ -4,3 +4,7 @@
 /.nx/cache
 /.nx/workspace-data
 package-lock.json
+# Agent and editor docs, kept as their tools write them
+/.agents
+/.cursor
+/.claude

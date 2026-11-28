@@ -13,7 +13,11 @@ export default [
           paths: [
             {
               name: '@nestjs/typeorm',
-              importNames: ['InjectRepository', 'InjectEntityManager', 'InjectDataSource'],
+              importNames: [
+                'InjectRepository',
+                'InjectEntityManager',
+                'InjectDataSource',
+              ],
               message:
                 'Use TransactionHost<TransactionalAdapterTypeOrm> and read txHost.tx, so the adapter joins TransactionRunner transactions.',
             },

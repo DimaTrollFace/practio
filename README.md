@@ -1,5 +1,6 @@
 # Practio
 
+[![main](https://github.com/DimaTrollFace/practio/actions/workflows/main.yml/badge.svg?branch=main)](https://github.com/DimaTrollFace/practio/actions/workflows/main.yml)
 [![License: MIT](https://img.shields.io/github/license/DimaTrollFace/practio)](LICENSE)
 [![Last commit](https://img.shields.io/github/last-commit/DimaTrollFace/practio)](https://github.com/DimaTrollFace/practio/commits)
 ![Node.js 24](https://img.shields.io/badge/Node.js-24-5FA04E?logo=nodedotjs&logoColor=white)
@@ -204,6 +205,11 @@ Run these from the repository root.
   npx playwright install
   ```
 
+### Git hooks and CI
+
+- **Before every push** (any branch), a [Husky](https://typicode.github.io/husky/) `pre-push` hook runs lint, typecheck and unit tests for the projects changed since `main`. `npm install` sets it up. Start Postgres first (`npm run dev:up`), and use `git push --no-verify` only in an emergency.
+- **On `main`**, GitHub Actions ([`.github/workflows/main.yml`](.github/workflows/main.yml)) checks formatting, then runs lint, typecheck, build, unit tests, the migration check and both end-to-end suites. If everything passes, it deploys to the production server. Pushes to other branches don't start CI.
+
 ## Database migrations
 
 TypeORM migrations own the schema; `synchronize` is off everywhere. The API applies pending migrations when it starts, and `npm run db:seed` does too, so a fresh database needs no extra step.
@@ -227,7 +233,7 @@ The e2e suites drop and recreate their database before each run, so they also pr
 
 ## Deploy
 
-Production runs with Docker Compose on one server: Caddy for HTTPS and the web app, plus the API and Postgres. See [docs/deploy.md](docs/deploy.md).
+Production runs with Docker Compose on one server: Caddy for HTTPS and the web app, plus the API and Postgres. Every push to `main` that passes CI deploys automatically. See [docs/deploy.md](docs/deploy.md) for the server setup and the one-time GitHub configuration.
 
 ## Troubleshooting
 

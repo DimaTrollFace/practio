@@ -21,7 +21,8 @@
     "prod:up": "docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build",
     "prod:down": "docker compose -f docker-compose.prod.yml --env-file .env.prod down",
     "prod:logs": "docker compose -f docker-compose.prod.yml --env-file .env.prod logs -f",
-    "prod:seed": "docker compose -f docker-compose.prod.yml --env-file .env.prod --profile tools run --rm seed"
+    "prod:seed": "docker compose -f docker-compose.prod.yml --env-file .env.prod --profile tools run --rm seed",
+    "prepare": "husky"
   },
   "private": true,
   "dependencies": {
@@ -69,6 +70,7 @@
     "eslint-plugin-playwright": "^1.6.2",
     "eslint-plugin-react": "^7.35.0",
     "eslint-plugin-react-hooks": "5.0.0",
+    "husky": "^9.1.7",
     "jiti": "2.4.2",
     "jsdom": "^27.1.0",
     "jsonc-eslint-parser": "^2.1.0",
