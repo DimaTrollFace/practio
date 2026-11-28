@@ -1,14 +1,121 @@
 # Practio
 
+Practio is a web app for running a small clinic. Staff book and move appointments on a drag-and-drop calendar, keep patient records, manage employees and their weekly working hours, and see how the clinic is doing on a reporting dashboard. Access is role-based (admin, doctor, nurse, receptionist) with configurable permissions, and users can reset a forgotten password by email.
+
+## Contents
+
+- [Tech stack](#tech-stack)
+- [Repository layout](#repository-layout)
+- [Prerequisites](#prerequisites)
+- [Run locally](#run-locally)
+- [Local services](#local-services)
+- [Demo accounts](#demo-accounts)
+- [Environment variables](#environment-variables)
+- [Scripts](#scripts)
+- [Tests](#tests)
+- [Database migrations](#database-migrations)
+- [Deploy](#deploy)
+- [Troubleshooting](#troubleshooting)
+
+## Tech stack
+
+| Area     | Tools                                                                                                                 |
+| -------- | --------------------------------------------------------------------------------------------------------------------- |
+| Monorepo | [Nx](https://nx.dev) 24, npm workspaces, TypeScript                                                                   |
+| Web      | React 19, Vite, MUI, Redux Toolkit + RTK Query, React Router, react-hook-form + yup, TanStack Table, dnd-kit, i18next |
+| API      | NestJS, TypeORM, PostgreSQL 17, Swagger (OpenAPI), JWT auth in cookies, Nodemailer                                    |
+| Tests    | Vitest, Testing Library, Playwright                                                                                   |
+| Infra    | Docker Compose (Postgres, pgAdmin, Mailpit locally; Caddy in production)                                              |
+
+## Repository layout
+
+```
+apps/
+  web/          React single-page app (app → pages → features → entities → shared)
+  api/          NestJS API (hexagonal modules under src/modules)
+  api-e2e/      API end-to-end tests (Vitest)
+  web-e2e/      Browser end-to-end tests (Playwright)
+libs/
+  appointments/ Appointment statuses and helpers shared by web and API
+  dates/        Date helpers
+  permissions/  Roles and permission definitions
+  types/        Shared types
+  utils/        Small shared utilities
+  testing-db/   Postgres helpers for tests
+docker/         Dockerfile, Caddy and pgAdmin config
+docs/           Deployment guide
+```
+
+## Prerequisites
+
+- **Node.js 24** (the version the Docker images use)
+- **npm 11** (comes with Node 24; see `packageManager` in `package.json`)
+- **Docker** with Compose v2 (`docker compose`)
+- **Git**
+
+These ports must be free: `4200` (web), `3000` (API), `5432` (Postgres), `5050` (pgAdmin), `1025` and `8025` (Mailpit).
+
 ## Run locally
 
-Postgres runs in Docker. Seed the demo clinic, then start the web app. That also starts the API.
+1. **Clone the repository**
 
-```sh
-npm run dev:up
-npm run db:seed
-npm run dev:start
-```
+   ```sh
+   git clone <repository-url> practio
+   cd practio
+   ```
+
+2. **Install dependencies**
+
+   ```sh
+   npm install
+   ```
+
+3. **Create your `.env`**
+
+   ```sh
+   cp .env.example .env
+   ```
+
+   The defaults match the Docker services below. The API won't start without `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET`; any string works locally.
+
+4. **Start Postgres, pgAdmin and Mailpit**
+
+   ```sh
+   npm run dev:up
+   ```
+
+5. **Load the demo clinic**
+
+   ```sh
+   npm run db:seed
+   ```
+
+   This applies the migrations first, so a fresh database needs no extra step.
+
+6. **Start the app**
+
+   ```sh
+   npm run dev:start
+   ```
+
+   This starts the web app on port 4200 and the API on port 3000.
+
+7. **Open http://localhost:4200** and log in with one of the [demo accounts](#demo-accounts), for example `demo@practio.dev` / `practio`.
+
+To stop the Docker services, run `npm run dev:down`. Your data stays in a Docker volume.
+
+## Local services
+
+| Service    | URL                            | Notes                                               |
+| ---------- | ------------------------------ | --------------------------------------------------- |
+| Web app    | http://localhost:4200          | Vite dev server; proxies `/api` to the API          |
+| API        | http://localhost:3000/api      |                                                     |
+| Swagger UI | http://localhost:3000/api/docs | Interactive API docs                                |
+| pgAdmin    | http://localhost:5050          | No login; the Practio server is already registered  |
+| Mailpit    | http://localhost:8025          | Catches outgoing mail, such as password reset links |
+| Postgres   | `localhost:5432`               | Database, user and password are all `practio`       |
+
+## Demo accounts
 
 Every demo account uses the password `practio`:
 
@@ -23,9 +130,47 @@ Every demo account uses the password `practio`:
 
 The seed fills the calendar and the dashboard. It creates about 300 patients who signed up over the past year, weekly working hours for the doctors and nurses, and about 2,000 appointments, from 12 weeks before today to 3 weeks after. The data is the same on every run, with the dates placed around the day you run it. Running the seed again moves them to the new day and restores the passwords. It replaces the demo employees' hours and appointments and leaves everyone else's alone.
 
-## Deploy
+## Environment variables
 
-Production runs with Docker Compose on one server: Caddy for HTTPS and the web app, the API and Postgres. See [docs/deploy.md](docs/deploy.md).
+The API reads `apps/api/.env` and then `.env` at the root, and checks every value at startup. `apps/api/src/shared/config/environment.ts` lists every variable with its default.
+
+| Variable                                                              | Purpose                                                                           |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`             | Postgres connection                                                               |
+| `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`                             | **Required.** Secrets for signing access and refresh tokens                       |
+| `WEB_ORIGIN`                                                          | Web app URL, used to build password reset links                                   |
+| `PASSWORD_RESET_TTL_SECONDS`                                          | How long a reset link stays valid                                                 |
+| `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD` | Outgoing mail. Leave `SMTP_HOST` empty to log reset links instead of sending them |
+| `MAIL_FROM`                                                           | Sender address for outgoing mail                                                  |
+
+## Scripts
+
+Run these from the repository root.
+
+| Command                                | What it does                                                         |
+| -------------------------------------- | -------------------------------------------------------------------- |
+| `npm run dev:up`                       | Start Postgres, pgAdmin and Mailpit in Docker                        |
+| `npm run dev:down`                     | Stop them                                                            |
+| `npm run dev:logs`                     | Follow their logs                                                    |
+| `npm run dev:start`                    | Start the web app and the API                                        |
+| `npm run db:seed`                      | Apply migrations and load the demo data                              |
+| `npm test`                             | Run all unit tests                                                   |
+| `npm run test:web`                     | Run the web app's unit tests                                         |
+| `npm run test:api:e2e`                 | Run the API end-to-end tests                                         |
+| `npm run test:web:e2e`                 | Run the Playwright end-to-end tests                                  |
+| `npx nx lint <project>`                | Lint one project, such as `@practio/web` or `@practio/api`           |
+| `npx nx graph`                         | Open the project dependency graph                                    |
+| `npm run generate-api -w @practio/web` | Regenerate the web API client from Swagger (the API must be running) |
+
+## Tests
+
+- **Unit tests** run with Vitest. Repository specs use their own `practio_test` database, so start Postgres with `npm run dev:up` first.
+- **End-to-end tests** need Postgres running too. They drop and recreate a separate `practio_e2e` database on each run, so your demo data isn't touched.
+- Before the first Playwright run, install the browsers:
+
+  ```sh
+  npx playwright install
+  ```
 
 ## Database migrations
 
@@ -47,3 +192,20 @@ Read the generated SQL, then add the class to `MIGRATIONS` in `apps/api/src/data
 | `npm run db:migrate:check`  | Fail if the entities and the database schema differ |
 
 The e2e suites drop and recreate their database before each run, so they also prove the migrations build the whole schema from empty.
+
+## Deploy
+
+Production runs with Docker Compose on one server: Caddy for HTTPS and the web app, plus the API and Postgres. See [docs/deploy.md](docs/deploy.md).
+
+## Troubleshooting
+
+- **`Invalid environment variables` when the API starts.** `.env` is missing or a value is wrong. Run `cp .env.example .env` and check the variable named in the error.
+- **Port 5432 is already in use.** A local Postgres is probably running. Stop it, or change the host port in `docker-compose.dev.yml` and `DB_PORT` in `.env` to match.
+- **Password reset email never arrives.** Open Mailpit at http://localhost:8025. If `SMTP_HOST` is empty, the link is in the API log.
+- **Start over with an empty database.**
+
+  ```sh
+  docker compose -f docker-compose.dev.yml down -v
+  npm run dev:up
+  npm run db:seed
+  ```
