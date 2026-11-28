@@ -9,6 +9,12 @@ module.exports = {
       devtoolModuleFilenameTemplate: '[absolute-resource-path]',
     }),
   },
+  module: {
+    rules: [
+      // `import text from './file.html?raw'` gives the file's text.
+      { resourceQuery: /raw/, type: 'asset/source' },
+    ],
+  },
   plugins: [
     new NxAppWebpackPlugin({
       target: 'node',

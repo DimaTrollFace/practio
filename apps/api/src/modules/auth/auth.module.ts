@@ -1,4 +1,5 @@
 import { Module } from '@nestjs/common';
+import { ConfigService } from '@nestjs/config';
 import { JwtModule } from '@nestjs/jwt';
 import { TypeOrmModule } from '@nestjs/typeorm';
 import {
@@ -12,6 +13,7 @@ import { AuthController } from './adapters/in/http/auth.controller';
 import { PurgeExpiredRefreshSessionsScheduler } from './adapters/in/schedule/purge-expired-refresh-sessions.scheduler';
 import { EnvPasswordResetConfig } from './adapters/out/config/env-password-reset-config';
 import { LoggingPasswordResetNotifier } from './adapters/out/mail/logging-password-reset-notifier';
+import { SmtpPasswordResetNotifier } from './adapters/out/mail/smtp-password-reset-notifier';
 import { PasswordResetTokenOrmEntity } from './adapters/out/persistence/password-reset-token.orm-entity';
 import { RefreshSessionOrmEntity } from './adapters/out/persistence/refresh-session.orm-entity';
 import { TypeOrmPasswordResetTokenRepository } from './adapters/out/persistence/typeorm-password-reset-token.repository';
@@ -94,7 +96,19 @@ import { RotateRefreshTokenUseCase } from './application/use-cases/rotate-refres
     { provide: USER_PASSWORD_WRITER, useClass: UsersModulePasswordWriter },
     {
       provide: PASSWORD_RESET_NOTIFIER,
-      useClass: LoggingPasswordResetNotifier,
+      inject: [ConfigService, PASSWORD_RESET_CONFIG],
+      // Sends mail when SMTP_HOST is set, otherwise logs the link.
+      useFactory: (
+        config: ConfigService,
+        resetConfig: PasswordResetConfig,
+      ): PasswordResetNotifier => {
+        const isSmtpConfigured = Boolean(config.get<string>('SMTP_HOST'));
+        if (isSmtpConfigured) {
+          return new SmtpPasswordResetNotifier(config, resetConfig);
+        }
+
+        return new LoggingPasswordResetNotifier(config);
+      },
     },
     {
       provide: PASSWORD_RESET_CONFIG,

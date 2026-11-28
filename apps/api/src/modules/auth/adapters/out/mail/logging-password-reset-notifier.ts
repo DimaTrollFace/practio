@@ -4,10 +4,12 @@ import {
   PasswordResetNotification,
   PasswordResetNotifier,
 } from '../../../application/ports/out/password-reset-notifier';
+import {
+  buildPasswordResetUrl,
+  DEFAULT_WEB_ORIGIN,
+} from './password-reset-url';
 
-const DEFAULT_WEB_ORIGIN = 'http://localhost:4200';
-
-// Logs the link. Sending mail is a later adapter of the same port.
+// Logs the link. Used when no SMTP server is configured.
 @Injectable()
 export class LoggingPasswordResetNotifier implements PasswordResetNotifier {
   private readonly logger = new Logger(LoggingPasswordResetNotifier.name);
@@ -18,8 +20,10 @@ export class LoggingPasswordResetNotifier implements PasswordResetNotifier {
   }
 
   async notify(notification: PasswordResetNotification): Promise<void> {
-    this.logger.log(
-      `${this.webOrigin}/reset-password?token=${notification.rawToken}`,
-    );
+    const url = buildPasswordResetUrl({
+      webOrigin: this.webOrigin,
+      rawToken: notification.rawToken,
+    });
+    this.logger.log(url);
   }
 }
