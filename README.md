@@ -2,8 +2,12 @@
 
 Practio is a web app for running a small clinic. Staff book and move appointments on a drag-and-drop calendar, keep patient records, manage employees and their weekly working hours, and see how the clinic is doing on a reporting dashboard. Access is role-based (admin, doctor, nurse, receptionist) with configurable permissions, and users can reset a forgotten password by email.
 
+![Practio dashboard](docs/images/dashboard.png)
+
 ## Contents
 
+- [Features](#features)
+- [Screenshots](#screenshots)
 - [Tech stack](#tech-stack)
 - [Repository layout](#repository-layout)
 - [Prerequisites](#prerequisites)
@@ -16,6 +20,24 @@ Practio is a web app for running a small clinic. Staff book and move appointment
 - [Database migrations](#database-migrations)
 - [Deploy](#deploy)
 - [Troubleshooting](#troubleshooting)
+- [License](#license)
+
+## Features
+
+- **Appointment calendar.** A week view with one column per employee. Drag an appointment to move it, drag its edge to resize it, and filter by employee or patient. Appointments follow the clinic's rules and the employees' working hours.
+- **Appointment statuses.** Scheduled, confirmed, arrived, completed, cancelled and no-show.
+- **Patients.** Searchable, paginated records with contact details, date of birth and gender.
+- **Employees and schedules.** Staff accounts with roles, plus each employee's weekly working hours.
+- **Reporting dashboard.** Appointments, completed visits, no-show and cancellation rates, new patients and utilization, compared with the previous period, plus a chart of appointments per day by status.
+- **Roles and permissions.** Admin, doctor, nurse and receptionist roles, with a permissions page that controls what each role can see and change.
+- **Clinic settings.** General clinic settings and the list of genders patients pick from.
+- **Accounts.** Sign in with JWT cookies, edit your own profile, change your password, and reset a forgotten password by email.
+
+## Screenshots
+
+| Calendar                                          | Patients                                   |
+| ------------------------------------------------- | ------------------------------------------ |
+| ![Appointment calendar](docs/images/calendar.png) | ![Patients list](docs/images/patients.png) |
 
 ## Tech stack
 
@@ -60,7 +82,7 @@ These ports must be free: `4200` (web), `3000` (API), `5432` (Postgres), `5050` 
 1. **Clone the repository**
 
    ```sh
-   git clone <repository-url> practio
+   git clone https://github.com/DimaTrollFace/practio.git
    cd practio
    ```
 
@@ -209,3 +231,7 @@ Production runs with Docker Compose on one server: Caddy for HTTPS and the web a
   npm run dev:up
   npm run db:seed
   ```
+
+## License
+
+[MIT](LICENSE)
