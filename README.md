@@ -210,7 +210,7 @@ Run these from the repository root.
 ### Git hooks and CI
 
 - **Before every push** (any branch), a [Husky](https://typicode.github.io/husky/) `pre-push` hook runs `npm run check:affected`: lint, typecheck and unit tests for the projects changed since `main`. `npm install` sets it up. Start Postgres first (`npm run dev:up`), and use `git push --no-verify` only in an emergency.
-- **On `main`**, GitHub Actions ([`.github/workflows/main.yml`](.github/workflows/main.yml)) runs `npm run check`, `npm run test:unit`, the migration check, `npm run test:e2e:api` and `npm run test:e2e:web`: the same scripts you can run locally. If everything passes, it deploys to the production server. Pushes to other branches don't start CI.
+- **On `main`**, GitHub Actions ([`.github/workflows/main.yml`](.github/workflows/main.yml)) runs `npm run check`, `npm run test:unit`, the migration check, `npm run test:e2e:api` and `npm run test:e2e:web`: the same scripts you can run locally. If everything passes, it builds the Docker images, pushes them to GitHub Container Registry tagged with the commit SHA, and deploys that exact version to the production server. Pushes to other branches don't start CI.
 
 ## Database migrations
 
@@ -235,7 +235,7 @@ The e2e suites drop and recreate their database before each run, so they also pr
 
 ## Deploy
 
-Production runs with Docker Compose on one server: Caddy for HTTPS and the web app, plus the API and Postgres. Every push to `main` that passes CI deploys automatically. See [docs/deploy.md](docs/deploy.md) for the server setup and the one-time GitHub configuration.
+Production runs with Docker Compose on one server: Caddy for HTTPS and the web app, plus the API and Postgres. CI builds the images and pushes them to GHCR (`ghcr.io/dimatrollface/practio-{api,web,tools}`); the server only pulls and starts them, so a 1 GB VM is enough. Every push to `main` that passes CI deploys automatically, and a rollback is one tag change. See [docs/deploy.md](docs/deploy.md) for the server setup and the one-time GitHub configuration.
 
 ### Run the production stack locally
 

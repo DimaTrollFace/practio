@@ -1,7 +1,14 @@
 # Production stack for one server. Settings come from .env.prod
 # (copy .env.prod.example). Runbook: docs/deploy.md.
 #
-#   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
+# CI builds the images and pushes them to GHCR, tagged with the commit SHA.
+# The server only pulls and starts them; IMAGE_TAG in .env.prod picks the
+# version (the deploy job writes it):
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod pull api web
+#   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --no-build
+#
+# `build:` stays so the same stack can be built on your own machine
+# (npm run prod:local:up).
 
 # Own project name, so it never shares containers or volumes with the dev
 # stack (docker-compose.dev.yml) when both run on one machine.
@@ -32,6 +39,7 @@ services:
       retries: 20
 
   api:
+    image: ghcr.io/dimatrollface/practio-api:${IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: docker/Dockerfile
@@ -51,6 +59,7 @@ services:
         condition: service_healthy
 
   web:
+    image: ghcr.io/dimatrollface/practio-web:${IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: docker/Dockerfile
@@ -73,6 +82,7 @@ services:
   #   docker compose -f docker-compose.prod.yml --env-file .env.prod --profile tools run --rm seed
   seed:
     profiles: ['tools']
+    image: ghcr.io/dimatrollface/practio-tools:${IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: docker/Dockerfile
@@ -81,6 +91,8 @@ services:
       <<: *database-env
       # The seed refuses to run when NODE_ENV is production.
       NODE_ENV: development
+      # No type checking (CI already did it): keeps the seed within a 1 GB server.
+      TS_NODE_TRANSPILE_ONLY: 'true'
     command: ['npm', 'run', 'db:seed']
     depends_on:
       postgres:
