@@ -53,15 +53,12 @@ jobs:
 
       - run: npm ci
 
-      - name: Formatting
-        run: npx nx format:check --all
+      # The same npm scripts you run locally; see package.json.
+      - name: Formatting, lint, typecheck and build
+        run: npm run check
 
-      - name: Lint, typecheck and build
-        run: npx nx run-many -t lint typecheck build
-
-      # One at a time: the web specs time out when they share the runner with other suites.
       - name: Unit tests
-        run: npx nx run-many -t test --parallel=1
+        run: npm run test:unit
 
       - name: Migrations match the entities
         run: |
@@ -100,10 +97,10 @@ jobs:
         run: npx playwright install --with-deps chromium
 
       - name: API e2e
-        run: npx nx e2e @practio/api-e2e
+        run: npm run test:e2e:api
 
       - name: Web e2e
-        run: npx nx e2e @practio/web-e2e
+        run: npm run test:e2e:web
 
       - name: Upload Playwright report
         if: failure() || cancelled()

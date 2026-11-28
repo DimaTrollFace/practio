@@ -186,12 +186,13 @@ Run these from the repository root.
 | `npm run dev:down`                     | Stop them                                                                            |
 | `npm run dev:logs`                     | Follow their logs                                                                    |
 | `npm run dev:start`                    | Start the web app and the API                                                        |
-| `npm run prod:local`                   | Run the production Docker stack locally on https://localhost (see [Deploy](#deploy)) |
+| `npm run prod:local:up`                | Run the production Docker stack locally on https://localhost (see [Deploy](#deploy)) |
 | `npm run db:seed`                      | Apply migrations and load the demo data                                              |
-| `npm test`                             | Run all unit tests                                                                   |
-| `npm run test:web`                     | Run the web app's unit tests                                                         |
-| `npm run test:api:e2e`                 | Run the API end-to-end tests                                                         |
-| `npm run test:web:e2e`                 | Run the Playwright end-to-end tests                                                  |
+| `npm run check`                        | Check formatting, then lint, typecheck and build every project (what CI runs)        |
+| `npm run test:unit` (or `npm test`)    | Run all unit tests                                                                   |
+| `npm run test:unit:web`                | Run the web app's unit tests                                                         |
+| `npm run test:e2e:api`                 | Run the API end-to-end tests                                                         |
+| `npm run test:e2e:web`                 | Run the Playwright end-to-end tests                                                  |
 | `npx nx lint <project>`                | Lint one project, such as `@practio/web` or `@practio/api`                           |
 | `npx nx graph`                         | Open the project dependency graph                                                    |
 | `npm run generate-api -w @practio/web` | Regenerate the web API client from Swagger (the API must be running)                 |
@@ -208,8 +209,8 @@ Run these from the repository root.
 
 ### Git hooks and CI
 
-- **Before every push** (any branch), a [Husky](https://typicode.github.io/husky/) `pre-push` hook runs lint, typecheck and unit tests for the projects changed since `main`. `npm install` sets it up. Start Postgres first (`npm run dev:up`), and use `git push --no-verify` only in an emergency.
-- **On `main`**, GitHub Actions ([`.github/workflows/main.yml`](.github/workflows/main.yml)) checks formatting, then runs lint, typecheck, build, unit tests, the migration check and both end-to-end suites. If everything passes, it deploys to the production server. Pushes to other branches don't start CI.
+- **Before every push** (any branch), a [Husky](https://typicode.github.io/husky/) `pre-push` hook runs `npm run check:affected`: lint, typecheck and unit tests for the projects changed since `main`. `npm install` sets it up. Start Postgres first (`npm run dev:up`), and use `git push --no-verify` only in an emergency.
+- **On `main`**, GitHub Actions ([`.github/workflows/main.yml`](.github/workflows/main.yml)) runs `npm run check`, `npm run test:unit`, the migration check, `npm run test:e2e:api` and `npm run test:e2e:web`: the same scripts you can run locally. If everything passes, it deploys to the production server. Pushes to other branches don't start CI.
 
 ## Database migrations
 
@@ -218,7 +219,7 @@ TypeORM migrations own the schema; `synchronize` is off everywhere. The API appl
 After changing an `*.orm-entity.ts` file:
 
 ```sh
-npm run db:migration:generate -- apps/api/src/database/migrations/<what-changed>
+npm run db:migrate:generate -- apps/api/src/database/migrations/<what-changed>
 ```
 
 Read the generated SQL, then add the class to `MIGRATIONS` in `apps/api/src/database/migrations/index.ts`. The API ships as one webpack bundle, so migrations are listed there rather than found by a file glob.
@@ -241,7 +242,7 @@ Production runs with Docker Compose on one server: Caddy for HTTPS and the web a
 To check the real production build (the same Docker images, with Caddy, the API and Postgres) before it ships:
 
 ```sh
-npm run prod:local        # build the images and start them
+npm run prod:local:up     # build the images and start them
 npm run prod:local:seed   # optional: load the demo clinic
 ```
 

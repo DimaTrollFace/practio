@@ -11,6 +11,4 @@ socket.on('error', () => process.exit(1));
   exit 1
 }
 
-npx nx affected -t lint typecheck --base=origin/main --head=HEAD
-# One at a time: the web specs time out when they share the machine with other suites.
-npx nx affected -t test --parallel=1 --base=origin/main --head=HEAD
+npm run check:affected
