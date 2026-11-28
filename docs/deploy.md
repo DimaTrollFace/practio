@@ -38,12 +38,17 @@ The same commands are available as `npm run prod:up`, `prod:down`, `prod:logs` a
 ```sh
 cd "$DEPLOY_PATH"
 git fetch origin main
-git reset --hard origin/main
+git reset --hard <the commit this run tested>
 docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
 docker image prune -f
 ```
 
-Then it requests `$DEPLOY_URL/api/docs` and fails if the site doesn't answer. Pushes to other branches never deploy. Until `DEPLOY_HOST` is set, the job skips the deploy and passes.
+Then it requests `$DEPLOY_URL/api/docs` and fails if the site doesn't answer.
+
+- Each run deploys the commit it tested, not whatever `main` points to later.
+- A newer push to `main` cancels the older run's checks, and with them its deploy. A deploy that has started is never cancelled, and deploys never overlap.
+- Pushes to other branches never deploy.
+- Until `DEPLOY_HOST` is set, the job skips the deploy and passes. Once it is set, a missing `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_PATH` or `DEPLOY_URL` fails the job with a list of what's missing.
 
 ### One-time setup
 

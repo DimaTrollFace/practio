@@ -5,10 +5,6 @@ on:
   push:
     branches: [main]
 
-concurrency:
-  group: main
-  cancel-in-progress: true
-
 permissions:
   contents: read
 
@@ -29,6 +25,11 @@ jobs:
   checks:
     runs-on: ubuntu-latest
     timeout-minutes: 30
+    # A newer push cancels the checks of an older one (and so its deploy).
+    # Only the test jobs: a deploy that has started always finishes.
+    concurrency:
+      group: main-checks
+      cancel-in-progress: true
     services:
       postgres:
         image: postgres:17-alpine
@@ -68,6 +69,9 @@ jobs:
   e2e:
     runs-on: ubuntu-latest
     timeout-minutes: 40
+    concurrency:
+      group: main-e2e
+      cancel-in-progress: true
     services:
       postgres:
         image: postgres:17-alpine
@@ -125,12 +129,28 @@ jobs:
         id: config
         env:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+          DEPLOY_URL: ${{ secrets.DEPLOY_URL }}
         run: |
           if [ -z "$DEPLOY_HOST" ]; then
             echo "DEPLOY_HOST is not set; skipping the deploy. See docs/deploy.md."
             echo "isConfigured=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
+
+          missing=""
+          for name in DEPLOY_USER DEPLOY_SSH_KEY DEPLOY_PATH DEPLOY_URL; do
+            if [ -z "$(printenv "$name")" ]; then
+              missing="$missing $name"
+            fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Missing deploy secrets:$missing. See docs/deploy.md."
+            exit 1
+          fi
+
           echo "isConfigured=true" >> "$GITHUB_OUTPUT"
 
       - name: Deploy over SSH
@@ -145,8 +165,9 @@ jobs:
           script: |
             set -e
             cd "${{ secrets.DEPLOY_PATH }}"
+            # The exact commit this run tested, even if main has moved on.
             git fetch origin main
-            git reset --hard origin/main
+            git reset --hard ${{ github.sha }}
             docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --build
             docker image prune -f
 
