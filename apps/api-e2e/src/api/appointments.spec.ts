@@ -1,6 +1,7 @@
 import { randomUUID } from 'node:crypto';
 import {
   databaseNames,
+  deleteSeededPatient,
   deleteSeededUser,
   seedUser,
   type SeededUser,
@@ -13,8 +14,45 @@ import {
 } from '../support/auth-http';
 
 const database = databaseNames.e2e;
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+// A Monday 15 to 21 days from today: every slot that week is still ahead and
+// within the 12-month booking horizon, whenever the suite runs.
+function findSuiteMonday(): number {
+  const now = new Date();
+  const todayUtc = Date.UTC(
+    now.getUTCFullYear(),
+    now.getUTCMonth(),
+    now.getUTCDate(),
+  );
+  // getUTCDay counts from Sunday (0); this counts from Monday (0).
+  const daysSinceMonday = (now.getUTCDay() + 6) % 7;
+  const thisMonday = todayUtc - daysSinceMonday * DAY_MS;
+
+  return thisMonday + 21 * DAY_MS;
+}
+
+const SUITE_MONDAY = findSuiteMonday();
+
+/** The ISO date `offset` days after this suite's Monday. */
+function suiteDay(offset: number): string {
+  const date = new Date(SUITE_MONDAY + offset * DAY_MS);
+
+  return date.toISOString().slice(0, 10);
+}
+
+const SATURDAY_BEFORE = suiteDay(-2);
+const MONDAY = suiteDay(0);
+const TUESDAY = suiteDay(1);
+const WEDNESDAY = suiteDay(2);
+const THURSDAY = suiteDay(3);
+const SUNDAY = suiteDay(6);
+const NEXT_MONDAY = suiteDay(7);
+// 42 days after SATURDAY_BEFORE, one more than a listed period may span.
+const FORTY_TWO_DAYS_LATER = suiteDay(40);
+
 // The list is not filtered, so this suite reads only its own employee's rows.
-const WEEK = { from: '2031-03-03', to: '2031-03-09' };
+const WEEK = { from: MONDAY, to: SUNDAY };
 
 interface AppointmentBody {
   id: string;
@@ -48,7 +86,7 @@ function newAppointment(overrides: Record<string, unknown> = {}) {
   return {
     patientId,
     employeeId: employee.id,
-    date: '2031-03-04',
+    date: TUESDAY,
     startTime: '10:00',
     endTime: '10:30',
     ...overrides,
@@ -126,16 +164,12 @@ async function deleteCreated() {
   createdIds.clear();
 }
 
-// Appointments first: they hold the patient and the employee.
+// Appointments first: they hold the patient and the employee. The API refuses
+// to delete a cancelled one, so the patient goes from the database with any
+// appointments left.
 afterAll(async () => {
   await deleteCreated();
-  if (patientId) {
-    await patientsRequest({
-      method: 'DELETE',
-      path: `/${patientId}`,
-      accessToken: token,
-    });
-  }
+  await deleteSeededPatient(database, { patientId });
   await deleteSeededUser(database, employee?.id);
   await deleteSeededUser(database, actor?.id);
   await deleteSeededUser(database, admin?.id);
@@ -162,7 +196,7 @@ describe('appointments', () => {
         middleName: null,
       },
       employeeId: employee.id,
-      date: '2031-03-04',
+      date: TUESDAY,
       startTime: '10:00',
       endTime: '10:30',
       status: 'scheduled',
@@ -184,18 +218,18 @@ describe('appointments', () => {
       path: `/${created.id}`,
       accessToken: token,
       body: {
-        status: 'cancelled',
-        cancellationReason: 'Patient called',
+        status: 'confirmed',
         reason: null,
       },
     });
     expect(updated.status).toBe(200);
     expect(updated.body).toEqual({
       ...created,
-      status: 'cancelled',
-      cancellationReason: 'Patient called',
+      status: 'confirmed',
       reason: null,
     });
+
+    // Only a booking whose visit has not begun may be deleted.
 
     const deleted = await appointmentsRequest({
       method: 'DELETE',
@@ -217,20 +251,20 @@ describe('appointments', () => {
   it('lists the week by date and start, both ends included', async () => {
     const sundayLate = await create(
       newAppointment({
-        date: '2031-03-09',
+        date: SUNDAY,
         startTime: '15:00',
         endTime: '16:00',
       }),
     );
-    const monday = await create(newAppointment({ date: '2031-03-03' }));
+    const monday = await create(newAppointment({ date: MONDAY }));
     const sundayEarly = await create(
       newAppointment({
-        date: '2031-03-09',
+        date: SUNDAY,
         startTime: '09:00',
         endTime: '09:30',
       }),
     );
-    const nextMonday = await create(newAppointment({ date: '2031-03-10' }));
+    const nextMonday = await create(newAppointment({ date: NEXT_MONDAY }));
 
     const listed = await listOwn();
 
@@ -245,8 +279,8 @@ describe('appointments', () => {
   });
 
   it.each([
-    ['from after to', { from: '2031-03-09', to: '2031-03-03' }],
-    ['more than 42 days', { from: '2031-03-01', to: '2031-04-12' }],
+    ['from after to', { from: SUNDAY, to: MONDAY }],
+    ['more than 42 days', { from: SATURDAY_BEFORE, to: FORTY_TWO_DAYS_LATER }],
   ])('rejects a period with %s', async (_label, query) => {
     const response = await appointmentsRequest({
       method: 'GET',
@@ -285,7 +319,7 @@ describe('appointments', () => {
 
   describe('booking conflicts', () => {
     // A date no other test books.
-    const date = '2031-03-05';
+    const date = WEDNESDAY;
     let otherEmployee: SeededUser;
     let otherPatientId: string;
 
@@ -304,13 +338,7 @@ describe('appointments', () => {
     // Appointments first: a failed check may have booked the others.
     afterAll(async () => {
       await deleteCreated();
-      if (otherPatientId) {
-        await patientsRequest({
-          method: 'DELETE',
-          path: `/${otherPatientId}`,
-          accessToken: token,
-        });
-      }
+      await deleteSeededPatient(database, { patientId: otherPatientId });
       await deleteSeededUser(database, otherEmployee?.id);
     });
 
@@ -369,7 +397,7 @@ describe('appointments', () => {
         method: 'PATCH',
         path: `/${first.id}`,
         accessToken: token,
-        body: { status: 'cancelled' },
+        body: { status: 'cancelled', cancellationReason: 'Patient called' },
       });
       expect(cancelled.status).toBe(200);
 
@@ -426,14 +454,17 @@ describe('appointments', () => {
     });
 
     it('refuses to move a cancelled appointment with 409', async () => {
+      // A new appointment can't start cancelled, so book it, then cancel it.
       const cancelled = await create(
-        newAppointment({
-          date,
-          startTime: '15:00',
-          endTime: '15:30',
-          status: 'cancelled',
-        }),
+        newAppointment({ date, startTime: '15:00', endTime: '15:30' }),
       );
+      const cancelling = await appointmentsRequest({
+        method: 'PATCH',
+        path: `/${cancelled.id}`,
+        accessToken: token,
+        body: { status: 'cancelled', cancellationReason: 'Patient called' },
+      });
+      expect(cancelling.status).toBe(200);
 
       const response = await appointmentsRequest({
         method: 'PATCH',
@@ -461,7 +492,7 @@ describe('appointments', () => {
 
   it('refuses to delete an employee who has appointments', async () => {
     // A day no other test books, so the slot is free.
-    await create(newAppointment({ date: '2031-03-06' }));
+    await create(newAppointment({ date: THURSDAY }));
     // giveWorkingHours in beforeAll seeded the admin.
     const adminToken = await loginAs(admin);
 

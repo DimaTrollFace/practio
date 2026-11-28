@@ -106,11 +106,13 @@ jobs:
 
       - name: Upload Playwright report
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: playwright-report
           path: apps/web-e2e/test-output/playwright
           retention-days: 7
+          # The API suite runs first; when it fails, Playwright never writes a report.
+          if-no-files-found: ignore
 
   deploy:
     needs: [checks, e2e]

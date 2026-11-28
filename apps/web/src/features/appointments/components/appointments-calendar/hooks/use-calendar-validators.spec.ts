@@ -281,6 +281,47 @@ describe('useCalendarValidators', () => {
       ).toBe(false);
     });
 
+    it('does not offer a cell under an appointment in its column', () => {
+      const validators = renderValidators();
+
+      expect(
+        validators.checkIsCellAvailable?.(cell(at('14:00', '14:30'))),
+      ).toBe(false);
+    });
+
+    it('offers a cell a cancelled appointment freed', () => {
+      const cancelled = appointment({
+        id: 'a2',
+        patientId: 'p2',
+        startTime: '16:00',
+        endTime: '16:30',
+        status: AppointmentStatus.Cancelled,
+      });
+      const validators = renderValidators({
+        events: [moved, cancelled].map(toEvent),
+      });
+
+      expect(
+        validators.checkIsCellAvailable?.(cell(at('16:00', '16:30'))),
+      ).toBe(true);
+    });
+
+    it("offers a cell under another employee's appointment", () => {
+      const borisAppointment = appointment({
+        id: 'a3',
+        employeeId: boris.data.employee.id,
+        startTime: '15:00',
+        endTime: '15:30',
+      });
+      const validators = renderValidators({
+        events: [moved, borisAppointment].map(toEvent),
+      });
+
+      expect(
+        validators.checkIsCellAvailable?.(cell(at('15:00', '15:30'))),
+      ).toBe(true);
+    });
+
     it('does not offer a cell past the booking horizon', () => {
       const validators = renderValidators();
       const farCell = {

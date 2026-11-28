@@ -107,10 +107,17 @@ export function useCalendarValidators({
       return isInWorkingSlots && checkIsPlaceable(props);
     };
 
+    // Only appointments in the cell's own column that still hold their time
+    // cover it; a cancelled or no-show one leaves the cell bookable.
     const checkIsCellAvailable = (props: CellValidator) => {
       const isWorkingTime = DEFAULT_VALIDATORS.checkIsCellAvailable(props);
       const isCellBookable = checkIsBookable(props.interval);
-      const isUnderEvent = checkIsIntervalInside(props.interval, events);
+      const columnEvents = events.filter((event) => {
+        const isSameColumn = event.resourceId === props.resource.id;
+
+        return isSameColumn && !event.isTimeFree;
+      });
+      const isUnderEvent = checkIsIntervalInside(props.interval, columnEvents);
 
       return isWorkingTime && isCellBookable && !isUnderEvent;
     };
