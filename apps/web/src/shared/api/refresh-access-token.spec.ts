@@ -4,6 +4,7 @@ import {
   readAccessToken,
   setAccessToken,
 } from './access-token';
+import { subscribeToSessionExpired } from './session-expiry';
 import { refreshAccessToken } from './refresh-access-token';
 
 function jsonResponse(body: unknown, status = 200): Response {
@@ -112,6 +113,48 @@ describe('refreshAccessToken', () => {
     await expect(refreshAccessToken()).resolves.toBe(false);
 
     expect(readAccessToken()).toBeUndefined();
+  });
+
+  describe('expired session', () => {
+    const listener = vi.fn();
+    let unsubscribe: () => void = () => undefined;
+
+    beforeEach(() => {
+      listener.mockReset();
+      unsubscribe = subscribeToSessionExpired(listener);
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(async () => new Response(null, { status: 401 })),
+      );
+    });
+
+    afterEach(() => {
+      unsubscribe();
+    });
+
+    it('reports it when a signed-in tab cannot refresh', async () => {
+      setAccessToken('expired-access-token');
+
+      await refreshAccessToken();
+
+      expect(listener).toHaveBeenCalledTimes(1);
+    });
+
+    // First load or after logout: there was no session to lose.
+    it('does not report it for a guest', async () => {
+      await refreshAccessToken();
+
+      expect(listener).not.toHaveBeenCalled();
+    });
+
+    it('reports it once when the next refresh fails too', async () => {
+      setAccessToken('expired-access-token');
+
+      await refreshAccessToken();
+      await refreshAccessToken();
+
+      expect(listener).toHaveBeenCalledTimes(1);
+    });
   });
 
   it('refreshes inside the shared tab lock', async () => {

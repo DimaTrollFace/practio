@@ -2,6 +2,7 @@ import { Outlet } from 'react-router';
 import { DateLocaleProvider } from './providers/date-locale-provider';
 import { DatePickersProvider } from './providers/date-pickers-provider';
 import { MetadataProvider } from './providers/metadata-provider';
+import { SessionExpiryProvider } from './providers/session-expiry-provider';
 import { StoreProvider } from './providers/store-provider';
 import { ThemeProvider } from './providers/theme-provider';
 import { ToastProvider } from './providers/toast-provider';
@@ -16,7 +17,9 @@ export function App() {
             <MetadataProvider>
               <ThemeProvider>
                 <ToastProvider>
-                  <Outlet />
+                  <SessionExpiryProvider>
+                    <Outlet />
+                  </SessionExpiryProvider>
                 </ToastProvider>
               </ThemeProvider>
             </MetadataProvider>

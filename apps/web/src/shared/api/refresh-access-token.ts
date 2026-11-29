@@ -1,4 +1,9 @@
-import { clearAccessToken, setAccessToken } from './access-token';
+import {
+  clearAccessToken,
+  readAccessToken,
+  setAccessToken,
+} from './access-token';
+import { emitSessionExpired } from './session-expiry';
 import type { components } from './schema';
 
 const REFRESH_LOCK = 'practio-refresh-access-token';
@@ -24,27 +29,43 @@ async function refreshAcrossTabs(): Promise<boolean> {
   return navigator.locks.request(REFRESH_LOCK, () => requestRefresh());
 }
 
+const handleSuccess = (token: string) => {
+  setAccessToken(token);
+};
+// Only a signed-in tab holds an access token, so only its failed refresh is
+// an expired session. A guest's (first load, after logout) is not. The first
+// failure clears the token, so parallel 401s report the expiry once.
+const handleFailure = (isSignedIn: boolean) => {
+  clearAccessToken();
+  if (!isSignedIn) return;
+
+  emitSessionExpired();
+};
+
 async function requestRefresh(): Promise<boolean> {
+  const accessToken = readAccessToken();
+  const isSignedIn = accessToken !== undefined;
+
   try {
     const response = await fetch(
       new URL('/api/auth/refresh', window.location.origin),
       { method: 'POST', credentials: 'include' },
     );
     if (!response.ok) {
-      clearAccessToken();
+      handleFailure(isSignedIn);
       return false;
     }
 
     const data = (await response.json()) as RefreshResponse;
     if (!data.accessToken) {
-      clearAccessToken();
+      handleFailure(isSignedIn);
       return false;
     }
 
-    setAccessToken(data.accessToken);
+    handleSuccess(data.accessToken);
     return true;
   } catch {
-    clearAccessToken();
+    handleFailure(isSignedIn);
     return false;
   }
 }
