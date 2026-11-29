@@ -111,7 +111,7 @@ export class UsersService {
 
   private async applyUpdate(input: UpdateUserInput): Promise<UserSummary> {
     const { id, changes, actorId } = input;
-    const { email, firstName, lastName, role } = changes;
+    const { firstName, lastName, role } = changes;
 
     const isRoleSent = role !== undefined;
     if (isRoleSent) {
@@ -124,9 +124,6 @@ export class UsersService {
     if (isRoleChanged) {
       await this.assertRoleChangeAllowed({ row, role, actorId });
       row.role = role;
-    }
-    if (email !== undefined) {
-      row.email = normalizeEmail(email);
     }
     if (firstName !== undefined) {
       row.firstName = firstName;

@@ -26,7 +26,7 @@ import styles from './profile-edit-form.module.scss';
 // Built once: a new resolver each render is wasted work.
 const resolver = yupResolver(profileInputSchema);
 
-// The signed-in user's own name, email and role.
+// The signed-in user's own name and role. The email is shown read-only.
 export function ProfileEditForm() {
   // `data` stays while a save refetches, so the form doesn't remount.
   const { data: user, isLoading, refetch } = useCurrentUserQuery();
@@ -67,7 +67,9 @@ function ProfileEditFormLoaded({ user }: ProfileEditFormLoadedProps) {
 
   const onSubmit = useCallback(
     async (values: ProfileInput): Promise<ProfileFormResult> => {
-      const result = await updateProfile(values);
+      // The email is fixed once the user is created; the API refuses it.
+      const { firstName, lastName, role } = values;
+      const result = await updateProfile({ firstName, lastName, role });
 
       if (!isRtkApiError(result)) {
         toast.success(t('profile-saved'));
@@ -77,9 +79,6 @@ function ProfileEditFormLoaded({ user }: ProfileEditFormLoadedProps) {
       const data = 'data' in result.error ? result.error.data : undefined;
       const code = userErrorCode(data);
 
-      if (code === 'user-email-taken') {
-        return { isSaved: false, errors: { email: 'profile-email-taken' } };
-      }
       if (code === 'user-last-admin') {
         // The id is the toast's element id, which e2e tests find it by.
         toast.error(t('profile-last-admin'), { toastId: 'profile-last-admin' });

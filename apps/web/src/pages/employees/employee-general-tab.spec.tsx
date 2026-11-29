@@ -191,9 +191,9 @@ describe('EmployeeGeneralTab', () => {
 
     await waitFor(() => expect(patchRequests()).toHaveLength(1));
     await expect(patchRequests()[0].json()).resolves.toEqual({
+      // No email: it is fixed once the user is created.
       firstName: 'Ada',
       lastName: 'King',
-      email: 'ada@example.com',
       role: Role.Doctor,
     });
     await waitFor(() =>
@@ -225,21 +225,19 @@ describe('EmployeeGeneralTab', () => {
     expect(screen.queryByTestId('unsaved-changes-dialog')).toBeNull();
   });
 
-  it('marks the email when another employee already has it', async () => {
+  it('shows the email read-only to a role that may edit', async () => {
     const user = setupUser();
-    respond({ saveStatus: 409, saveCode: 'user-email-taken' });
+    respond();
     renderPage();
     await editableForm();
 
-    await user.clear(textbox('employee-email'));
-    await user.type(textbox('employee-email'), 'grace@example.com');
-    await user.click(screen.getByTestId('employee-submit'));
+    await user.type(textbox('employee-email'), 'x');
 
-    await waitFor(() =>
-      expect(textbox('employee-email').getAttribute('aria-invalid')).toBe(
-        'true',
-      ),
+    expect(textbox('employee-email').hasAttribute('readonly')).toBe(true);
+    expect((textbox('employee-email') as HTMLInputElement).value).toBe(
+      'ada@example.com',
     );
+    expect(textbox('employee-first-name').hasAttribute('readonly')).toBe(false);
   });
 
   it('explains that the last admin cannot be demoted', async () => {
@@ -251,7 +249,6 @@ describe('EmployeeGeneralTab', () => {
     await user.click(screen.getByTestId('employee-submit'));
 
     expect(await screen.findByText('employee-last-admin')).toBeTruthy();
-    expect(screen.queryByText('employee-email-taken')).toBeNull();
   });
 
   it('keeps the changes when saving fails', async () => {

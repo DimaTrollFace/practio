@@ -199,7 +199,6 @@ i18n.use(initReactI18next).init({
         'profile-save-submit': 'Save changes',
         'profile-saved': 'Changes saved.',
         'profile-save-failed': 'Could not save the changes. Try again.',
-        'profile-email-taken': 'Another user already has this email.',
         'profile-last-admin':
           'The clinic needs at least one admin. Make someone else an admin first.',
         'profile-load-failed-title': "Couldn't load your profile",

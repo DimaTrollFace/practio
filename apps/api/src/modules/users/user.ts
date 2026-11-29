@@ -29,7 +29,8 @@ export interface CreateUserInput {
 }
 
 // Only the fields given are changed.
-export type UserChanges = Partial<CreateUserInput>;
+// The email is fixed once the user is created.
+export type UserChanges = Partial<Omit<CreateUserInput, 'email'>>;
 
 // The actor is the caller. Changing a role needs permissions:write.
 export interface UpdateUserInput {

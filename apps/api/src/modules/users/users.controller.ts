@@ -86,15 +86,17 @@ export class UsersController {
     });
   }
 
-  // Any signed-in user may change their own name and email. Changing the role
-  // still needs permissions:write. Declared before ':id', which would
+  // Any signed-in user may change their own name; the email is fixed.
+  // Changing the role still needs permissions:write. Declared before ':id', which would
   // otherwise take "me" as an id.
   @Patch('me')
   @ApiOkResponse({
     type: UserListItemResponseDto,
     description: 'The caller after the change.',
   })
-  @ApiBadRequestResponse({ description: 'Invalid body.' })
+  @ApiBadRequestResponse({
+    description: 'Invalid body, or it contains an email.',
+  })
   @ApiUnauthorizedResponse({ description: 'Missing or invalid access token.' })
   @ApiForbiddenResponse({
     description: 'The role changes, and the caller lacks permissions:write.',
@@ -102,8 +104,7 @@ export class UsersController {
   @ApiNotFoundResponse({ description: 'The account no longer exists.' })
   @ApiConflictResponse({
     type: UserErrorResponseDto,
-    description:
-      'The email is already taken (`user-email-taken`), or the change would leave no admin (`user-last-admin`).',
+    description: 'The change would leave no admin (`user-last-admin`).',
   })
   updateMe(
     @Body() body: UpdateUserRequestDto,
@@ -135,7 +136,9 @@ export class UsersController {
     type: UserListItemResponseDto,
     description: 'The user after the change.',
   })
-  @ApiBadRequestResponse({ description: 'Invalid id or body.' })
+  @ApiBadRequestResponse({
+    description: 'Invalid id or body, or the body contains an email.',
+  })
   @ApiUnauthorizedResponse({ description: 'Missing or invalid access token.' })
   @ApiForbiddenResponse({
     description:
@@ -144,8 +147,7 @@ export class UsersController {
   @ApiNotFoundResponse({ description: 'No user has this id.' })
   @ApiConflictResponse({
     type: UserErrorResponseDto,
-    description:
-      'The email is already taken (`user-email-taken`), or the change would leave no admin (`user-last-admin`).',
+    description: 'The change would leave no admin (`user-last-admin`).',
   })
   update(
     @Param('id', ParseUUIDPipe) id: string,
@@ -183,7 +185,6 @@ export class UsersController {
 // Only the known fields, so nothing else in the body reaches the service.
 function toUserChanges(body: UpdateUserRequestDto): UserChanges {
   return {
-    email: body.email,
     firstName: body.firstName,
     lastName: body.lastName,
     role: body.role,

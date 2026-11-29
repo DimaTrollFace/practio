@@ -129,6 +129,7 @@ describe('ProfileGeneralTab', () => {
     expect(textbox('profile-first-name').value).toBe('Ada');
     expect(textbox('profile-last-name').value).toBe('Lovelace');
     expect(textbox('profile-email').value).toBe('ada@example.com');
+    expect(textbox('profile-email').readOnly).toBe(true);
     // Tests run in cimode, so the option label is its translation key.
     expect(combobox('profile-role').value).toBe('role-doctor');
   });
@@ -147,9 +148,9 @@ describe('ProfileGeneralTab', () => {
 
     await waitFor(() => expect(patchRequests()).toHaveLength(1));
     await expect(patchRequests()[0].json()).resolves.toEqual({
+      // No email: it is fixed once the user is created.
       firstName: 'Augusta',
       lastName: 'Lovelace',
-      email: 'ada@example.com',
       role: 'doctor',
     });
     // Saved, so there is nothing left to cancel.
@@ -174,19 +175,17 @@ describe('ProfileGeneralTab', () => {
     });
   });
 
-  it('shows a taken email under the email field', async () => {
+  it('keeps the email read-only', async () => {
     const user = setupUser();
-    respond({ saveStatus: 409, saveCode: 'user-email-taken' });
+    respond();
     await loadCurrentUser();
     renderPage();
     await form();
 
-    await user.clear(textbox('profile-email'));
-    await user.type(textbox('profile-email'), 'grace@example.com');
-    await user.click(button('profile-submit'));
+    await user.type(textbox('profile-email'), 'x');
 
-    expect(await screen.findByText('profile-email-taken')).toBeTruthy();
-    expect(button('profile-cancel').disabled).toBe(false);
+    expect(textbox('profile-email').value).toBe('ada@example.com');
+    expect(button('profile-cancel').disabled).toBe(true);
   });
 
   it('tells the last admin they cannot step down', async () => {
@@ -205,7 +204,6 @@ describe('ProfileGeneralTab', () => {
     await user.click(button('profile-submit'));
 
     expect(await screen.findByText('profile-last-admin')).toBeTruthy();
-    expect(screen.queryByText('profile-email-taken')).toBeNull();
   });
 
   it('drops the edits on Cancel', async () => {

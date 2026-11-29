@@ -508,8 +508,6 @@ export interface components {
       message: string;
     };
     UpdateUserRequestDto: {
-      /** Format: email */
-      email?: string;
       firstName?: string;
       lastName?: string;
       role?: components['schemas']['Role'];
@@ -1347,7 +1345,7 @@ export interface operations {
           'application/json': components['schemas']['UserListItemResponseDto'];
         };
       };
-      /** @description Invalid body. */
+      /** @description Invalid body, or it contains an email. */
       400: {
         headers: {
           [name: string]: unknown;
@@ -1375,7 +1373,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description The email is already taken (`user-email-taken`), or the change would leave no admin (`user-last-admin`). */
+      /** @description The change would leave no admin (`user-last-admin`). */
       409: {
         headers: {
           [name: string]: unknown;
@@ -1517,7 +1515,7 @@ export interface operations {
           'application/json': components['schemas']['UserListItemResponseDto'];
         };
       };
-      /** @description Invalid id or body. */
+      /** @description Invalid id or body, or the body contains an email. */
       400: {
         headers: {
           [name: string]: unknown;
@@ -1545,7 +1543,7 @@ export interface operations {
         };
         content?: never;
       };
-      /** @description The email is already taken (`user-email-taken`), or the change would leave no admin (`user-last-admin`). */
+      /** @description The change would leave no admin (`user-last-admin`). */
       409: {
         headers: {
           [name: string]: unknown;

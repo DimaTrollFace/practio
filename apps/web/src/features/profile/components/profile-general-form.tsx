@@ -109,9 +109,11 @@ export function ProfileGeneralForm({
             control={control}
             name="email"
             render={(renderProps) => (
+              // Fixed once the user is created: shown, never sent.
               <Input
                 {...getFieldProps(renderProps)}
-                readOnly={isLocked}
+                readOnly
+                disableClearable
                 required
                 type="email"
                 autoComplete="email"

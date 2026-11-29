@@ -230,19 +230,24 @@ describe('PATCH /api/users/:id', () => {
     expect(response.status).toBe(403);
   });
 
-  it("rejects another employee's email", async () => {
-    const first = await createOk();
-    const second = await createOk();
+  // The email is fixed once the user is created.
+  it('rejects an email and keeps the stored one', async () => {
+    const created = await createOk();
 
     const response = await usersRequest({
       method: 'PATCH',
-      path: `/${second.id}`,
+      path: `/${created.id}`,
       accessToken: tokens.admin,
-      body: { email: first.email },
+      body: { email: `moved-${randomUUID()}@example.com` },
     });
 
-    expect(response.status).toBe(409);
-    expect(response.body).toMatchObject({ code: 'user-email-taken' });
+    expect(response.status).toBe(400);
+    const found = await usersRequest({
+      method: 'GET',
+      path: `/${created.id}`,
+      accessToken: tokens.admin,
+    });
+    expect(found.body).toMatchObject({ email: created.email });
   });
 
   it.each([
@@ -342,14 +347,20 @@ describe('PATCH /api/users/me', () => {
     },
   );
 
-  it("rejects another user's email", async () => {
+  // A stolen access token must not be able to redirect password resets.
+  it('rejects an email and keeps the stored one', async () => {
     const response = await updateMe(
-      { email: actors.admin.email },
+      { email: `mallory-${randomUUID()}@example.com` },
       tokens.doctor,
     );
 
-    expect(response.status).toBe(409);
-    expect(response.body).toMatchObject({ code: 'user-email-taken' });
+    expect(response.status).toBe(400);
+    const found = await usersRequest({
+      method: 'GET',
+      path: `/${actors.doctor.id}`,
+      accessToken: tokens.admin,
+    });
+    expect(found.body).toMatchObject({ email: actors.doctor.email });
   });
 
   it('rejects a field the API does not accept', async () => {

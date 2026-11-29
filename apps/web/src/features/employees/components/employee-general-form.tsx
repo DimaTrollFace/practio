@@ -23,6 +23,8 @@ export interface EmployeeGeneralFormProps
   extends Omit<ComponentProps<'form'>, 'onSubmit'> {
   onSubmit: (values: EmployeeInput) => Promise<EmployeeFormResult>;
   readOnly?: boolean;
+  /** On edit: the email is fixed once the user is created. */
+  isEmailReadOnly?: boolean;
 }
 
 // The General tab's fields, shared by create and edit.
@@ -32,6 +34,7 @@ export interface EmployeeGeneralFormProps
 export function EmployeeGeneralForm({
   onSubmit,
   readOnly = false,
+  isEmailReadOnly = false,
   children,
   ...rest
 }: EmployeeGeneralFormProps) {
@@ -42,6 +45,7 @@ export function EmployeeGeneralForm({
   const { control, handleSubmit, formState, reset, setError } =
     useFormContext<EmployeeInput>();
   const isLocked = readOnly || formState.isSubmitting;
+  const isEmailLocked = isLocked || isEmailReadOnly;
 
   const submit = handleSubmit(async (values) => {
     const result = await onSubmit(values);
@@ -111,7 +115,8 @@ export function EmployeeGeneralForm({
             render={(renderProps) => (
               <Input
                 {...getFieldProps(renderProps)}
-                readOnly={isLocked}
+                readOnly={isEmailLocked}
+                disableClearable={isEmailReadOnly}
                 required
                 type="email"
                 autoComplete="off"

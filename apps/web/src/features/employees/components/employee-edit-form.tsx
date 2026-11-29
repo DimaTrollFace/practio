@@ -104,15 +104,15 @@ function EmployeeEditFormLoaded({
 
   const onSubmit = useCallback(
     async (values: EmployeeInput): Promise<EmployeeFormResult> => {
-      const result = await updateEmployee({ id: employee.id, body: values });
+      // The email is fixed once the user is created; the API refuses it.
+      const { firstName, lastName, role } = values;
+      const body = { firstName, lastName, role };
+      const result = await updateEmployee({ id: employee.id, body });
 
       if (isRtkApiError(result)) {
         const data = 'data' in result.error ? result.error.data : undefined;
         const code = userErrorCode(data);
 
-        if (code === 'user-email-taken') {
-          return { isSaved: false, errors: { email: 'employee-email-taken' } };
-        }
         if (code === 'user-last-admin') {
           // The id is the toast's element id, which e2e tests find it by.
           toast.error(t('employee-last-admin'), {
@@ -133,7 +133,12 @@ function EmployeeEditFormLoaded({
 
   return (
     <FormProvider {...form}>
-      <EmployeeGeneralForm id={formId} onSubmit={onSubmit} readOnly={readOnly}>
+      <EmployeeGeneralForm
+        id={formId}
+        onSubmit={onSubmit}
+        readOnly={readOnly}
+        isEmailReadOnly
+      >
         <InnerPageFooter>
           <Grid container spacing={1.2} sx={{ width: '100%' }}>
             <Grid size={{ xs: 6, sm: 'auto' }}>

@@ -7,8 +7,12 @@ function toDto(body: Record<string, unknown>): UpdateUserRequestDto {
   return plainToInstance(UpdateUserRequestDto, body);
 }
 
+// The same options as the global ValidationPipe in main.ts.
 async function invalidFields(body: Record<string, unknown>) {
-  const errors = await validate(toDto(body));
+  const errors = await validate(toDto(body), {
+    whitelist: true,
+    forbidNonWhitelisted: true,
+  });
   return errors.map((error) => error.property);
 }
 
@@ -22,19 +26,23 @@ describe('UpdateUserRequestDto', () => {
   });
 
   it('trims the fields it is given', async () => {
-    const dto = toDto({ email: ' ada@example.com ', lastName: ' Lovelace ' });
+    const dto = toDto({ firstName: ' Ada ', lastName: ' Lovelace ' });
 
-    expect(dto).toMatchObject({
-      email: 'ada@example.com',
-      lastName: 'Lovelace',
-    });
-    expect(dto.firstName).toBeUndefined();
+    expect(dto).toMatchObject({ firstName: 'Ada', lastName: 'Lovelace' });
+    expect(dto.role).toBeUndefined();
   });
 
   // Every rule comes from the create DTO (PartialType), tested there. One
   // case shows the rules still apply to a field that is given.
   it('keeps the create rules for the fields it is given', async () => {
-    await expect(invalidFields({ email: 'not-an-email' })).resolves.toEqual([
+    await expect(invalidFields({ firstName: '' })).resolves.toEqual([
+      'firstName',
+    ]);
+  });
+
+  // The email is fixed once the user is created.
+  it('rejects an email', async () => {
+    await expect(invalidFields({ email: 'ada@example.com' })).resolves.toEqual([
       'email',
     ]);
   });

@@ -216,18 +216,6 @@ describe('UsersService', () => {
       ).resolves.toMatchObject({ firstName: 'Ada', lastName: 'King' });
     });
 
-    it('stores a new email in its normalized form', async () => {
-      const created = await service.create(input);
-
-      const updated = await service.update({
-        id: created.id,
-        changes: { email: ' Ada.King@Example.com' },
-        actorId: admin.id,
-      });
-
-      expect(updated.email).toBe('ada.king@example.com');
-    });
-
     it('keeps the password hash', async () => {
       const { id } = await service.create(input);
       const before = await repository.findOneByOrFail({ id });
@@ -240,38 +228,6 @@ describe('UsersService', () => {
 
       const after = await repository.findOneByOrFail({ id });
       expect(after.passwordHash).toBe(before.passwordHash);
-    });
-
-    it('accepts its own email back', async () => {
-      const created = await service.create(input);
-
-      await expect(
-        service.update({
-          id: created.id,
-          changes: { email: created.email },
-          actorId: admin.id,
-        }),
-      ).resolves.toEqual(created);
-    });
-
-    it("rejects another user's email", async () => {
-      await service.create(input);
-      const grace = await service.create({
-        ...input,
-        email: 'grace@example.com',
-      });
-
-      await expectConflict({
-        action: service.update({
-          id: grace.id,
-          changes: { email: 'ADA.LOVELACE@example.com' },
-          actorId: admin.id,
-        }),
-        code: UserErrorCode.EmailTaken,
-      });
-      await expect(
-        repository.findOneByOrFail({ id: grace.id }),
-      ).resolves.toMatchObject({ email: 'grace@example.com' });
     });
 
     it('throws not found for an unknown id', async () => {
