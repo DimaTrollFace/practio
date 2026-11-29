@@ -235,7 +235,7 @@ The e2e suites drop and recreate their database before each run, so they also pr
 
 ## Deploy
 
-Production runs with Docker Compose on one server: Caddy for HTTPS and the web app, plus the API and Postgres. CI builds the images and pushes them to GHCR (`ghcr.io/dimatrollface/practio-{api,web,tools}`); the server only pulls and starts them, so a 1 GB VM is enough. Every push to `main` that passes CI deploys automatically, and a rollback is one tag change. See [docs/deploy.md](docs/deploy.md) for the server setup and the one-time GitHub configuration.
+Production runs with Docker Compose on one server: Caddy for HTTPS and the web app, plus the API and Postgres. CI builds the images and pushes them to GHCR (`ghcr.io/dimatrollface/practio-{api,web,tools}`); the server only pulls and starts them, so a 1 GB VM is enough. The production settings live in the `production` environment on GitHub (secrets and variables); each deploy copies just the compose file and a generated `.env.prod` to the server. Every push to `main` that passes CI deploys automatically, and a rollback is one tag change. See [docs/deploy.md](docs/deploy.md) for the server setup and the one-time GitHub configuration.
 
 ### Run the production stack locally
 

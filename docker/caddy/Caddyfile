@@ -1,6 +1,8 @@
-# DOMAIN comes from .env.prod. Caddy gets an HTTPS certificate for it
-# from Let's Encrypt and renews it on its own.
-{$DOMAIN} {
+# WEB_ORIGIN comes from .env.prod, e.g. https://practio.example.com.
+# Caddy serves that address and gets an HTTPS certificate for its host from
+# Let's Encrypt (or its own local one for https://localhost), renewing it
+# on its own.
+{$WEB_ORIGIN} {
 	encode zstd gzip
 
 	# The API. Its routes all start with /api, including Swagger at /api/docs.

@@ -1,9 +1,8 @@
-# Production stack for one server. Settings come from .env.prod
-# (copy .env.prod.example). Runbook: docs/deploy.md.
+# Production stack for one server. Runbook: docs/deploy.md.
 #
 # CI builds the images and pushes them to GHCR, tagged with the commit SHA.
-# The server only pulls and starts them; IMAGE_TAG in .env.prod picks the
-# version (the deploy job writes it):
+# On every deploy it copies this file and a generated .env.prod (settings from
+# the production environment on GitHub, plus IMAGE_TAG) to the server, then:
 #   docker compose -f docker-compose.prod.yml --env-file .env.prod pull api web
 #   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --no-build
 #
@@ -18,7 +17,7 @@ x-database-env: &database-env
   DB_HOST: postgres
   DB_PORT: 5432
   DB_USER: ${DB_USER:-practio}
-  DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env.prod}
+  DB_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the production settings}
   DB_NAME: ${DB_NAME:-practio}
 
 services:
@@ -27,7 +26,7 @@ services:
     restart: unless-stopped
     environment:
       POSTGRES_USER: ${DB_USER:-practio}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env.prod}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in the production settings}
       POSTGRES_DB: ${DB_NAME:-practio}
     # No ports: only the API reaches the database, over the compose network.
     volumes:
@@ -53,7 +52,7 @@ services:
       PORT: 3000
       # Caddy is one proxy hop in front, so req.ip is the visitor's address.
       TRUST_PROXY: 1
-      WEB_ORIGIN: https://${DOMAIN:?Set DOMAIN in .env.prod}
+      WEB_ORIGIN: ${WEB_ORIGIN:?Set WEB_ORIGIN in the production settings}
     depends_on:
       postgres:
         condition: service_healthy
@@ -66,7 +65,8 @@ services:
       target: web
     restart: unless-stopped
     environment:
-      DOMAIN: ${DOMAIN:?Set DOMAIN in .env.prod}
+      # Caddy's site address: it serves this URL and gets its certificate.
+      WEB_ORIGIN: ${WEB_ORIGIN:?Set WEB_ORIGIN in the production settings}
     ports:
       - '80:80'
       - '443:443'

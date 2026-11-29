@@ -1,47 +1,77 @@
 # Deployment
 
-Single-host Docker Compose stack. CI builds the images and pushes them to GitHub Container Registry (GHCR); the server only pulls and runs them.
+Single-host Docker Compose stack. CI builds the images and pushes them to GitHub Container Registry (GHCR). The settings live in the `production` environment on GitHub. On every deploy, CI copies two files to the server and restarts the stack, so the server holds nothing else.
 
 ```
 push to main ─▶ CI: checks, e2e ─▶ build images ─▶ ghcr.io/dimatrollface/practio-*:<sha>
                                                               │
-server: git reset to <sha>, docker compose pull && up ◀───────┘
+CI copies docker-compose.prod.yml + .env.prod ─▶ server: docker compose pull && up
 
 :443 ──▶ web (Caddy) ──/api/*──▶ api (NestJS :3000) ──▶ postgres (volume)
               └─ /* ──▶ SPA (index.html fallback)
 ```
 
-| Service    | Image                                 | Built from                  | Notes                                                                                             |
-| ---------- | ------------------------------------- | --------------------------- | ------------------------------------------------------------------------------------------------- |
-| `web`      | `ghcr.io/dimatrollface/practio-web`   | `docker/Dockerfile#web`     | Caddy: automatic Let's Encrypt TLS for `DOMAIN`, serves `apps/web/dist`, proxies `/api`           |
-| `api`      | `ghcr.io/dimatrollface/practio-api`   | `docker/Dockerfile#api`     | Webpack bundle plus pruned production deps (`nx run @practio/api:prune`); runs migrations on boot |
-| `postgres` | `postgres:17-alpine`                  |                             | Internal network only; data in the `postgres-data` volume                                         |
-| `seed`     | `ghcr.io/dimatrollface/practio-tools` | `docker/Dockerfile#builder` | `tools` profile, one-off demo data                                                                |
+| Service    | Image                                 | Built from                  | Notes                                                                                                |
+| ---------- | ------------------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `web`      | `ghcr.io/dimatrollface/practio-web`   | `docker/Dockerfile#web`     | Caddy: automatic Let's Encrypt TLS for the `WEB_ORIGIN` host, serves `apps/web/dist`, proxies `/api` |
+| `api`      | `ghcr.io/dimatrollface/practio-api`   | `docker/Dockerfile#api`     | Webpack bundle plus pruned production deps (`nx run @practio/api:prune`); runs migrations on boot    |
+| `postgres` | `postgres:17-alpine`                  |                             | Internal network only; data in the `postgres-data` volume                                            |
+| `seed`     | `ghcr.io/dimatrollface/practio-tools` | `docker/Dockerfile#builder` | `tools` profile, one-off demo data                                                                   |
 
-Every image is tagged with the commit SHA and `latest`. Because nothing is built on the server, a small VM is enough: 1 GB of RAM plus 2 GB of swap (for example a Hetzner CPX02).
+Every image is tagged with the commit SHA and `latest`. Because nothing is built on the server, a small VM is enough: 1 GB of RAM plus 1–2 GB of swap.
+
+What's on the server:
+
+```
+/opt/practio/
+  docker-compose.prod.yml   copied by CI on every deploy
+  .env.prod                 written by CI on every deploy, from the GitHub settings
+```
 
 ## Configuration
 
-`cp .env.prod.example .env.prod`. Required: `DOMAIN`, `DB_PASSWORD`, `JWT_ACCESS_SECRET` and `JWT_REFRESH_SECRET`. Compose refuses to start without the first two, and the API validates all its settings at startup (`apps/api/src/shared/config/environment.ts`). Compose sets `NODE_ENV=production`, `TRUST_PROXY=1` and `WEB_ORIGIN=https://$DOMAIN`. With `SMTP_HOST` empty, password reset links go to the API log.
+All settings are stored in the `production` environment on GitHub (Settings → Environments → `production`). Passwords and keys are **secrets**: GitHub hides them and never shows them again. Plain settings are **variables**. `.env.prod.example` lists every setting with a description, in the same sections as `.env.example` (local development) and `docker/local-prod.env` (the local production stack).
 
-`IMAGE_TAG` picks the image version. The deploy job writes it into `.env.prod`; without it, compose uses `latest`.
+| Name                         | Kind     | Required | Value                                                                                              |
+| ---------------------------- | -------- | -------- | -------------------------------------------------------------------------------------------------- |
+| `WEB_ORIGIN`                 | variable | yes      | The public URL without a trailing slash: `https://<your-domain>` or `https://<server-ip>.sslip.io` |
+| `DB_PASSWORD`                | secret   | yes      | `openssl rand -hex 24`                                                                             |
+| `JWT_ACCESS_SECRET`          | secret   | yes      | `openssl rand -hex 32`                                                                             |
+| `JWT_REFRESH_SECRET`         | secret   | yes      | `openssl rand -hex 32`, different from the access one                                              |
+| `PASSWORD_RESET_TTL_SECONDS` | variable | no       | How long a reset link works, in seconds; default `1800`                                            |
+| `MAIL_FROM`                  | variable | no       | Sender, e.g. `Practio <no-reply@example.com>`                                                      |
+| `SMTP_HOST`                  | variable | no       | Without it, password reset links go to the API log                                                 |
+| `SMTP_PORT`                  | variable | no       | Default `587`                                                                                      |
+| `SMTP_SECURE`                | variable | no       | `true` for port 465                                                                                |
+| `SMTP_USER`                  | variable | no       |                                                                                                    |
+| `SMTP_PASSWORD`              | secret   | no       |                                                                                                    |
+| `DEPLOY_HOST`                | secret   | yes      | Server IP or hostname. Until it is set, the deploy is skipped                                      |
+| `DEPLOY_USER`                | secret   | yes      | SSH user, `deploy`                                                                                 |
+| `DEPLOY_SSH_KEY`             | secret   | yes      | The private deploy key (see [One-time setup](#one-time-setup))                                     |
+| `DEPLOY_PATH`                | secret   | yes      | Folder on the server, `/opt/practio`                                                               |
+| `DEPLOY_PORT`                | secret   | no       | When SSH doesn't listen on 22                                                                      |
+
+The deploy job writes these into `.env.prod`, together with `IMAGE_TAG` (the commit it deploys). Compose sets `NODE_ENV=production` and `TRUST_PROXY=1`, and `DB_USER` and `DB_NAME` default to `practio`. The API validates all its settings at startup (`apps/api/src/shared/config/environment.ts`).
+
+**Keep a copy of the secrets somewhere safe**, such as a password manager. GitHub can't show them again, and `DB_PASSWORD` must stay the same: Postgres keeps the password it was created with, so a new value locks the API out of the existing database.
+
+**To change a setting**, edit it on GitHub and re-run the latest deploy (Actions → the run → Re-run jobs). Edits made directly in `.env.prod` on the server are overwritten by the next deploy.
 
 ## Commands
 
-On the server (no Node.js needed):
+On the server, as `deploy` (no Node.js needed):
 
 ```sh
+cd /opt/practio
 alias dc='docker compose -f docker-compose.prod.yml --env-file .env.prod'
 
-dc pull api web && dc up -d --no-build   # start or update to IMAGE_TAG
-dc --profile tools run --rm seed         # demo data; re-run to shift dates to today
+dc ps                                    # containers and their status
 dc logs -f api
+dc --profile tools run --rm seed         # demo data; re-run to shift dates to today
 dc exec postgres pg_dump -U practio practio > backup.sql
 ```
 
-The same commands are available as `npm run prod:up`, `prod:down`, `prod:logs` and `prod:seed`.
-
-**Rollback:** set `IMAGE_TAG=<an older commit SHA>` in `.env.prod`, then `dc pull api web && dc up -d --no-build`. The next deploy sets it back to the newest commit. Migrations aren't reverted automatically.
+**Rollback:** in Actions, open the run of an older commit on `main` and re-run its `deploy` job. It writes that commit's `IMAGE_TAG` and starts its images. Migrations aren't reverted automatically.
 
 **Nightly demo reset** (optional, for a public demo): re-run the seed every night so the demo clinic's appointments stay on current dates and visitors' edits disappear. As the deploy user, `crontab -e`:
 
@@ -55,76 +85,53 @@ The same commands are available as `npm run prod:up`, `prod:down`, `prod:logs` a
 
 1. `checks` and `e2e` run the tests.
 2. `publish` builds the `api`, `web` and `tools` images and pushes them to GHCR, tagged with the commit SHA.
-3. `deploy` connects to the server over SSH and runs:
+3. `deploy` writes `.env.prod` from the GitHub settings, copies it and `docker-compose.prod.yml` to the server over SCP, and runs there:
 
    ```sh
    cd "$DEPLOY_PATH"
-   git fetch origin main
-   git reset --hard <the commit this run tested>   # compose file and Caddyfile
-   # writes IMAGE_TAG=<that commit> into .env.prod
    docker image prune -af   # frees the old seed image first; a 10 GB disk can't hold two sets
    docker compose -f docker-compose.prod.yml --env-file .env.prod --profile tools pull api web seed
-   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --no-build
+   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --no-build --remove-orphans
    # removes images of older commits, so the disk doesn't fill up
    ```
 
-   Then it requests `$DEPLOY_URL/api/docs` and fails if the site doesn't answer.
+   Then it requests `$WEB_ORIGIN/api/docs` and fails if the site doesn't answer.
 
 - Each run deploys the images of the commit it tested, not whatever `main` points to later.
 - A newer push to `main` cancels the older run's checks and publish, and with them its deploy. A deploy that has started is never cancelled, and deploys never overlap.
 - Pushes to other branches never publish or deploy.
-- Until `DEPLOY_HOST` is set, the job skips the deploy and passes. Once it is set, a missing `DEPLOY_USER`, `DEPLOY_SSH_KEY`, `DEPLOY_PATH` or `DEPLOY_URL` fails the job with a list of what's missing.
+- Until `DEPLOY_HOST` is set, the job skips the deploy and passes. Once it is set, any missing required setting fails the job with a list of what's missing.
 
 ### One-time setup
 
-1. **Create the server**: Ubuntu 24.04, at least 1 GB of RAM, your SSH key, and a firewall that allows TCP 22, 80 and 443 and UDP 443.
-2. **Prepare it** as root:
+1. **Create the server**: Ubuntu, at least 1 GB of RAM, your SSH key, and a firewall that allows TCP 22, 80 and 443 and UDP 443.
+2. **Prepare it** as root. That's all the server needs: Docker, a user and an empty folder.
 
    ```sh
-   adduser deploy
+   adduser --disabled-password --gecos "" deploy
    curl -fsSL https://get.docker.com | sh
    usermod -aG docker deploy
-   # 2 GB of swap, for spikes such as the seed
-   fallocate -l 2G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
+   # 1-2 GB of swap, for spikes such as the seed
+   fallocate -l 1G /swapfile && chmod 600 /swapfile && mkswap /swapfile && swapon /swapfile
    echo '/swapfile none swap sw 0 0' >> /etc/fstab
    mkdir -p /opt/practio && chown deploy:deploy /opt/practio
    ```
 
-3. **As `deploy`**, clone the repository into the deploy folder and create `.env.prod` there, as in [Configuration](#configuration):
-
-   ```sh
-   git clone https://github.com/DimaTrollFace/practio.git /opt/practio
-   cd /opt/practio && cp .env.prod.example .env.prod
-   ```
-
-   `git reset --hard` never touches `.env.prod`, because it is gitignored. Don't start the stack yet: the images exist only after the first `publish`.
-
-4. **Create a deploy-only SSH key** on your own machine, with no passphrase, and install it for the deploy user:
+3. **Create a deploy-only SSH key** on your own machine, with no passphrase, and install it for the deploy user:
 
    ```sh
    ssh-keygen -t ed25519 -C "practio-deploy" -f practio-deploy -N ""
    ssh-copy-id -i practio-deploy.pub deploy@<server-ip>
    ```
 
-5. **In GitHub**, go to Settings → Environments → New environment, and create an environment named `production`. Under _Deployment branches and tags_, choose _Selected branches_ and add `main`.
-6. **Add these as environment secrets** of `production`:
-
-   | Secret           | Value                                                       |
-   | ---------------- | ----------------------------------------------------------- |
-   | `DEPLOY_HOST`    | Server IP or hostname                                       |
-   | `DEPLOY_USER`    | SSH user, `deploy`                                          |
-   | `DEPLOY_SSH_KEY` | Contents of the private key file `practio-deploy`           |
-   | `DEPLOY_PATH`    | Repository folder on the server, for example `/opt/practio` |
-   | `DEPLOY_URL`     | Public URL without a trailing slash, `https://<DOMAIN>`     |
-   | `DEPLOY_PORT`    | Optional, when SSH doesn't listen on 22                     |
-
-7. Delete the local copy of the private key once it's saved in GitHub.
-8. **Push to `main`** (or re-run the latest workflow from the Actions tab). The packages are linked to this public repository and public too, so the server pulls them without logging in. If the repository is ever made private, the packages become private with it, and the server needs `docker login ghcr.io` with a token that has `read:packages`.
-9. Optionally, load the demo data once (`dc --profile tools run --rm seed`) and add the nightly reset.
+4. **In GitHub**, go to Settings → Environments → New environment, and create an environment named `production`. Under _Deployment branches and tags_, choose _Selected branches_ and add `main`.
+5. **Add the secrets and variables** from [Configuration](#configuration). The private key goes into `DEPLOY_SSH_KEY`; then delete the local copy.
+6. **Push to `main`** (or re-run the latest workflow from the Actions tab). The deploy copies the files, pulls the images and starts the stack. The packages are linked to this public repository and public too, so the server pulls them without logging in. If the repository is ever made private, the packages become private with it, and the server needs `docker login ghcr.io` with a token that has `read:packages`.
+7. Optionally, load the demo data once (`dc --profile tools run --rm seed` on the server) and add the nightly reset.
 
 ## Notes
 
 - Auth cookies are `Secure` in production, so the app must be served over HTTPS.
 - Ports 80 and 443 (TCP) and 443 (UDP) must be reachable for the ACME challenge and HTTP/3. Postgres is never published.
-- Without a domain, `<ip>.sslip.io` works as `DOMAIN` and still gets a valid certificate.
+- Without a domain, `<ip>.sslip.io` works as the host (`WEB_ORIGIN=https://<ip>.sslip.io`) and still gets a valid certificate.
 - To build and run the same stack on your own machine, use `npm run prod:local:up` (see the README).
