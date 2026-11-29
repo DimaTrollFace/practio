@@ -18,7 +18,12 @@ import { SchedulesModule } from '../modules/schedules/schedules.module';
 import { UsersModule } from '../modules/users/users.module';
 import { Environment, validateEnvironment } from '../shared/config/environment';
 import { DatabaseModule } from '../shared/database/database.module';
-import { outsideGroup, userOrIpTracker } from '../shared/throttle';
+import {
+  LOGIN_EMAIL_IP_LIMIT,
+  LOGIN_EMAIL_LIMIT,
+  outsideGroup,
+  userOrIpTracker,
+} from '../shared/throttle';
 
 @Module({
   imports: [
@@ -56,10 +61,19 @@ import { outsideGroup, userOrIpTracker } from '../shared/throttle';
               limit: ipLimit,
               skipIf: checkIsOutsideLogin,
             },
+            // One client guessing at one account. Keyed by email and IP, so
+            // an attacker's failures do not lock the owner out.
+            {
+              name: 'login-email-ip',
+              ttl: 900_000,
+              limit: LOGIN_EMAIL_IP_LIMIT,
+              skipIf: checkIsOutsideLogin,
+            },
+            // A ceiling per account for guesses spread over many IPs.
             {
               name: 'login-email',
               ttl: 900_000,
-              limit: 5,
+              limit: LOGIN_EMAIL_LIMIT,
               skipIf: checkIsOutsideLogin,
             },
             {

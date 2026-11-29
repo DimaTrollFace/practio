@@ -39,7 +39,11 @@ import { InvalidRefreshTokenError } from '../../../domain/errors/invalid-refresh
 import { AuthExceptionFilter } from './auth-exception.filter';
 import { CurrentUser } from '../../../../../shared/current-user';
 import { Public } from '../../../../../shared/public.decorator';
-import { ThrottleGroup, userOrIpTracker } from '../../../../../shared/throttle';
+import {
+  LOGIN_EMAIL_IP_LIMIT,
+  ThrottleGroup,
+  userOrIpTracker,
+} from '../../../../../shared/throttle';
 import { AuthErrorResponseDto } from './dto/auth-error.response.dto';
 import { ChangePasswordRequestDto } from './dto/change-password.request.dto';
 import { CurrentUserResponseDto } from './dto/current-user.response.dto';
@@ -51,7 +55,7 @@ import {
 import { LoginRequestDto } from './dto/login.request.dto';
 import { ResetPasswordRequestDto } from './dto/reset-password.request.dto';
 import { LoginResponseDto } from './dto/login.response.dto';
-import { loginTracker } from './login-throttler';
+import { loginEmailIpTracker, loginTracker } from './login-throttler';
 
 const REFRESH_TOKEN_COOKIE = 'refreshToken';
 
@@ -99,10 +103,14 @@ export class AuthController {
   @Post('change-password')
   @ApiBearerAuth()
   @HttpCode(HttpStatus.NO_CONTENT)
-  // The login limits, but the per-email one counts per user, so a stolen
-  // access token cannot guess the current password quickly.
+  // The login limits, but the per-email one counts per user at the strict
+  // limit of 5, so a stolen access token cannot guess the current password
+  // quickly. The body has no email, so the email-and-IP limit is skipped.
   @ThrottleGroup('login')
-  @Throttle({ 'login-email': { getTracker: userOrIpTracker } })
+  @Throttle({
+    'login-email': { limit: LOGIN_EMAIL_IP_LIMIT, getTracker: userOrIpTracker },
+  })
+  @SkipThrottle({ 'login-email-ip': true })
   @ApiNoContentResponse({
     description:
       'Password changed. Other devices lose their refresh sessions; their ' +
@@ -137,7 +145,10 @@ export class AuthController {
   @Public()
   @HttpCode(HttpStatus.OK)
   @ThrottleGroup('login')
-  @Throttle({ 'login-email': { getTracker: loginTracker } })
+  @Throttle({
+    'login-email-ip': { getTracker: loginEmailIpTracker },
+    'login-email': { getTracker: loginTracker },
+  })
   @ApiOkResponse({
     type: LoginResponseDto,
     description:

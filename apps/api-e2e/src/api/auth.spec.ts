@@ -171,7 +171,8 @@ describe('auth session', () => {
   });
 });
 
-// Login allows 5 attempts per email every 15 minutes. The per-IP limit is
+// Login allows 5 attempts per email from one IP every 15 minutes (and 30 per
+// email from all IPs). The per-IP limit is
 // raised for e2e (THROTTLE_IP_LIMIT), so only the email limit is exercised.
 describe('rejected auth requests', () => {
   it('rejects a wrong password without setting a cookie', async () => {
@@ -286,7 +287,7 @@ describe('rejected auth requests', () => {
     expect(response.status).toBe(204);
   });
 
-  it('rejects the sixth login for one email', async () => {
+  it('rejects the sixth login for one email from one IP', async () => {
     const email = `limited-${randomUUID()}@example.com`;
 
     for (let attempt = 0; attempt < 5; attempt += 1) {

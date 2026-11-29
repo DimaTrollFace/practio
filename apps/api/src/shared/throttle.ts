@@ -2,6 +2,11 @@ import { type ExecutionContext, SetMetadata } from '@nestjs/common';
 
 export const THROTTLE_GROUP_KEY = 'throttleGroup';
 
+// Login attempts per 15 minutes for one email from one IP.
+export const LOGIN_EMAIL_IP_LIMIT = 5;
+// Login attempts per 15 minutes for one email from all IPs together.
+export const LOGIN_EMAIL_LIMIT = 30;
+
 /** Routes that share the stricter 15-minute auth limits. */
 export type ThrottleGroup = 'login' | 'reset';
 
