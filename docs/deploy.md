@@ -62,6 +62,7 @@ The same commands are available as `npm run prod:up`, `prod:down`, `prod:logs` a
    git fetch origin main
    git reset --hard <the commit this run tested>   # compose file and Caddyfile
    # writes IMAGE_TAG=<that commit> into .env.prod
+   docker image prune -af   # frees the old seed image first; a 10 GB disk can't hold two sets
    docker compose -f docker-compose.prod.yml --env-file .env.prod --profile tools pull api web seed
    docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --no-build
    # removes images of older commits, so the disk doesn't fill up

@@ -242,6 +242,9 @@ jobs:
             sed -i '/^IMAGE_TAG=/d' .env.prod
             echo "IMAGE_TAG=${{ github.sha }}" >> .env.prod
             compose="docker compose -f docker-compose.prod.yml --env-file .env.prod"
+            # Free disk before pulling: drop images no container uses (the
+            # previous seed image). A 10 GB disk can't hold two sets at once.
+            docker image prune -af
             $compose --profile tools pull api web seed
             $compose up -d --no-build
             # Keep only this commit's images; older SHAs would fill the disk.
