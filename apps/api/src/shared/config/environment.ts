@@ -13,8 +13,10 @@ import {
   IsPositive,
   IsString,
   IsUrl,
+  ValidateBy,
   ValidateIf,
   validateSync,
+  ValidationArguments,
   ValidationError,
 } from 'class-validator';
 
@@ -41,6 +43,34 @@ function parseBoolean({ value }: TransformFnParams): unknown {
 
 function checkIsSmtpUserSet(environment: Environment): boolean {
   return environment.SMTP_USER !== undefined;
+}
+
+// `openssl rand -hex 32` gives 64 characters, well above this.
+export const MIN_PRODUCTION_SECRET_LENGTH = 32;
+
+function checkIsSecretLongEnough(
+  value: unknown,
+  args: ValidationArguments,
+): boolean {
+  const environment = args.object as Environment;
+  const isProduction = environment.NODE_ENV === NodeEnvironment.Production;
+  if (!isProduction) return true;
+  if (typeof value !== 'string') return false;
+
+  return value.length >= MIN_PRODUCTION_SECRET_LENGTH;
+}
+
+// A short signing secret can be guessed offline from any token. Development
+// and tests accept any non-empty string, so only production checks the length.
+function IsProductionSecret(): PropertyDecorator {
+  return ValidateBy({
+    name: 'isProductionSecret',
+    validator: {
+      validate: checkIsSecretLongEnough,
+      defaultMessage: (args) =>
+        `${args?.property} must be at least ${MIN_PRODUCTION_SECRET_LENGTH} characters in production`,
+    },
+  });
 }
 
 // The connection settings. The migration CLI and the seed check only these.
@@ -84,10 +114,12 @@ export class Environment extends DatabaseEnvironment {
 
   @IsString()
   @IsNotEmpty()
+  @IsProductionSecret()
   JWT_ACCESS_SECRET!: string;
 
   @IsString()
   @IsNotEmpty()
+  @IsProductionSecret()
   JWT_REFRESH_SECRET!: string;
 
   @IsUrl({ require_tld: false, require_protocol: true })

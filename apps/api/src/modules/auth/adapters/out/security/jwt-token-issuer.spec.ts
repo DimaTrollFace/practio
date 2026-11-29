@@ -321,6 +321,38 @@ describe('JwtTokenIssuer', () => {
     await expect(createIssuer().readAccess(token)).resolves.toBeNull();
   });
 
+  it('signs both tokens with HS256', async () => {
+    const tokens = await createIssuer().issue({ user: buildAuthUser() });
+    const accessHeader = jwt.decode(tokens.accessToken, { complete: true });
+    const refreshHeader = jwt.decode(tokens.refreshToken, { complete: true });
+
+    expect(accessHeader.header.alg).toBe('HS256');
+    expect(refreshHeader.header.alg).toBe('HS256');
+  });
+
+  it('returns null for an access token signed with another algorithm', async () => {
+    const token = await jwt.signAsync(
+      {
+        sub: 'user-1',
+        email: 'ada@example.com',
+        role: 'admin',
+        type: 'access',
+      },
+      { secret: ACCESS_SECRET, algorithm: 'HS512', expiresIn: 60 },
+    );
+
+    await expect(createIssuer().readAccess(token)).resolves.toBeNull();
+  });
+
+  it('returns null for a refresh token signed with another algorithm', async () => {
+    const token = await jwt.signAsync(
+      { sub: 'user-1', type: 'refresh' },
+      { secret: REFRESH_SECRET, algorithm: 'HS512', expiresIn: 60 },
+    );
+
+    await expect(createIssuer().read(token)).resolves.toBeNull();
+  });
+
   it('returns null when the access token has no subject', async () => {
     const token = await jwt.signAsync(
       { email: 'ada@example.com', type: 'access' },

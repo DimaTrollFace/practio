@@ -171,7 +171,7 @@ The API reads `apps/api/.env` and then `.env` at the root, and checks every valu
 | Variable                                                              | Purpose                                                                           |
 | --------------------------------------------------------------------- | --------------------------------------------------------------------------------- |
 | `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, `DB_NAME`             | Postgres connection                                                               |
-| `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`                             | **Required.** Secrets for signing access and refresh tokens                       |
+| `JWT_ACCESS_SECRET`, `JWT_REFRESH_SECRET`                             | **Required.** Secrets for signing tokens; at least 32 characters in production    |
 | `WEB_ORIGIN`                                                          | Web app URL, used to build password reset links                                   |
 | `PASSWORD_RESET_TTL_SECONDS`                                          | How long a reset link stays valid                                                 |
 | `SMTP_HOST`, `SMTP_PORT`, `SMTP_SECURE`, `SMTP_USER`, `SMTP_PASSWORD` | Outgoing mail. Leave `SMTP_HOST` empty to log reset links instead of sending them |

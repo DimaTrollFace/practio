@@ -18,6 +18,9 @@ import {
 } from '../../../application/ports/out/token-issuer';
 import { AuthTokens } from '../../../domain/value-objects/auth-tokens';
 
+// Signed and accepted only with this algorithm, so a token cannot pick
+// another one in its header.
+const JWT_ALGORITHM = 'HS256';
 const ACCESS_TOKEN_TTL_SECONDS = 5 * 60;
 export const REFRESH_TOKEN_TTL_SECONDS = 7 * 24 * 60 * 60;
 
@@ -65,11 +68,13 @@ export class JwtTokenIssuer
     const [accessToken, refreshToken] = await Promise.all([
       this.jwt.signAsync(accessPayload, {
         secret: this.accessSecret,
+        algorithm: JWT_ALGORITHM,
         expiresIn: ACCESS_TOKEN_TTL_SECONDS,
       }),
 
       this.jwt.signAsync(refreshPayload, {
         secret: this.refreshSecret,
+        algorithm: JWT_ALGORITHM,
         expiresIn: this.refreshExpiresIn(refreshTokenExpiresAt),
         // iat is whole seconds. Two refreshes in that second share sub and exp,
         // so without a unique id they are the same token and the second insert
@@ -113,7 +118,10 @@ export class JwtTokenIssuer
     try {
       const payload = await this.jwt.verifyAsync<
         RefreshTokenPayload & { exp?: number }
-      >(token, { secret: this.refreshSecret });
+      >(token, {
+        secret: this.refreshSecret,
+        algorithms: [JWT_ALGORITHM],
+      });
       if (
         payload.type !== 'refresh' ||
         !payload.sub ||
@@ -133,6 +141,7 @@ export class JwtTokenIssuer
     try {
       const payload = await this.jwt.verifyAsync<AccessTokenPayload>(token, {
         secret: this.accessSecret,
+        algorithms: [JWT_ALGORITHM],
       });
       if (
         payload.type !== 'access' ||

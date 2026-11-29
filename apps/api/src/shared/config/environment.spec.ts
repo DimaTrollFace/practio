@@ -1,6 +1,10 @@
 import 'reflect-metadata';
 import { describe, expect, it } from 'vitest';
-import { NodeEnvironment, validateEnvironment } from './environment';
+import {
+  MIN_PRODUCTION_SECRET_LENGTH,
+  NodeEnvironment,
+  validateEnvironment,
+} from './environment';
 
 const REQUIRED = {
   JWT_ACCESS_SECRET: 'access-secret',
@@ -65,6 +69,28 @@ describe('validateEnvironment', () => {
     expect(() => validateEnvironment({})).toThrow(
       /JWT_ACCESS_SECRET[\s\S]*JWT_REFRESH_SECRET/,
     );
+  });
+
+  it('rejects short JWT secrets in production', () => {
+    expect(() =>
+      validateEnvironment({
+        ...REQUIRED,
+        NODE_ENV: NodeEnvironment.Production,
+      }),
+    ).toThrow(
+      /JWT_ACCESS_SECRET: .*32 characters[\s\S]*JWT_REFRESH_SECRET: .*32 characters/,
+    );
+  });
+
+  it('accepts JWT secrets of the minimum length in production', () => {
+    const secret = 'x'.repeat(MIN_PRODUCTION_SECRET_LENGTH);
+    const environment = validateEnvironment({
+      NODE_ENV: NodeEnvironment.Production,
+      JWT_ACCESS_SECRET: secret,
+      JWT_REFRESH_SECRET: secret,
+    });
+
+    expect(environment.JWT_ACCESS_SECRET).toBe(secret);
   });
 
   it('rejects a value that is not a positive integer', () => {
