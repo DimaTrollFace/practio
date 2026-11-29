@@ -53,6 +53,22 @@ services:
       # Caddy is one proxy hop in front, so req.ip is the visitor's address.
       TRUST_PROXY: 1
       WEB_ORIGIN: ${WEB_ORIGIN:?Set WEB_ORIGIN in the production settings}
+    # A small init as PID 1 passes docker stop's SIGTERM on to Node, which
+    # then closes the server and the database pool instead of being killed.
+    init: true
+    # Healthy once the API answers a public route that reads the database.
+    # The image has no curl, so Node makes the request. start_period covers
+    # the migrations that run at startup.
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://localhost:3000/api/clinic-settings').then((r) => process.exit(r.ok ? 0 : 1), () => process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 60s
     depends_on:
       postgres:
         condition: service_healthy
@@ -76,7 +92,8 @@ services:
       - caddy-data:/data
       - caddy-config:/config
     depends_on:
-      - api
+      api:
+        condition: service_healthy
 
   # One-off: fills the database with the demo clinic. Runs only when asked:
   #   docker compose -f docker-compose.prod.yml --env-file .env.prod --profile tools run --rm seed

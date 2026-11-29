@@ -10,6 +10,9 @@ import { Environment, NodeEnvironment } from './shared/config/environment';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
+  // On SIGTERM (docker stop, a deploy) Nest stops taking requests and closes
+  // the database pool before the process exits.
+  app.enableShutdownHooks();
   const config = app.get<ConfigService<Environment, true>>(ConfigService);
   // Behind a reverse proxy, req.ip (and so every per-IP rate limit) must be
   // the client's address, not the proxy's.
