@@ -11,7 +11,7 @@ import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 import cookieParser from 'cookie-parser';
 import { AppModule } from './app/app.module';
 import { parseTrustProxy } from './app/trust-proxy';
-import { Environment } from './shared/config/environment';
+import { Environment, NodeEnvironment } from './shared/config/environment';
 
 async function bootstrap() {
   const app = await NestFactory.create<NestExpressApplication>(AppModule);
@@ -31,6 +31,23 @@ async function bootstrap() {
     }),
   );
 
+  // Swagger maps every route, so production does not serve it.
+  const nodeEnvironment = config.get('NODE_ENV', { infer: true });
+  const isSwaggerEnabled = nodeEnvironment !== NodeEnvironment.Production;
+  if (isSwaggerEnabled) {
+    setupSwagger(app);
+  }
+
+  const port = config.get('PORT', { infer: true });
+  await app.listen(port);
+  await signalNxReady(app.getHttpServer());
+  Logger.log(`🚀 Application: http://localhost:${port}/${globalPrefix}`);
+  if (isSwaggerEnabled) {
+    Logger.log(`Swagger: http://localhost:${port}/${globalPrefix}/docs`);
+  }
+}
+
+function setupSwagger(app: NestExpressApplication): void {
   const swaggerConfig = new DocumentBuilder()
     .setTitle('Practio API')
     .setDescription('HTTP API for Practio')
@@ -45,12 +62,6 @@ async function bootstrap() {
       useGlobalPrefix: true,
     },
   );
-
-  const port = config.get('PORT', { infer: true });
-  await app.listen(port);
-  await signalNxReady(app.getHttpServer());
-  Logger.log(`🚀 Application: http://localhost:${port}/${globalPrefix}`);
-  Logger.log(`Swagger: http://localhost:${port}/${globalPrefix}/docs`);
 }
 
 // Set when Nx waits for this server to be ready.

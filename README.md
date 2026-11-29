@@ -144,7 +144,7 @@ To stop the Docker services, run `npm run dev:down`. Your data stays in a Docker
 | ---------- | ------------------------------ | --------------------------------------------------- |
 | Web app    | http://localhost:4200          | Vite dev server; proxies `/api` to the API          |
 | API        | http://localhost:3000/api      |                                                     |
-| Swagger UI | http://localhost:3000/api/docs | Interactive API docs                                |
+| Swagger UI | http://localhost:3000/api/docs | Interactive API docs (not served in production)     |
 | pgAdmin    | http://localhost:5050          | No login; the Practio server is already registered  |
 | Mailpit    | http://localhost:8025          | Catches outgoing mail, such as password reset links |
 | Postgres   | `localhost:5432`               | Database, user and password are all `practio`       |

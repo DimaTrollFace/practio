@@ -96,7 +96,7 @@ dc exec postgres pg_dump -U practio practio > backup.sql
    | Write the deploy key and an SSH alias `server`                                          | `setup-ssh.sh`         | CI runner                  |
    | Copy the two files to the server                                                        | `scp` in the workflow  | CI runner                  |
    | Free disk, pull the images, sync the Postgres password, restart, remove old images      | `on-server.sh`         | the server, piped over SSH |
-   | Request `$WEB_ORIGIN/api/docs` and fail if the site doesn't answer                      | `curl` in the workflow | CI runner                  |
+   | Request `$WEB_ORIGIN/api/clinic-settings` and fail if the API doesn't answer            | `curl` in the workflow | CI runner                  |
 
    `on-server.sh` is sent over SSH and never stored on the server. To redeploy by hand (the version in `IMAGE_TAG` of the server's `.env.prod`):
 
