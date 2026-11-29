@@ -118,7 +118,7 @@ The same commands are available as `npm run prod:up`, `prod:down`, `prod:logs` a
    | `DEPLOY_PORT`    | Optional, when SSH doesn't listen on 22                     |
 
 7. Delete the local copy of the private key once it's saved in GitHub.
-8. **Push to `main`.** After the first `publish`, make the three packages public, so the server can pull them without logging in: on GitHub, open your profile → Packages → `practio-api` → Package settings → Change visibility → Public. Repeat for `practio-web` and `practio-tools`. If that first deploy failed because the images were still private, re-run it from the Actions tab.
+8. **Push to `main`** (or re-run the latest workflow from the Actions tab). The packages are linked to this public repository and public too, so the server pulls them without logging in. If the repository is ever made private, the packages become private with it, and the server needs `docker login ghcr.io` with a token that has `read:packages`.
 9. Optionally, load the demo data once (`dc --profile tools run --rm seed`) and add the nightly reset.
 
 ## Notes
