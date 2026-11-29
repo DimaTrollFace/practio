@@ -61,3 +61,6 @@ test-output
 .nx/polygraph
 # personal notes
 *.local.md
+
+# Server files written by scripts/deploy/write-env.sh
+/bundle

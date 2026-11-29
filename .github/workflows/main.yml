@@ -58,6 +58,10 @@ jobs:
       - name: Formatting, lint, typecheck and build
         run: npm run check
 
+      # shellcheck comes preinstalled on GitHub's Ubuntu runners.
+      - name: Deploy scripts
+        run: shellcheck scripts/deploy/*.sh
+
       - name: Unit tests
         run: npm run test:unit
 
@@ -213,100 +217,31 @@ jobs:
       DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
       DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
       DEPLOY_PATH: ${{ secrets.DEPLOY_PATH }}
+      DEPLOY_PORT: ${{ secrets.DEPLOY_PORT }}
     steps:
+      # The deploy logic lives in scripts/deploy/; each script says what it does.
+      - uses: actions/checkout@v5
+
       - name: Check the production settings
         id: config
-        run: |
-          if [ -z "$DEPLOY_HOST" ]; then
-            echo "DEPLOY_HOST is not set; skipping the deploy. See docs/deploy.md."
-            echo "isConfigured=false" >> "$GITHUB_OUTPUT"
-            exit 0
-          fi
-
-          missing=""
-          for name in DEPLOY_USER DEPLOY_SSH_KEY DEPLOY_PATH WEB_ORIGIN DB_PASSWORD JWT_ACCESS_SECRET JWT_REFRESH_SECRET; do
-            if [ -z "${!name:-}" ]; then
-              missing="$missing $name"
-            fi
-          done
-          if [ -n "$missing" ]; then
-            echo "::error::Missing production settings:$missing. See docs/deploy.md."
-            exit 1
-          fi
-
-          echo "isConfigured=true" >> "$GITHUB_OUTPUT"
-
-      - uses: actions/checkout@v5
-        if: steps.config.outputs.isConfigured == 'true'
-        with:
-          sparse-checkout: docker-compose.prod.yml
-          sparse-checkout-cone-mode: false
+        run: scripts/deploy/check-settings.sh
 
       - name: Write the server files
         if: steps.config.outputs.isConfigured == 'true'
-        run: |
-          mkdir bundle
-          cp docker-compose.prod.yml bundle/
-          {
-            echo "# Written by the deploy job from the production environment on GitHub."
-            echo "# Edits here are overwritten on the next deploy; change the settings there."
-            echo "IMAGE_TAG=$GITHUB_SHA"
-            echo "WEB_ORIGIN=$WEB_ORIGIN"
-            echo "DB_PASSWORD=$DB_PASSWORD"
-            echo "JWT_ACCESS_SECRET=$JWT_ACCESS_SECRET"
-            echo "JWT_REFRESH_SECRET=$JWT_REFRESH_SECRET"
-            # Optional settings: without SMTP_HOST, reset links go to the API log.
-            for name in PASSWORD_RESET_TTL_SECONDS SMTP_HOST SMTP_PORT SMTP_SECURE SMTP_USER SMTP_PASSWORD; do
-              value="${!name:-}"
-              if [ -n "$value" ]; then
-                echo "$name=$value"
-              fi
-            done
-            if [ -n "$MAIL_FROM" ]; then
-              echo "MAIL_FROM=\"$MAIL_FROM\""
-            fi
-          } > bundle/.env.prod
-          chmod 600 bundle/.env.prod
+        run: scripts/deploy/write-env.sh
+
+      - name: Set up SSH
+        if: steps.config.outputs.isConfigured == 'true'
+        run: scripts/deploy/setup-ssh.sh
 
       - name: Copy them to the server
         if: steps.config.outputs.isConfigured == 'true'
-        uses: appleboy/scp-action@v1.0.0
-        with:
-          host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
-          port: ${{ secrets.DEPLOY_PORT || 22 }}
-          source: bundle/docker-compose.prod.yml,bundle/.env.prod
-          target: ${{ secrets.DEPLOY_PATH }}
-          strip_components: 1
-          overwrite: true
+        run: scp bundle/docker-compose.prod.yml bundle/.env.prod "server:$DEPLOY_PATH/"
 
       - name: Pull the images and restart
         if: steps.config.outputs.isConfigured == 'true'
-        uses: appleboy/ssh-action@v1.2.5
-        with:
-          host: ${{ secrets.DEPLOY_HOST }}
-          username: ${{ secrets.DEPLOY_USER }}
-          key: ${{ secrets.DEPLOY_SSH_KEY }}
-          port: ${{ secrets.DEPLOY_PORT || 22 }}
-          command_timeout: 10m
-          script: |
-            set -e
-            cd "${{ secrets.DEPLOY_PATH }}"
-            chmod 600 .env.prod
-            compose="docker compose -f docker-compose.prod.yml --env-file .env.prod"
-            # Free disk before pulling: drop images no container uses (the
-            # previous seed image). A 10 GB disk can't hold two sets at once.
-            docker image prune -af
-            # .env.prod pins IMAGE_TAG to the commit this run tested.
-            $compose --profile tools pull api web seed
-            $compose up -d --no-build --remove-orphans
-            # Keep only this commit's images; older SHAs would fill the disk.
-            docker images --format '{{.Repository}}:{{.Tag}}' \
-              | grep '^ghcr.io/dimatrollface/practio-' \
-              | grep -v ':${{ github.sha }}$' \
-              | xargs -r docker rmi || true
-            docker image prune -f
+        timeout-minutes: 10
+        run: ssh server "cd '$DEPLOY_PATH' && bash -s" < scripts/deploy/on-server.sh
 
       - name: Smoke check
         if: steps.config.outputs.isConfigured == 'true'

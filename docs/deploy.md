@@ -53,9 +53,11 @@ All settings are stored in the `production` environment on GitHub (Settings → 
 
 The deploy job writes these into `.env.prod`, together with `IMAGE_TAG` (the commit it deploys). Compose sets `NODE_ENV=production` and `TRUST_PROXY=1`, and `DB_USER` and `DB_NAME` default to `practio`. The API validates all its settings at startup (`apps/api/src/shared/config/environment.ts`).
 
-**Keep a copy of the secrets somewhere safe**, such as a password manager. GitHub can't show them again, and `DB_PASSWORD` must stay the same: Postgres keeps the password it was created with, so a new value locks the API out of the existing database.
+**Keep a copy of the secrets somewhere safe**, such as a password manager. GitHub can't show them again.
 
 **To change a setting**, edit it on GitHub and re-run the latest deploy (Actions → the run → Re-run jobs). Edits made directly in `.env.prod` on the server are overwritten by the next deploy.
+
+**To change the database password**, generate a new one (`openssl rand -hex 24`), save it as the `DB_PASSWORD` secret and re-run the latest deploy. That's all: Postgres stores its own copy of the password from when the database was created, and every deploy sets that copy to `DB_PASSWORD` (`ALTER ROLE … PASSWORD`, run inside the Postgres container, where no password is needed) before the API restarts. The API and the database can't end up with different passwords.
 
 ## Commands
 
@@ -85,17 +87,24 @@ dc exec postgres pg_dump -U practio practio > backup.sql
 
 1. `checks` and `e2e` run the tests.
 2. `publish` builds the `api`, `web` and `tools` images and pushes them to GHCR, tagged with the commit SHA.
-3. `deploy` writes `.env.prod` from the GitHub settings, copies it and `docker-compose.prod.yml` to the server over SCP, and runs there:
+3. `deploy` runs the scripts in `scripts/deploy/`. The workflow only calls them in order; each script starts with a comment saying what it does:
+
+   | Step                                                                                    | Script                 | Runs on                    |
+   | --------------------------------------------------------------------------------------- | ---------------------- | -------------------------- |
+   | Check the settings: skip without `DEPLOY_HOST`, fail on a missing one                   | `check-settings.sh`    | CI runner                  |
+   | Write `.env.prod` from the GitHub settings, next to a copy of `docker-compose.prod.yml` | `write-env.sh`         | CI runner                  |
+   | Write the deploy key and an SSH alias `server`                                          | `setup-ssh.sh`         | CI runner                  |
+   | Copy the two files to the server                                                        | `scp` in the workflow  | CI runner                  |
+   | Free disk, pull the images, sync the Postgres password, restart, remove old images      | `on-server.sh`         | the server, piped over SSH |
+   | Request `$WEB_ORIGIN/api/docs` and fail if the site doesn't answer                      | `curl` in the workflow | CI runner                  |
+
+   `on-server.sh` is sent over SSH and never stored on the server. To redeploy by hand (the version in `IMAGE_TAG` of the server's `.env.prod`):
 
    ```sh
-   cd "$DEPLOY_PATH"
-   docker image prune -af   # frees the old seed image first; a 10 GB disk can't hold two sets
-   docker compose -f docker-compose.prod.yml --env-file .env.prod --profile tools pull api web seed
-   docker compose -f docker-compose.prod.yml --env-file .env.prod up -d --no-build --remove-orphans
-   # removes images of older commits, so the disk doesn't fill up
+   ssh deploy@<server-ip> 'cd /opt/practio && bash -s' < scripts/deploy/on-server.sh
    ```
 
-   Then it requests `$WEB_ORIGIN/api/docs` and fails if the site doesn't answer.
+   The `checks` job runs `shellcheck` on these scripts.
 
 - Each run deploys the images of the commit it tested, not whatever `main` points to later.
 - A newer push to `main` cancels the older run's checks and publish, and with them its deploy. A deploy that has started is never cancelled, and deploys never overlap.

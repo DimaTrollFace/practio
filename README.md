@@ -77,6 +77,7 @@ libs/
   testing-db/   Postgres helpers for tests
 docker/         Dockerfile, Caddy and pgAdmin config
 docs/           Deployment guide
+scripts/deploy/ Deploy steps the CI workflow runs (see docs/deploy.md)
 ```
 
 ## Prerequisites
