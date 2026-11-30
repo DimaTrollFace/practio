@@ -23,6 +23,7 @@ Practio is a web app for running a small clinic. Staff book and move appointment
 - [Screenshots](#screenshots)
 - [Tech stack](#tech-stack)
 - [Repository layout](#repository-layout)
+- [AI-assisted development](#ai-assisted-development)
 - [Prerequisites](#prerequisites)
 - [Run locally](#run-locally)
 - [Local services](#local-services)
@@ -81,6 +82,29 @@ docker/         Dockerfile, Caddy and pgAdmin config
 docs/           Deployment guide
 scripts/deploy/ Deploy steps the CI workflow runs (see docs/deploy.md)
 ```
+
+## AI-assisted development
+
+Practio is built with [Claude Code](https://claude.com/claude-code). The architecture, data model, domain rules and feature scope are my decisions, and I'm accountable for every line that ships. I review every diff before it's committed, and AI-written code goes through the same checks as code I write by hand. Commits written with an agent carry a `Co-Authored-By` trailer.
+
+Agent guidance lives in the repository, not in prompts, and tooling enforces the rules that matter most:
+
+- **Written down.** [`hexagonal-architecture`](.agents/skills/hexagonal-architecture/SKILL.md) (API) and [`react-feature-architecture`](.agents/skills/react-feature-architecture/SKILL.md) (web) define where code lives and which way dependencies point. [`AGENTS.md`](AGENTS.md) covers project conventions: transactions, migrations, locking for check-then-write, and code style.
+- **Enforced by lint.** `eslint-plugin-boundaries` blocks imports across web layers, and an API lint rule keeps persistence adapters inside the shared transaction.
+- **Verified automatically.** A pre-push hook runs lint, typecheck and unit tests on the projects a change affects. CI on `main` also runs formatting, API e2e and Playwright tests, and fails if the migrations don't match the entities. This is a solo project, so `main` is the gate. There are no pull request checks.
+- **Kept by hand.** I read every generated migration's SQL before adding it.
+
+Where the guidance lives:
+
+| Path               | Purpose                                                                           |
+| ------------------ | --------------------------------------------------------------------------------- |
+| `AGENTS.md`        | Project conventions, read by any agent that supports the `AGENTS.md` convention   |
+| `.agents/skills/`  | Skills; Claude Code loads them through `.claude/skills`, a symlink to this folder |
+| `.cursor/rules/`   | Cursor-specific rules                                                             |
+| `.mcp.json`        | MCP servers for the IDE integration                                               |
+| `skills-lock.json` | Source and content hash of the pinned third-party skills                          |
+
+Apart from the two architecture skills, the skills in `.agents/skills/` come from third parties. The testing skills are pinned by source and hash in `skills-lock.json`; the Nx skills are installed by Nx.
 
 ## Prerequisites
 
