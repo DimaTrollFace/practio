@@ -64,3 +64,10 @@ test-output
 
 # Server files written by scripts/deploy/write-env.sh
 /bundle
+
+# Third-party agent skills and local MCP config: installed per machine, not ours
+/.agents/skills/*
+!/.agents/skills/hexagonal-architecture/
+!/.agents/skills/react-feature-architecture/
+/skills-lock.json
+/.mcp.json
