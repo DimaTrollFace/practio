@@ -13,6 +13,8 @@
 
 Practio is a web app for running a small clinic. Staff book and move appointments on a drag-and-drop calendar, keep patient records, manage employees and their weekly working hours, and see how the clinic is doing on a reporting dashboard. Access is role-based (admin, doctor, nurse, receptionist) with configurable permissions, and users can reset a forgotten password by email.
 
+**Live demo: [5.22.222.7.sslip.io](https://5.22.222.7.sslip.io)**. Sign in as `demo@practio.dev` with the password `practio` (admin), or with any of the [demo accounts](#demo-accounts) to see what the other roles can do. The demo data resets every night, so feel free to change anything.
+
 ![Practio dashboard](docs/images/dashboard.png)
 
 ## Contents
@@ -151,7 +153,7 @@ To stop the Docker services, run `npm run dev:down`. Your data stays in a Docker
 
 ## Demo accounts
 
-Every demo account uses the password `practio`:
+Every demo account uses the password `practio`. They work on the [live demo](https://5.22.222.7.sslip.io) and on a local run after `npm run db:seed`:
 
 | Email                        | Role         |
 | ---------------------------- | ------------ |
