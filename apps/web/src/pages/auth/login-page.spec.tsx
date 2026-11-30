@@ -114,26 +114,28 @@ describe('LoginPage', () => {
     expect(screen.queryByTestId('home-page')).toBeNull();
   });
 
-  // A /me failure right after login uses the login messages on purpose: a
-  // 401 there still reads as invalid credentials.
-  it.each([
-    [401, 'login-invalid-credentials'],
-    [500, 'login-failed'],
-  ])('reports a %i loading the current user as %s', async (code, message) => {
-    const user = userEvent.setup();
-    performLogin.mockResolvedValue({ data: { accessToken: 'token-1' } });
-    performCurrentUser.mockResolvedValue({
-      error: { code, data: undefined },
-    });
-    renderLogin();
+  // The credentials were accepted, so a /me failure right after login is a
+  // generic failure, never "invalid credentials" or "too many attempts".
+  it.each([401, 429, 500])(
+    'reports a %i loading the current user as a generic failure',
+    async (code) => {
+      const user = userEvent.setup();
+      performLogin.mockResolvedValue({ data: { accessToken: 'token-1' } });
+      performCurrentUser.mockResolvedValue({
+        error: { code, data: undefined },
+      });
+      renderLogin();
 
-    await fillCredentials(user);
-    await user.click(screen.getByTestId('login-submit'));
+      await fillCredentials(user);
+      await user.click(screen.getByTestId('login-submit'));
 
-    expect(await screen.findByText(message)).toBeTruthy();
-    expect(performCurrentUser).toHaveBeenCalledOnce();
-    expect(screen.queryByTestId('home-page')).toBeNull();
-  });
+      expect(await screen.findByText('login-failed')).toBeTruthy();
+      expect(screen.queryByText('login-invalid-credentials')).toBeNull();
+      expect(screen.queryByText('login-too-many-requests')).toBeNull();
+      expect(performCurrentUser).toHaveBeenCalledOnce();
+      expect(screen.queryByTestId('home-page')).toBeNull();
+    },
+  );
 
   it('stores the access token and opens home after a successful login', async () => {
     const user = userEvent.setup();

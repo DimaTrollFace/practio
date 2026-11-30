@@ -54,12 +54,10 @@ export function LoginForm({ onLoggedIn }: LoginFormProps) {
 
     const resultCurrentUser = await performCurrentUser();
 
+    // The credentials were accepted; only loading the user failed. The login
+    // messages would wrongly say the password is invalid.
     if (isRtkApiError(resultCurrentUser)) {
-      const code = Number(resultCurrentUser.error.code);
-
-      const message = ERROR_MAPS[code] || 'login-failed';
-
-      toast.error(t(message));
+      toast.error(t('login-failed'));
       return;
     }
 
