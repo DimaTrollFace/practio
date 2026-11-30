@@ -22,7 +22,7 @@ import {
 } from './create-appointment.use-case';
 import { FakeEmployeeLookup } from './employee-lookup.fake';
 import { buildPatientSummary, FakePatientLookup } from './patient-lookup.fake';
-import { FakeTransactionRunner } from './transaction-runner.fake';
+import { FakeTransactionRunner } from '../../../../shared/transaction-runner.fake';
 import { FakeWorkingHoursLookup } from './working-hours-lookup.fake';
 
 const at = (hours: number) => hours * 60;

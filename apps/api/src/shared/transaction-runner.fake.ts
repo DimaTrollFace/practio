@@ -1,4 +1,4 @@
-import { TransactionRunner } from '../../../../shared/transaction-runner';
+import { TransactionRunner } from './transaction-runner';
 
 // Runs work as is and tracks whether a run is in progress.
 export class FakeTransactionRunner implements TransactionRunner {

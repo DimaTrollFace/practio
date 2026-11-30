@@ -20,7 +20,7 @@ import {
   UserPasswordWriter,
 } from '../ports/out/user-password-writer';
 import { ResetPasswordUseCase } from './reset-password.use-case';
-import { FakeTransactionRunner } from './transaction-runner.fake';
+import { FakeTransactionRunner } from '../../../../shared/transaction-runner.fake';
 
 const NOW = new Date('2026-11-09T12:00:00.000Z');
 const RAW_TOKEN = 'raw-token';

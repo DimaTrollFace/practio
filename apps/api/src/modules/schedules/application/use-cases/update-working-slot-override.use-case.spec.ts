@@ -6,7 +6,7 @@ import { OverlappingWorkingSlotError } from '../../domain/errors/overlapping-wor
 import { WorkingSlotOverrideNotFoundError } from '../../domain/errors/working-slot-override-not-found.error';
 import { UpdateWorkingSlotOverrideUseCase } from './update-working-slot-override.use-case';
 import { FakeEmployeeScheduleLock } from './employee-schedule-lock.fake';
-import { FakeTransactionRunner } from './transaction-runner.fake';
+import { FakeTransactionRunner } from '../../../../shared/transaction-runner.fake';
 
 const EMPLOYEE_ID = 'employee-1';
 const at = (hours: number) => hours * 60;

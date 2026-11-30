@@ -1,5 +1,5 @@
 import { EmployeeScheduleLock } from '../ports/out/employee-schedule-lock';
-import { FakeTransactionRunner } from './transaction-runner.fake';
+import { FakeTransactionRunner } from '../../../../shared/transaction-runner.fake';
 
 // Records locked employees. Like the Postgres lock, it fails outside a run.
 export class FakeEmployeeScheduleLock implements EmployeeScheduleLock {

@@ -2,7 +2,7 @@ import {
   AppointmentBookingLock,
   BookingLockKeys,
 } from '../ports/out/appointment-booking-lock';
-import { FakeTransactionRunner } from './transaction-runner.fake';
+import { FakeTransactionRunner } from '../../../../shared/transaction-runner.fake';
 
 // Records each lock call. Like the Postgres lock, it fails outside a run.
 export class FakeAppointmentBookingLock implements AppointmentBookingLock {

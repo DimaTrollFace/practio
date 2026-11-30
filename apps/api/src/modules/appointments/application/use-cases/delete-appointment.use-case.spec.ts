@@ -6,7 +6,7 @@ import { buildAppointment } from '../../domain/entities/appointment.fixture';
 import { AppointmentNotDeletableError } from '../../domain/errors/appointment-not-deletable.error';
 import { AppointmentNotFoundError } from '../../domain/errors/appointment-not-found.error';
 import { DeleteAppointmentUseCase } from './delete-appointment.use-case';
-import { FakeTransactionRunner } from './transaction-runner.fake';
+import { FakeTransactionRunner } from '../../../../shared/transaction-runner.fake';
 
 function setup(existing: Appointment[] = []) {
   const transactions = new FakeTransactionRunner();

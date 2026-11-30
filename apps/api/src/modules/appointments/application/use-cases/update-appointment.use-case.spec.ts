@@ -20,7 +20,7 @@ import { FakeAppointmentBookingLock } from './appointment-booking-lock.fake';
 import { FakeClinicClock } from './clinic-clock.fake';
 import { FakeEmployeeLookup } from './employee-lookup.fake';
 import { buildPatientSummary, FakePatientLookup } from './patient-lookup.fake';
-import { FakeTransactionRunner } from './transaction-runner.fake';
+import { FakeTransactionRunner } from '../../../../shared/transaction-runner.fake';
 import { UpdateAppointmentUseCase } from './update-appointment.use-case';
 import { FakeWorkingHoursLookup } from './working-hours-lookup.fake';
 

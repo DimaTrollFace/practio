@@ -7,7 +7,7 @@ import { OverlappingWorkingSlotError } from '../../domain/errors/overlapping-wor
 import { CreateWorkingSlotUseCase } from './create-working-slot.use-case';
 import { FakeEmployeeLookup } from './employee-lookup.fake';
 import { FakeEmployeeScheduleLock } from './employee-schedule-lock.fake';
-import { FakeTransactionRunner } from './transaction-runner.fake';
+import { FakeTransactionRunner } from '../../../../shared/transaction-runner.fake';
 
 const EMPLOYEE_ID = 'employee-1';
 const at = (hours: number) => hours * 60;

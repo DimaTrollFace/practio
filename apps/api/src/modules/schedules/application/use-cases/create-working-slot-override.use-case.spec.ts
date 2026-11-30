@@ -7,7 +7,7 @@ import { OverlappingWorkingSlotError } from '../../domain/errors/overlapping-wor
 import { CreateWorkingSlotOverrideUseCase } from './create-working-slot-override.use-case';
 import { FakeEmployeeLookup } from './employee-lookup.fake';
 import { FakeEmployeeScheduleLock } from './employee-schedule-lock.fake';
-import { FakeTransactionRunner } from './transaction-runner.fake';
+import { FakeTransactionRunner } from '../../../../shared/transaction-runner.fake';
 
 const EMPLOYEE_ID = 'employee-1';
 const DATE = '2026-11-21';

@@ -17,7 +17,7 @@ import {
   UserPasswordWriter,
 } from '../ports/out/user-password-writer';
 import { ChangePasswordUseCase } from './change-password.use-case';
-import { FakeTransactionRunner } from './transaction-runner.fake';
+import { FakeTransactionRunner } from '../../../../shared/transaction-runner.fake';
 
 const CURRENT_PASSWORD = 'secret';
 const NEW_PASSWORD = 'another-secret';
