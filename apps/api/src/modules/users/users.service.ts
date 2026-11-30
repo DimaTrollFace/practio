@@ -13,13 +13,13 @@ import {
   type Role,
   ROLES,
 } from '@practio/permissions';
-import { hash } from 'bcrypt';
 import { In, Not } from 'typeorm';
 import {
   checkIsForeignKeyViolation,
   checkIsUniqueViolation,
 } from '../../shared/database/postgres-errors';
 import { escapeLikePattern } from '../../shared/escape-like-pattern';
+import { hashPassword } from '../../shared/hash-password';
 import { normalizeEmail } from '../../shared/normalize-email';
 import {
   CreateUserInput,
@@ -34,9 +34,6 @@ import {
   UsersPage,
 } from './user';
 import { UserOrmEntity } from './user.orm-entity';
-
-// Same cost as the auth hasher, so the hash passes its bcrypt check.
-const BCRYPT_COST = 10;
 
 // The roles that may change roles. The clinic always keeps one user with such
 // a role, or nobody could change roles any more.
@@ -78,10 +75,8 @@ export class UsersService {
 
   // Nobody learns the password: the employee sets one through forgot-password.
   async create(input: CreateUserInput): Promise<UserSummary> {
-    const passwordHash = await hash(
-      randomBytes(32).toString('base64url'),
-      BCRYPT_COST,
-    );
+    const password = randomBytes(32).toString('base64url');
+    const passwordHash = await hashPassword(password);
 
     try {
       const row = await this.users.save(

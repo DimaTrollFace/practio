@@ -1,5 +1,4 @@
 import { formatTime } from '@practio/dates';
-import { hash } from 'bcrypt';
 import type { Role } from '@practio/permissions';
 import { type EntityManager, In } from 'typeorm';
 import { AppointmentOrmEntity } from '../../modules/appointments/adapters/out/persistence/appointment.orm-entity';
@@ -9,6 +8,7 @@ import {
 } from '../../modules/clinic-settings/clinic-settings.orm-entity';
 import { GenderOrmEntity } from '../../modules/genders/gender.orm-entity';
 import { PatientOrmEntity } from '../../modules/patients/patient.orm-entity';
+import { hashPassword } from '../../shared/hash-password';
 import { WorkingSlotOverrideOrmEntity } from '../../modules/schedules/adapters/out/persistence/working-slot-override.orm-entity';
 import { WorkingSlotOrmEntity } from '../../modules/schedules/adapters/out/persistence/working-slot.orm-entity';
 import { UserOrmEntity } from '../../modules/users/user.orm-entity';
@@ -22,16 +22,13 @@ import { listDemoPatients, listDemoSignUps } from './demo-patients';
 import { DEMO_WEEKLY_SLOTS, listDemoOverrides } from './demo-schedules';
 import { DEMO_EMPLOYEE_EMAILS, DEMO_PASSWORD, DEMO_USERS } from './demo-users';
 
-// Same cost as BcryptPasswordHasher.
-const BCRYPT_COST = 10;
-
 // Users, clinic, genders and patients are upserts: running the seed again
 // adds nobody and restores the demo password. Dates follow today, so a rerun
 // moves them, and schedules are replaced.
 
 export async function writeUsers(manager: EntityManager): Promise<void> {
   const users = manager.getRepository(UserOrmEntity);
-  const passwordHash = await hash(DEMO_PASSWORD, BCRYPT_COST);
+  const passwordHash = await hashPassword(DEMO_PASSWORD);
 
   for (const demo of DEMO_USERS) {
     const existing = await users.findOneBy({ email: demo.email });
