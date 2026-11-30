@@ -10,6 +10,9 @@ import {
 import { UserOrmEntity } from '../../../../users/user.orm-entity';
 
 @Entity({ name: 'refresh_sessions' })
+// Revoking a user's sessions deletes by user_id, and so does the cascade when
+// the user is deleted.
+@Index(['userId'])
 @Index(['familyId'])
 @Index(['expiresAt'])
 export class RefreshSessionOrmEntity {
