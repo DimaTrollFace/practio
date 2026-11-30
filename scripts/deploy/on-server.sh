@@ -9,7 +9,7 @@
 # hand. IMAGE_TAG in .env.prod decides which commit's images run.
 set -euo pipefail
 
-IMAGES_PREFIX="ghcr.io/dimatrollface/practio-"
+IMAGES_PREFIX="ghcr.io/d-nevolnichenko/practio-"
 
 compose() {
   docker compose -f docker-compose.prod.yml --env-file .env.prod "$@"

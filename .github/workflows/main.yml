@@ -153,8 +153,8 @@ jobs:
           platforms: linux/amd64
           push: true
           tags: |
-            ghcr.io/dimatrollface/practio-tools:${{ github.sha }}
-            ghcr.io/dimatrollface/practio-tools:latest
+            ghcr.io/d-nevolnichenko/practio-tools:${{ github.sha }}
+            ghcr.io/d-nevolnichenko/practio-tools:latest
           cache-from: type=gha,scope=tools
           cache-to: type=gha,scope=tools,mode=max
 
@@ -167,8 +167,8 @@ jobs:
           platforms: linux/amd64
           push: true
           tags: |
-            ghcr.io/dimatrollface/practio-api:${{ github.sha }}
-            ghcr.io/dimatrollface/practio-api:latest
+            ghcr.io/d-nevolnichenko/practio-api:${{ github.sha }}
+            ghcr.io/d-nevolnichenko/practio-api:latest
           cache-from: |
             type=gha,scope=tools
             type=gha,scope=api
@@ -183,8 +183,8 @@ jobs:
           platforms: linux/amd64
           push: true
           tags: |
-            ghcr.io/dimatrollface/practio-web:${{ github.sha }}
-            ghcr.io/dimatrollface/practio-web:latest
+            ghcr.io/d-nevolnichenko/practio-web:${{ github.sha }}
+            ghcr.io/d-nevolnichenko/practio-web:latest
           cache-from: |
             type=gha,scope=tools
             type=gha,scope=web

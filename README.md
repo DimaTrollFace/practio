@@ -1,8 +1,8 @@
 # Practio
 
-[![main](https://github.com/DimaTrollFace/practio/actions/workflows/main.yml/badge.svg?branch=main)](https://github.com/DimaTrollFace/practio/actions/workflows/main.yml)
-[![License: MIT](https://img.shields.io/github/license/DimaTrollFace/practio)](LICENSE)
-[![Last commit](https://img.shields.io/github/last-commit/DimaTrollFace/practio)](https://github.com/DimaTrollFace/practio/commits)
+[![main](https://github.com/d-nevolnichenko/practio/actions/workflows/main.yml/badge.svg?branch=main)](https://github.com/d-nevolnichenko/practio/actions/workflows/main.yml)
+[![License: MIT](https://img.shields.io/github/license/d-nevolnichenko/practio)](LICENSE)
+[![Last commit](https://img.shields.io/github/last-commit/d-nevolnichenko/practio)](https://github.com/d-nevolnichenko/practio/commits)
 ![Node.js 24](https://img.shields.io/badge/Node.js-24-5FA04E?logo=nodedotjs&logoColor=white)
 ![TypeScript](https://img.shields.io/badge/TypeScript-6-3178C6?logo=typescript&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
@@ -120,7 +120,7 @@ These ports must be free: `4200` (web), `3000` (API), `5432` (Postgres), `5050` 
 1. **Clone the repository**
 
    ```sh
-   git clone https://github.com/DimaTrollFace/practio.git
+   git clone https://github.com/d-nevolnichenko/practio.git
    cd practio
    ```
 
@@ -262,7 +262,7 @@ The e2e suites drop and recreate their database before each run, so they also pr
 
 ## Deploy
 
-Production runs with Docker Compose on one server: Caddy for HTTPS and the web app, plus the API and Postgres. CI builds the images and pushes them to GHCR (`ghcr.io/dimatrollface/practio-{api,web,tools}`); the server only pulls and starts them, so a 1 GB VM is enough. The production settings live in the `production` environment on GitHub (secrets and variables); each deploy copies just the compose file and a generated `.env.prod` to the server. Every push to `main` that passes CI deploys automatically, and a rollback is one tag change. See [docs/deploy.md](docs/deploy.md) for the server setup and the one-time GitHub configuration.
+Production runs with Docker Compose on one server: Caddy for HTTPS and the web app, plus the API and Postgres. CI builds the images and pushes them to GHCR (`ghcr.io/d-nevolnichenko/practio-{api,web,tools}`); the server only pulls and starts them, so a 1 GB VM is enough. The production settings live in the `production` environment on GitHub (secrets and variables); each deploy copies just the compose file and a generated `.env.prod` to the server. Every push to `main` that passes CI deploys automatically, and a rollback is one tag change. See [docs/deploy.md](docs/deploy.md) for the server setup and the one-time GitHub configuration.
 
 ### Run the production stack locally
 

@@ -38,7 +38,7 @@ services:
       retries: 20
 
   api:
-    image: ghcr.io/dimatrollface/practio-api:${IMAGE_TAG:-latest}
+    image: ghcr.io/d-nevolnichenko/practio-api:${IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: docker/Dockerfile
@@ -74,7 +74,7 @@ services:
         condition: service_healthy
 
   web:
-    image: ghcr.io/dimatrollface/practio-web:${IMAGE_TAG:-latest}
+    image: ghcr.io/d-nevolnichenko/practio-web:${IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: docker/Dockerfile
@@ -99,7 +99,7 @@ services:
   #   docker compose -f docker-compose.prod.yml --env-file .env.prod --profile tools run --rm seed
   seed:
     profiles: ['tools']
-    image: ghcr.io/dimatrollface/practio-tools:${IMAGE_TAG:-latest}
+    image: ghcr.io/d-nevolnichenko/practio-tools:${IMAGE_TAG:-latest}
     build:
       context: .
       dockerfile: docker/Dockerfile

@@ -3,7 +3,7 @@
 Single-host Docker Compose stack. CI builds the images and pushes them to GitHub Container Registry (GHCR). The settings live in the `production` environment on GitHub. On every deploy, CI copies two files to the server and restarts the stack, so the server holds nothing else.
 
 ```
-push to main ─▶ CI: checks, e2e ─▶ build images ─▶ ghcr.io/dimatrollface/practio-*:<sha>
+push to main ─▶ CI: checks, e2e ─▶ build images ─▶ ghcr.io/d-nevolnichenko/practio-*:<sha>
                                                               │
 CI copies docker-compose.prod.yml + .env.prod ─▶ server: docker compose pull && up
 
@@ -11,12 +11,12 @@ CI copies docker-compose.prod.yml + .env.prod ─▶ server: docker compose pull
               └─ /* ──▶ SPA (index.html fallback)
 ```
 
-| Service    | Image                                 | Built from                  | Notes                                                                                                |
-| ---------- | ------------------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `web`      | `ghcr.io/dimatrollface/practio-web`   | `docker/Dockerfile#web`     | Caddy: automatic Let's Encrypt TLS for the `WEB_ORIGIN` host, serves `apps/web/dist`, proxies `/api` |
-| `api`      | `ghcr.io/dimatrollface/practio-api`   | `docker/Dockerfile#api`     | Webpack bundle plus pruned production deps (`nx run @practio/api:prune`); runs migrations on boot    |
-| `postgres` | `postgres:17-alpine`                  |                             | Internal network only; data in the `postgres-data` volume                                            |
-| `seed`     | `ghcr.io/dimatrollface/practio-tools` | `docker/Dockerfile#builder` | `tools` profile, one-off demo data                                                                   |
+| Service    | Image                                   | Built from                  | Notes                                                                                                |
+| ---------- | --------------------------------------- | --------------------------- | ---------------------------------------------------------------------------------------------------- |
+| `web`      | `ghcr.io/d-nevolnichenko/practio-web`   | `docker/Dockerfile#web`     | Caddy: automatic Let's Encrypt TLS for the `WEB_ORIGIN` host, serves `apps/web/dist`, proxies `/api` |
+| `api`      | `ghcr.io/d-nevolnichenko/practio-api`   | `docker/Dockerfile#api`     | Webpack bundle plus pruned production deps (`nx run @practio/api:prune`); runs migrations on boot    |
+| `postgres` | `postgres:17-alpine`                    |                             | Internal network only; data in the `postgres-data` volume                                            |
+| `seed`     | `ghcr.io/d-nevolnichenko/practio-tools` | `docker/Dockerfile#builder` | `tools` profile, one-off demo data                                                                   |
 
 Every image is tagged with the commit SHA and `latest`. Because nothing is built on the server, a small VM is enough: 1 GB of RAM plus 1–2 GB of swap.
 
