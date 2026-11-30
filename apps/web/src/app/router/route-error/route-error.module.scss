@@ -1,0 +1,63 @@
+// Fills whatever it renders in (the page row, or the whole viewport when a
+// layout failed) and centers itself.
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 2.4rem;
+  align-items: center;
+  justify-content: center;
+  min-height: 100%;
+  padding: 4rem 1.6rem;
+  text-align: center;
+  background: var(--mui-palette-background-default);
+}
+
+// A soft tile in the error color, so it reads as a failure, not a dead end.
+.icon {
+  display: grid;
+  place-items: center;
+  width: 8rem;
+  height: 8rem;
+  border-radius: 1.6rem;
+  color: var(--mui-palette-error-main);
+  background: rgba(var(--mui-palette-error-mainChannel) / 0.08);
+
+  svg {
+    font-size: 4rem;
+  }
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  align-items: center;
+}
+
+.description {
+  max-width: 42rem;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.2rem;
+  justify-content: center;
+}
+
+// Development only: the stack, so the crash is readable without devtools.
+.details {
+  box-sizing: border-box;
+  width: 100%;
+  max-width: 72rem;
+  max-height: 24rem;
+  margin: 0;
+  padding: 1.2rem 1.6rem;
+  overflow: auto;
+  font-size: 1.2rem;
+  text-align: left;
+  white-space: pre-wrap;
+  border-radius: 0.8rem;
+  color: var(--mui-palette-error-dark);
+  background: rgba(var(--mui-palette-error-mainChannel) / 0.06);
+}

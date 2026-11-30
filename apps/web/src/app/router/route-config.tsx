@@ -42,6 +42,7 @@ import { routes } from '@/shared/config/routes';
 import { authMiddleware } from './auth-middleware';
 import { guestMiddleware } from './guest-middleware';
 import { permissionMiddleware } from './permission-middleware';
+import { RouteError } from './route-error';
 
 // Kept apart from router.tsx, so tests can mount the tree in a memory router
 // without also starting the browser router. A function, because React Router
@@ -59,6 +60,7 @@ export function createRouteConfig(): RouteObject[] {
               lazy: {
                 Component: loadPublicLayout,
               },
+              ErrorBoundary: RouteError,
               children: [
                 {
                   lazy: {
@@ -94,128 +96,43 @@ export function createRouteConfig(): RouteObject[] {
               },
               // Auth first: the permission check reads the signed-in user.
               middleware: [authMiddleware, permissionMiddleware],
+              // When the layout or its middleware fails.
+              ErrorBoundary: RouteError,
               children: [
                 {
-                  path: routes.$path(),
-                  lazy: {
-                    Component: loadDashboardPage,
-                  },
-                },
-                {
-                  path: routes.patients.$path(),
-                  lazy: {
-                    Component: loadPatientsPage,
-                  },
-                },
-                {
-                  path: routes.patients.new.$path(),
-                  lazy: {
-                    Component: loadPatientCreatePage,
-                  },
-                },
-                {
-                  path: routes.patients.detail.$path(),
-                  lazy: {
-                    Component: loadPatientLayout,
-                  },
+                  // When a page fails: it keeps the navigation around it.
+                  ErrorBoundary: RouteError,
                   children: [
                     {
-                      // /patients/:id opens its first tab.
-                      index: true,
-                      element: (
-                        <Navigate
-                          to={routes.patients.detail.$.general.$path({
-                            relative: true,
-                          })}
-                          replace
-                        />
-                      ),
-                    },
-                    {
-                      path: routes.patients.detail.general.$path(),
+                      path: routes.$path(),
                       lazy: {
-                        Component: loadPatientGeneralTab,
-                      },
-                    },
-                  ],
-                },
-                {
-                  path: routes.calendar.$path(),
-                  lazy: {
-                    Component: loadCalendarPage,
-                  },
-                },
-                {
-                  path: routes.employees.$path(),
-                  lazy: {
-                    Component: loadEmployeesPage,
-                  },
-                },
-                {
-                  path: routes.employees.new.$path(),
-                  lazy: {
-                    Component: loadEmployeeCreatePage,
-                  },
-                },
-                {
-                  path: routes.employees.detail.$path(),
-                  lazy: {
-                    Component: loadEmployeeLayout,
-                  },
-                  children: [
-                    {
-                      // /employees/:id opens its first tab.
-                      index: true,
-                      element: (
-                        <Navigate
-                          to={routes.employees.detail.$.general.$path({
-                            relative: true,
-                          })}
-                          replace
-                        />
-                      ),
-                    },
-                    {
-                      path: routes.employees.detail.general.$path(),
-                      lazy: {
-                        Component: loadEmployeeGeneralTab,
+                        Component: loadDashboardPage,
                       },
                     },
                     {
-                      path: routes.employees.detail.schedules.$path(),
+                      path: routes.patients.$path(),
                       lazy: {
-                        Component: loadEmployeeSchedulesTab,
+                        Component: loadPatientsPage,
                       },
                     },
-                  ],
-                },
-                {
-                  path: routes.settings.$path(),
-                  children: [
                     {
-                      // /settings opens its first page.
-                      index: true,
-                      element: (
-                        <Navigate
-                          to={routes.settings.$.clinic.$path({
-                            relative: true,
-                          })}
-                          replace
-                        />
-                      ),
+                      path: routes.patients.new.$path(),
+                      lazy: {
+                        Component: loadPatientCreatePage,
+                      },
                     },
                     {
-                      path: routes.settings.clinic.$path(),
+                      path: routes.patients.detail.$path(),
                       lazy: {
-                        Component: loadClinicSettingsLayout,
+                        Component: loadPatientLayout,
                       },
                       children: [
                         {
-                          // /settings/clinic opens its first tab.
+                          // /patients/:id opens its first tab.
                           index: true,
                           element: (
                             <Navigate
-                              to={routes.settings.clinic.$.general.$path({
+                              to={routes.patients.detail.$.general.$path({
                                 relative: true,
                               })}
                               replace
@@ -223,65 +140,158 @@ export function createRouteConfig(): RouteObject[] {
                           ),
                         },
                         {
-                          path: routes.settings.clinic.general.$path(),
+                          path: routes.patients.detail.general.$path(),
                           lazy: {
-                            Component: loadClinicSettingsGeneralTab,
+                            Component: loadPatientGeneralTab,
                           },
                         },
                       ],
                     },
                     {
-                      path: routes.settings.genders.$path(),
+                      path: routes.calendar.$path(),
                       lazy: {
-                        Component: loadGendersPage,
+                        Component: loadCalendarPage,
+                      },
+                    },
+                    {
+                      path: routes.employees.$path(),
+                      lazy: {
+                        Component: loadEmployeesPage,
+                      },
+                    },
+                    {
+                      path: routes.employees.new.$path(),
+                      lazy: {
+                        Component: loadEmployeeCreatePage,
+                      },
+                    },
+                    {
+                      path: routes.employees.detail.$path(),
+                      lazy: {
+                        Component: loadEmployeeLayout,
+                      },
+                      children: [
+                        {
+                          // /employees/:id opens its first tab.
+                          index: true,
+                          element: (
+                            <Navigate
+                              to={routes.employees.detail.$.general.$path({
+                                relative: true,
+                              })}
+                              replace
+                            />
+                          ),
+                        },
+                        {
+                          path: routes.employees.detail.general.$path(),
+                          lazy: {
+                            Component: loadEmployeeGeneralTab,
+                          },
+                        },
+                        {
+                          path: routes.employees.detail.schedules.$path(),
+                          lazy: {
+                            Component: loadEmployeeSchedulesTab,
+                          },
+                        },
+                      ],
+                    },
+                    {
+                      path: routes.settings.$path(),
+                      children: [
+                        {
+                          // /settings opens its first page.
+                          index: true,
+                          element: (
+                            <Navigate
+                              to={routes.settings.$.clinic.$path({
+                                relative: true,
+                              })}
+                              replace
+                            />
+                          ),
+                        },
+                        {
+                          path: routes.settings.clinic.$path(),
+                          lazy: {
+                            Component: loadClinicSettingsLayout,
+                          },
+                          children: [
+                            {
+                              // /settings/clinic opens its first tab.
+                              index: true,
+                              element: (
+                                <Navigate
+                                  to={routes.settings.clinic.$.general.$path({
+                                    relative: true,
+                                  })}
+                                  replace
+                                />
+                              ),
+                            },
+                            {
+                              path: routes.settings.clinic.general.$path(),
+                              lazy: {
+                                Component: loadClinicSettingsGeneralTab,
+                              },
+                            },
+                          ],
+                        },
+                        {
+                          path: routes.settings.genders.$path(),
+                          lazy: {
+                            Component: loadGendersPage,
+                          },
+                        },
+                      ],
+                    },
+                    {
+                      path: routes.permissions.$path(),
+                      lazy: {
+                        Component: loadPermissionsPage,
+                      },
+                    },
+                    {
+                      path: routes.profile.$path(),
+                      lazy: {
+                        Component: loadProfileLayout,
+                      },
+                      children: [
+                        {
+                          // /profile opens its first tab.
+                          index: true,
+                          element: (
+                            <Navigate
+                              to={routes.profile.$.general.$path({
+                                relative: true,
+                              })}
+                              replace
+                            />
+                          ),
+                        },
+                        {
+                          path: routes.profile.general.$path(),
+                          lazy: {
+                            Component: loadProfileGeneralTab,
+                          },
+                        },
+                        {
+                          path: routes.profile.security.$path(),
+                          lazy: {
+                            Component: loadProfileSecurityTab,
+                          },
+                        },
+                      ],
+                    },
+                    {
+                      // Any other URL: signed-in users get a 404 in the app shell.
+                      path: '*',
+                      lazy: {
+                        Component: loadNotFoundPage,
                       },
                     },
                   ],
-                },
-                {
-                  path: routes.permissions.$path(),
-                  lazy: {
-                    Component: loadPermissionsPage,
-                  },
-                },
-                {
-                  path: routes.profile.$path(),
-                  lazy: {
-                    Component: loadProfileLayout,
-                  },
-                  children: [
-                    {
-                      // /profile opens its first tab.
-                      index: true,
-                      element: (
-                        <Navigate
-                          to={routes.profile.$.general.$path({
-                            relative: true,
-                          })}
-                          replace
-                        />
-                      ),
-                    },
-                    {
-                      path: routes.profile.general.$path(),
-                      lazy: {
-                        Component: loadProfileGeneralTab,
-                      },
-                    },
-                    {
-                      path: routes.profile.security.$path(),
-                      lazy: {
-                        Component: loadProfileSecurityTab,
-                      },
-                    },
-                  ],
-                },
-                {
-                  // Any other URL: signed-in users get a 404 in the app shell.
-                  path: '*',
-                  lazy: {
-                    Component: loadNotFoundPage,
-                  },
                 },
               ],
             },

@@ -29,6 +29,14 @@ i18n.use(initReactI18next).init({
           'The link may be broken, or the page may have moved. Check the address or head back to the dashboard.',
         'not-found-back': 'Go back',
         'not-found-home': 'Go to dashboard',
+        'route-error-title': 'Something went wrong',
+        'route-error-heading': 'This page ran into a problem',
+        'route-error-description':
+          'Something broke on our side. Reload the page to try again, or head back to the dashboard.',
+        'route-error-update-heading': 'A new version is available',
+        'route-error-update-description':
+          'Practio was updated while this tab was open. Reload the page to get the latest version.',
+        'route-error-reload': 'Reload page',
         'dashboard-period': 'Period',
         'dashboard-period-this-week': 'This week',
         'dashboard-period-this-month': 'This month',
