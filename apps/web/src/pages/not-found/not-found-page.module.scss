@@ -1,0 +1,63 @@
+// Fills the page row and centers itself in it.
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 2.4rem;
+  align-items: center;
+  justify-content: center;
+  min-height: 100%;
+  padding: 4rem 1.6rem;
+  text-align: center;
+}
+
+// The big numerals: a soft primary gradient, not an alert color.
+.code {
+  margin: 0;
+  font-size: 9.6rem;
+  font-weight: 800;
+  line-height: 1;
+  letter-spacing: -0.04em;
+  color: var(--mui-palette-primary-main);
+  background: linear-gradient(
+    135deg,
+    var(--mui-palette-primary-main) 0%,
+    rgba(var(--mui-palette-primary-mainChannel) / 0.25) 100%
+  );
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  user-select: none;
+}
+
+.text {
+  display: flex;
+  flex-direction: column;
+  gap: 0.8rem;
+  align-items: center;
+}
+
+.description {
+  max-width: 42rem;
+}
+
+// The URL that missed, so the user can spot a typo.
+.path {
+  max-width: 42rem;
+  padding: 0.4rem 1.2rem;
+  overflow-wrap: anywhere;
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  border-radius: 0.8rem;
+  background: rgba(var(--mui-palette-primary-mainChannel) / 0.06);
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1.2rem;
+  justify-content: center;
+}
+
+@include media.up(sm) {
+  .code {
+    font-size: 16rem;
+  }
+}

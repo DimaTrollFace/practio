@@ -23,6 +23,12 @@ i18n.use(initReactI18next).init({
         'nav-system': 'System',
         'nav-dashboard': 'Dashboard',
         'dashboard-title': 'Dashboard',
+        'not-found-title': 'Page not found',
+        'not-found-heading': 'This page took a day off',
+        'not-found-description':
+          'The link may be broken, or the page may have moved. Check the address or head back to the dashboard.',
+        'not-found-back': 'Go back',
+        'not-found-home': 'Go to dashboard',
         'dashboard-period': 'Period',
         'dashboard-period-this-week': 'This week',
         'dashboard-period-this-month': 'This month',

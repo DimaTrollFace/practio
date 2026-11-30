@@ -11,6 +11,7 @@ import {
 import { loadCalendarPage } from '@/pages/calendar';
 import { loadDashboardPage } from '@/pages/dashboard';
 import { loadGendersPage } from '@/pages/genders';
+import { loadNotFoundPage } from '@/pages/not-found';
 import {
   loadEmployeeCreatePage,
   loadEmployeeGeneralTab,
@@ -274,6 +275,13 @@ export function createRouteConfig(): RouteObject[] {
                       },
                     },
                   ],
+                },
+                {
+                  // Any other URL: signed-in users get a 404 in the app shell.
+                  path: '*',
+                  lazy: {
+                    Component: loadNotFoundPage,
+                  },
                 },
               ],
             },

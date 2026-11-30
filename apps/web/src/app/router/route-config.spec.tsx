@@ -26,6 +26,7 @@ import {
   loadEmployeesPage,
 } from '@/pages/employees';
 import { loadCalendarPage } from '@/pages/calendar';
+import { loadNotFoundPage } from '@/pages/not-found';
 import { loadPermissionsPage } from '@/pages/permissions';
 import {
   loadLoginLayout,
@@ -190,6 +191,7 @@ describe('router guards', () => {
       loadCalendarPage(),
       loadClinicSettingsLayout(),
       loadClinicSettingsGeneralTab(),
+      loadNotFoundPage(),
     ]);
   }, 30_000);
 
@@ -212,6 +214,13 @@ describe('router guards', () => {
     // permission show it is wired to the private routes.
     it.each(['/', '/patients'])('sends %s to login', async (path) => {
       const router = await open(path);
+
+      expect(router.state.location.pathname).toBe('/login');
+      expect(await screen.findByTestId('login-submit')).toBeTruthy();
+    });
+
+    it('sends an unknown URL to login', async () => {
+      const router = await open('/no-such-page');
 
       expect(router.state.location.pathname).toBe('/login');
       expect(await screen.findByTestId('login-submit')).toBeTruthy();
@@ -303,6 +312,20 @@ describe('router guards', () => {
       // Only fetch stays stubbed for the whole file.
       vi.stubGlobal('ResizeObserver', undefined);
     });
+
+    it.each(['/no-such-page', '/patients/1/no-such-tab'])(
+      'shows the 404 page for %s inside the private layout',
+      async (path) => {
+        const router = await open(path);
+
+        expect(router.state.location.pathname).toBe(path);
+        expect(await screen.findByTestId('not-found')).toBeTruthy();
+        expect(screen.getByTestId('not-found-path').textContent).toBe(path);
+        expect(screen.getByTestId('nav-dashboard')).toBeTruthy();
+        // Opened directly: nothing in the app to go back to.
+        expect(screen.queryByTestId('not-found-back')).toBeNull();
+      },
+    );
 
     it('opens the permissions page', async () => {
       const router = await open('/permissions');
