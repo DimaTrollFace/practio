@@ -14,10 +14,10 @@ describe('permissionsOf', () => {
 
 describe('checkIsPermissionGranted', () => {
   it.each([
-    [Role.Doctor, Permission.MedicalRecordsWrite, true],
-    [Role.Nurse, Permission.MedicalRecordsRead, true],
-    [Role.Nurse, Permission.MedicalRecordsWrite, false],
-    [Role.Receptionist, Permission.MedicalRecordsRead, false],
+    [Role.Doctor, Permission.PatientsWrite, true],
+    [Role.Nurse, Permission.CalendarWrite, true],
+    [Role.Nurse, Permission.EmployeesWrite, false],
+    [Role.Receptionist, Permission.PermissionsRead, false],
     [Role.Receptionist, Permission.CalendarWrite, true],
     [Role.Doctor, Permission.SettingsManage, false],
     [Role.Doctor, Permission.EmployeesWrite, false],
@@ -49,13 +49,13 @@ describe('checkIsEveryPermissionGranted', () => {
     expect(
       checkIsEveryPermissionGranted(Role.Nurse, [
         Permission.PatientsRead,
-        Permission.MedicalRecordsRead,
+        Permission.CalendarRead,
       ]),
     ).toBe(true);
     expect(
       checkIsEveryPermissionGranted(Role.Nurse, [
         Permission.PatientsRead,
-        Permission.MedicalRecordsWrite,
+        Permission.SettingsManage,
       ]),
     ).toBe(false);
   });

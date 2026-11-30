@@ -432,8 +432,6 @@ i18n.use(initReactI18next).init({
         'role-receptionist': 'Receptionist',
         'permission-patients:read': 'View patients',
         'permission-patients:write': 'Edit patients',
-        'permission-medical-records:read': 'View medical records',
-        'permission-medical-records:write': 'Edit medical records',
         'permission-calendar:read': 'View calendar',
         'permission-calendar:write': 'Manage appointments',
         'permission-employees:read': 'View employees',

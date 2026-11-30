@@ -16,9 +16,9 @@ class Routes {
     return 'employees';
   }
 
-  @RequirePermissions(Permission.PatientsRead, Permission.MedicalRecordsWrite)
-  diagnose(): string {
-    return 'diagnose';
+  @RequirePermissions(Permission.EmployeesRead, Permission.EmployeesWrite)
+  manageStaff(): string {
+    return 'manageStaff';
   }
 }
 
@@ -46,13 +46,13 @@ describe('PermissionsGuard', () => {
 
   it('allows a role that has every required permission', () => {
     expect(
-      guard.canActivate(httpContext('diagnose', claims(Role.Doctor))),
+      guard.canActivate(httpContext('manageStaff', claims(Role.Admin))),
     ).toBe(true);
   });
 
   it('forbids a role that lacks one required permission', () => {
     expect(() =>
-      guard.canActivate(httpContext('diagnose', claims(Role.Nurse))),
+      guard.canActivate(httpContext('manageStaff', claims(Role.Doctor))),
     ).toThrow(ForbiddenException);
   });
 

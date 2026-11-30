@@ -15,14 +15,14 @@ describe('PermissionsMatrix', () => {
     expect(cell(Role.Admin, Permission.SettingsManage).dataset.granted).toBe(
       'true',
     );
+    expect(cell(Role.Nurse, Permission.PatientsWrite).dataset.granted).toBe(
+      'true',
+    );
+    expect(cell(Role.Nurse, Permission.EmployeesWrite).dataset.granted).toBe(
+      'false',
+    );
     expect(
-      cell(Role.Nurse, Permission.MedicalRecordsRead).dataset.granted,
-    ).toBe('true');
-    expect(
-      cell(Role.Nurse, Permission.MedicalRecordsWrite).dataset.granted,
-    ).toBe('false');
-    expect(
-      cell(Role.Receptionist, Permission.MedicalRecordsRead).dataset.granted,
+      cell(Role.Receptionist, Permission.PermissionsRead).dataset.granted,
     ).toBe('false');
   });
 });

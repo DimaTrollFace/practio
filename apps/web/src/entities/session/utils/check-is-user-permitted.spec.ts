@@ -5,7 +5,7 @@ import { checkIsUserPermitted } from './check-is-user-permitted';
 describe('checkIsUserPermitted', () => {
   it('grants what the role allows', () => {
     expect(
-      checkIsUserPermitted({ role: 'doctor' }, Permission.MedicalRecordsWrite),
+      checkIsUserPermitted({ role: 'doctor' }, Permission.PatientsWrite),
     ).toBe(true);
   });
 

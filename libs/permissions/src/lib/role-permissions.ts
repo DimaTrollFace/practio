@@ -7,8 +7,6 @@ export const ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission[]>> = {
   [Role.Doctor]: [
     Permission.PatientsRead,
     Permission.PatientsWrite,
-    Permission.MedicalRecordsRead,
-    Permission.MedicalRecordsWrite,
     Permission.CalendarRead,
     Permission.CalendarWrite,
     Permission.EmployeesRead,
@@ -16,7 +14,6 @@ export const ROLE_PERMISSIONS: Readonly<Record<Role, readonly Permission[]>> = {
   [Role.Nurse]: [
     Permission.PatientsRead,
     Permission.PatientsWrite,
-    Permission.MedicalRecordsRead,
     Permission.CalendarRead,
     Permission.CalendarWrite,
     Permission.EmployeesRead,
