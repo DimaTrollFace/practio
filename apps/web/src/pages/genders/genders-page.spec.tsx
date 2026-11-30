@@ -7,6 +7,7 @@ import { HeaderSlotOutlet } from '@/shared/components/header-slot';
 import { renderWithProviders } from '@/test/render';
 import { setupUser } from '@/test/user';
 import type { Gender } from '@/entities/gender';
+import { jsonResponse } from '@/test/response';
 import { GendersPage } from './genders-page';
 
 const { fetchMock } = vi.hoisted(() => {
@@ -14,13 +15,6 @@ const { fetchMock } = vi.hoisted(() => {
   vi.stubGlobal('fetch', fetchMock);
   return { fetchMock };
 });
-
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(body === undefined ? null : JSON.stringify(body), {
-    status,
-    headers: { 'content-type': 'application/json' },
-  });
-}
 
 const female: Gender = { id: 'g1', title: 'Female' };
 const male: Gender = { id: 'g2', title: 'Male' };

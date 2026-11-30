@@ -5,6 +5,7 @@ import { baseApi, clearAccessToken } from '@/shared/api';
 import { store } from '@/app/store';
 import { renderWithProviders } from '@/test/render';
 import { setupUser } from '@/test/user';
+import { jsonResponse } from '@/test/response';
 import { SelectPatient } from './select-patient';
 
 const { fetchMock } = vi.hoisted(() => {
@@ -12,13 +13,6 @@ const { fetchMock } = vi.hoisted(() => {
   vi.stubGlobal('fetch', fetchMock);
   return { fetchMock };
 });
-
-function jsonResponse(body: unknown): Response {
-  return new Response(JSON.stringify(body), {
-    status: 200,
-    headers: { 'content-type': 'application/json' },
-  });
-}
 
 function urlOf(input: Parameters<typeof fetch>[0]): URL {
   return new URL(input instanceof Request ? input.url : String(input));

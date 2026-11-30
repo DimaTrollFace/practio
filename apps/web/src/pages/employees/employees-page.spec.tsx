@@ -12,6 +12,7 @@ import { renderWithProviders } from '@/test/render';
 import { columnHeader } from '@/test/table';
 import { loadCurrentUser } from '@/test/session';
 import { setupUser } from '@/test/user';
+import { jsonResponse } from '@/test/response';
 import { EmployeesPage } from './employees-page';
 
 const { fetchMock } = vi.hoisted(() => {
@@ -19,13 +20,6 @@ const { fetchMock } = vi.hoisted(() => {
   vi.stubGlobal('fetch', fetchMock);
   return { fetchMock };
 });
-
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'content-type': 'application/json' },
-  });
-}
 
 const ada = {
   id: 'u1',

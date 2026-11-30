@@ -9,6 +9,7 @@ import {
 } from '@/shared/api';
 import { sessionApi } from '@/entities/session';
 import { store } from '@/app/store';
+import { jsonResponse } from '@/test/response';
 import { useLogout } from './use-logout';
 
 const { fetchMock } = vi.hoisted(() => {
@@ -16,13 +17,6 @@ const { fetchMock } = vi.hoisted(() => {
   vi.stubGlobal('fetch', fetchMock);
   return { fetchMock };
 });
-
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'content-type': 'application/json' },
-  });
-}
 
 function StoreWrapper({ children }: { children: ReactNode }) {
   return <Provider store={store}>{children}</Provider>;

@@ -2,6 +2,7 @@ import { Role } from '@practio/permissions';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { clearAccessToken } from '@/shared/api';
 import { store } from '@/app/store';
+import { jsonResponse } from '@/test/response';
 import { employeeApi, type EmployeesQuery } from './employee-api';
 
 const { fetchMock } = vi.hoisted(() => {
@@ -9,13 +10,6 @@ const { fetchMock } = vi.hoisted(() => {
   vi.stubGlobal('fetch', fetchMock);
   return { fetchMock };
 });
-
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'content-type': 'application/json' },
-  });
-}
 
 async function fetchEmployees(query: EmployeesQuery) {
   const request = store.dispatch(

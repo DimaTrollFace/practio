@@ -8,6 +8,7 @@ import { store } from '@/app/store';
 import { HeaderSlotOutlet } from '@/shared/components/header-slot';
 import { renderWithProviders } from '@/test/render';
 import { setupUser } from '@/test/user';
+import { jsonResponse } from '@/test/response';
 import { EmployeeCreatePage } from './employee-create-page';
 
 const { fetchMock } = vi.hoisted(() => {
@@ -15,13 +16,6 @@ const { fetchMock } = vi.hoisted(() => {
   vi.stubGlobal('fetch', fetchMock);
   return { fetchMock };
 });
-
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'content-type': 'application/json' },
-  });
-}
 
 const created = {
   id: 'u9',

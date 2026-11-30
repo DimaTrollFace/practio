@@ -1,4 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { jsonResponse } from '@/test/response';
 import {
   clearAccessToken,
   readAccessToken,
@@ -18,13 +19,6 @@ type OutgoingCall = {
   authorization: string | null;
   credentials: RequestCredentials | undefined;
 };
-
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'content-type': 'application/json' },
-  });
-}
 
 function outgoingCall(
   input: RequestInfo | URL,

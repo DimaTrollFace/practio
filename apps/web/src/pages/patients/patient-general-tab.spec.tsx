@@ -7,6 +7,7 @@ import { store } from '@/app/store';
 import { HeaderSlotOutlet } from '@/shared/components/header-slot';
 import { renderWithProviders } from '@/test/render';
 import { setupUser } from '@/test/user';
+import { jsonResponse } from '@/test/response';
 import { PatientGeneralTab } from './patient-general-tab';
 import { PatientLayout } from './patient-layout';
 
@@ -15,13 +16,6 @@ const { fetchMock } = vi.hoisted(() => {
   vi.stubGlobal('fetch', fetchMock);
   return { fetchMock };
 });
-
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'content-type': 'application/json' },
-  });
-}
 
 const ada = {
   id: 'p1',

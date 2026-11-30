@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { jsonResponse } from '@/test/response';
 import {
   clearAccessToken,
   readAccessToken,
@@ -6,13 +7,6 @@ import {
 } from './access-token';
 import { subscribeToSessionExpired } from './session-expiry';
 import { refreshAccessToken } from './refresh-access-token';
-
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'content-type': 'application/json' },
-  });
-}
 
 function installLocks(
   request?: (

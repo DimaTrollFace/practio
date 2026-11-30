@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { baseApi, clearAccessToken } from '@/shared/api';
 import { store } from '@/app/store';
 import { renderWithProviders } from '@/test/render';
+import { jsonResponse } from '@/test/response';
 import { MetadataProvider } from './metadata-provider';
 
 const { fetchMock } = vi.hoisted(() => {
@@ -10,13 +11,6 @@ const { fetchMock } = vi.hoisted(() => {
   vi.stubGlobal('fetch', fetchMock);
   return { fetchMock };
 });
-
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'content-type': 'application/json' },
-  });
-}
 
 const settings = {
   timeZone: 'Europe/Warsaw',

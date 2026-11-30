@@ -9,6 +9,7 @@ import { renderWithProviders } from '@/test/render';
 import { loadCurrentUser } from '@/test/session';
 import { setupUser } from '@/test/user';
 import type { WorkingSlotDto } from '@/features/employees';
+import { jsonResponse } from '@/test/response';
 import { EmployeeSchedulesTab } from './employee-schedules-tab';
 
 const { fetchMock } = vi.hoisted(() => {
@@ -16,13 +17,6 @@ const { fetchMock } = vi.hoisted(() => {
   vi.stubGlobal('fetch', fetchMock);
   return { fetchMock };
 });
-
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'content-type': 'application/json' },
-  });
-}
 
 const admin: CurrentUser = {
   id: 'me',

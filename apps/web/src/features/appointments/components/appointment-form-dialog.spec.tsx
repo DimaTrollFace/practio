@@ -7,6 +7,7 @@ import { store } from '@/app/store';
 import { renderWithProviders } from '@/test/render';
 import { loadCurrentUser } from '@/test/session';
 import { setupUser } from '@/test/user';
+import { jsonResponse } from '@/test/response';
 import type { Appointment } from '../types/appointment';
 import {
   AppointmentFormDialog,
@@ -18,13 +19,6 @@ const { fetchMock } = vi.hoisted(() => {
   vi.stubGlobal('fetch', fetchMock);
   return { fetchMock };
 });
-
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(body === undefined ? null : JSON.stringify(body), {
-    status,
-    headers: { 'content-type': 'application/json' },
-  });
-}
 
 const receptionist: CurrentUser = {
   id: 'me',

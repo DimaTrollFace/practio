@@ -7,6 +7,7 @@ import { store } from '@/app/store';
 import { HeaderSlotOutlet } from '@/shared/components/header-slot';
 import { renderWithProviders } from '@/test/render';
 import { setupUser } from '@/test/user';
+import { jsonResponse } from '@/test/response';
 import { PatientCreatePage } from './patient-create-page';
 
 const { fetchMock } = vi.hoisted(() => {
@@ -14,13 +15,6 @@ const { fetchMock } = vi.hoisted(() => {
   vi.stubGlobal('fetch', fetchMock);
   return { fetchMock };
 });
-
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'content-type': 'application/json' },
-  });
-}
 
 const FEMALE_ID = '0b8f8d5e-6c1a-4e5e-9a43-3f7c2d1e0a9b';
 

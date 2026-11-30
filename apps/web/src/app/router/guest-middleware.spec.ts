@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { sessionApi } from '@/entities/session';
 import { clearAccessToken } from '@/shared/api';
 import { store } from '@/app/store';
+import { jsonResponse } from '@/test/response';
 import { guestMiddleware } from './guest-middleware';
 
 const { fetchMock } = vi.hoisted(() => {
@@ -9,13 +10,6 @@ const { fetchMock } = vi.hoisted(() => {
   vi.stubGlobal('fetch', fetchMock);
   return { fetchMock };
 });
-
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'content-type': 'application/json' },
-  });
-}
 
 function locationOf(result: unknown): string | null {
   if (!(result instanceof Response)) return null;

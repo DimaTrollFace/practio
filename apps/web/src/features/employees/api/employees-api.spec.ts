@@ -5,6 +5,7 @@ import { clearAccessToken } from '@/shared/api';
 import { sessionApi } from '@/entities/session';
 import { store } from '@/app/store';
 import { employeeApi, type EmployeesQuery } from '@/entities/employee';
+import { jsonResponse } from '@/test/response';
 import { employeesApi } from './employees-api';
 
 const { fetchMock } = vi.hoisted(() => {
@@ -12,13 +13,6 @@ const { fetchMock } = vi.hoisted(() => {
   vi.stubGlobal('fetch', fetchMock);
   return { fetchMock };
 });
-
-function jsonResponse(body: unknown, status = 200): Response {
-  return new Response(JSON.stringify(body), {
-    status,
-    headers: { 'content-type': 'application/json' },
-  });
-}
 
 function requestedUrl(): URL {
   const [input] = fetchMock.mock.calls[0];
