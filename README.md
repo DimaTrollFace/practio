@@ -96,15 +96,11 @@ Agent guidance lives in the repository, not in prompts, and tooling enforces the
 
 Where the guidance lives:
 
-| Path               | Purpose                                                                           |
-| ------------------ | --------------------------------------------------------------------------------- |
-| `AGENTS.md`        | Project conventions, read by any agent that supports the `AGENTS.md` convention   |
-| `.agents/skills/`  | Skills; Claude Code loads them through `.claude/skills`, a symlink to this folder |
-| `.cursor/rules/`   | Cursor-specific rules                                                             |
-| `.mcp.json`        | MCP servers for the IDE integration                                               |
-| `skills-lock.json` | Source and content hash of the pinned third-party skills                          |
-
-Apart from the two architecture skills, the skills in `.agents/skills/` come from third parties. The testing skills are pinned by source and hash in `skills-lock.json`; the Nx skills are installed by Nx.
+| Path              | Purpose                                                                           |
+| ----------------- | --------------------------------------------------------------------------------- |
+| `AGENTS.md`       | Project conventions, read by any agent that supports the `AGENTS.md` convention   |
+| `.agents/skills/` | Skills; Claude Code loads them through `.claude/skills`, a symlink to this folder |
+| `.cursor/rules/`  | Cursor-specific rules                                                             |
 
 ## Prerequisites
 
