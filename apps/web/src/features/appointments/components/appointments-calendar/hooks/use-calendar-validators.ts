@@ -3,6 +3,7 @@ import {
   checkIsWithinBookingHorizon,
 } from '@practio/appointments';
 import type { ClinicMoment } from '@practio/dates';
+import { groupBy } from 'lodash';
 import { useMemo } from 'react';
 import {
   type CalendarInterval,
@@ -47,6 +48,11 @@ export function useCalendarValidators({
   CalendarValidators<Appointment, CalendarColumnData>
 > {
   return useMemo(() => {
+    // The appointments that still hold their time, by column, so a cell looks
+    // only at its own column's instead of filtering the whole week.
+    const heldEvents = events.filter((event) => !event.isTimeFree);
+    const heldByColumn = groupBy(heldEvents, (event) => event.resourceId);
+
     const checkIsFuture = (interval: CalendarInterval) => {
       const isPast = checkIsPastInterval({ interval, now });
 
@@ -112,11 +118,7 @@ export function useCalendarValidators({
     const checkIsCellAvailable = (props: CellValidator) => {
       const isWorkingTime = DEFAULT_VALIDATORS.checkIsCellAvailable(props);
       const isCellBookable = checkIsBookable(props.interval);
-      const columnEvents = events.filter((event) => {
-        const isSameColumn = event.resourceId === props.resource.id;
-
-        return isSameColumn && !event.isTimeFree;
-      });
+      const columnEvents = heldByColumn[props.resource.id] ?? [];
       const isUnderEvent = checkIsIntervalInside(props.interval, columnEvents);
 
       return isWorkingTime && isCellBookable && !isUnderEvent;

@@ -177,7 +177,7 @@ export interface CalendarResizeEndProps<
   resource: CalendarResource<R, W>;
 }
 
-/** What is being dragged; read it with `useCalendarDragSource`. */
+/** What is being dragged: the data of the dragged event's `useDraggable`. */
 export interface CalendarDragSource<
   E = unknown,
   R = unknown,

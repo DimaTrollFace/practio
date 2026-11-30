@@ -4,7 +4,7 @@ import { formatTime } from '@practio/dates';
 import { useTranslate } from '@/shared/i18n';
 import {
   type CalendarRenderCellProps,
-  useCalendarDragSource,
+  useCalendarIsDragging,
   useCalendarIsResizing,
 } from '@/shared/components/calendar';
 import type { Appointment } from '../../../../types/appointment';
@@ -29,8 +29,7 @@ export function CellAvailable({
 }: CellAvailableProps) {
   const { t } = useTranslate();
   const { isWriteAllowed, createAppointment } = useAppointmentsCalendar();
-  const dragSource = useCalendarDragSource();
-  const isDragging = dragSource !== undefined;
+  const isDragging = useCalendarIsDragging();
   const isResizing = useCalendarIsResizing();
   const isCreateAllowed = isWriteAllowed && !isDragging && !isResizing;
   const startTime = formatTime(interval.start);

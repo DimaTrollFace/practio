@@ -41,6 +41,7 @@ import { CellSizeProvider } from './cell-size-context';
 import { createColumnCollisionDetection, getCollisionRow } from './collision';
 import { CALENDAR_CONSTANTS } from './constants';
 import { DEFAULT_RENDERERS } from './defaults';
+import { DragStateProvider } from './drag-state-context';
 import {
   type CalendarDropColumn,
   getDropCell,
@@ -287,65 +288,67 @@ export function Calendar<
             onDragEnd={handleDragEnd}
             sensors={sensors}
           >
-            <div
-              data-testid="calendar"
-              dir={direction}
-              {...rest}
-              className={clsx(styles.root, className)}
-              style={
-                {
-                  '--calendar-resize-handle-height': `${CALENDAR_CONSTANTS.RESIZE_HANDLE_HEIGHT}px`,
-                  '--calendar-resize-handle-height-coarse': `${CALENDAR_CONSTANTS.RESIZE_HANDLE_HEIGHT_COARSE}px`,
-                  '--calendar-event-expand-delay': `${CALENDAR_CONSTANTS.EVENT_EXPAND_DELAY}ms`,
-                  ...style,
-                } as CSSProperties
-              }
-            >
-              <ResourceHeader<R, W>
-                groups={groups}
-                columnCount={orderedResources.length}
-                renderResource={renderResource}
-                renderGroupHeader={renderGroupHeader}
-                classes={classes}
-              />
-              <div className={clsx(styles.body, classes?.body)}>
-                <TimeColumn
-                  className={classes?.intervals}
-                  renderInterval={renderInterval}
+            <DragStateProvider>
+              <div
+                data-testid="calendar"
+                dir={direction}
+                {...rest}
+                className={clsx(styles.root, className)}
+                style={
+                  {
+                    '--calendar-resize-handle-height': `${CALENDAR_CONSTANTS.RESIZE_HANDLE_HEIGHT}px`,
+                    '--calendar-resize-handle-height-coarse': `${CALENDAR_CONSTANTS.RESIZE_HANDLE_HEIGHT_COARSE}px`,
+                    '--calendar-event-expand-delay': `${CALENDAR_CONSTANTS.EVENT_EXPAND_DELAY}ms`,
+                    ...style,
+                  } as CSSProperties
+                }
+              >
+                <ResourceHeader<R, W>
+                  groups={groups}
+                  columnCount={orderedResources.length}
+                  renderResource={renderResource}
+                  renderGroupHeader={renderGroupHeader}
+                  classes={classes}
                 />
-                <div className={clsx(styles.columns, classes?.columns)}>
-                  {orderedResources.map((resource) => (
-                    <ResourceColumn<E, R, W>
-                      key={resource.id}
-                      resource={resource}
-                      events={eventsByResource[resource.id] ?? NO_EVENTS}
-                      renderCell={renderCell}
-                      renderDropIndicator={renderDropIndicator}
-                      adjustInterval={adjustInterval}
-                    />
-                  ))}
-                  {shownEvents.map((event) => {
-                    const column = columns[event.resourceId];
-                    const lane = eventLanes.get(event.id) ?? SINGLE_LANE;
-
-                    return (
-                      <EventItem<E, R, W>
-                        key={event.id}
-                        event={event}
-                        resource={column.resource}
-                        columnIndex={column.index}
-                        lane={lane}
-                        renderEvent={renderEvent}
-                        renderResizeHandler={renderResizeHandler}
-                      />
-                    );
-                  })}
-                  <ResizeOverlay
-                    renderResizeIndicator={renderResizeIndicator}
+                <div className={clsx(styles.body, classes?.body)}>
+                  <TimeColumn
+                    className={classes?.intervals}
+                    renderInterval={renderInterval}
                   />
+                  <div className={clsx(styles.columns, classes?.columns)}>
+                    {orderedResources.map((resource) => (
+                      <ResourceColumn<E, R, W>
+                        key={resource.id}
+                        resource={resource}
+                        events={eventsByResource[resource.id] ?? NO_EVENTS}
+                        renderCell={renderCell}
+                        renderDropIndicator={renderDropIndicator}
+                        adjustInterval={adjustInterval}
+                      />
+                    ))}
+                    {shownEvents.map((event) => {
+                      const column = columns[event.resourceId];
+                      const lane = eventLanes.get(event.id) ?? SINGLE_LANE;
+
+                      return (
+                        <EventItem<E, R, W>
+                          key={event.id}
+                          event={event}
+                          resource={column.resource}
+                          columnIndex={column.index}
+                          lane={lane}
+                          renderEvent={renderEvent}
+                          renderResizeHandler={renderResizeHandler}
+                        />
+                      );
+                    })}
+                    <ResizeOverlay
+                      renderResizeIndicator={renderResizeIndicator}
+                    />
+                  </div>
                 </div>
               </div>
-            </div>
+            </DragStateProvider>
           </DndContext>
         </ResizeProvider>
       </CellSizeProvider>
