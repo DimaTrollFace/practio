@@ -13,11 +13,11 @@ i18n.use(initReactI18next).init({
     en: {
       translation: {
         'auth-layout-name': 'Practio',
-        'auth-layout-badge': 'Work OS',
+        'auth-layout-badge': 'Clinic',
         'auth-layout-tagline':
-          'The workspace for accounts, contacts, and deals.',
+          'Appointments, patients and schedules in one place.',
         'auth-layout-subtitle':
-          'Streamline institutional pipeline governance, automated access delegations, and cross-team execution seamlessly.',
+          'Book visits on a shared calendar, keep patient records and see how the clinic is doing.',
         'nav-label': 'Navigation',
         'nav-main': 'Main Navigation',
         'nav-system': 'System',
