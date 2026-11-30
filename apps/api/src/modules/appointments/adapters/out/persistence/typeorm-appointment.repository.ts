@@ -67,6 +67,23 @@ export class TypeOrmAppointmentRepository implements AppointmentRepository {
     return row ? toAppointment(row) : null;
   }
 
+  async findByIdForUpdate(id: string): Promise<Appointment | null> {
+    // Outside a transaction the lock would be released right away and
+    // protect nothing.
+    if (!this.txHost.isTransactionActive()) {
+      throw new Error(
+        'AppointmentRepository.findByIdForUpdate must run inside a transaction',
+      );
+    }
+
+    const row = await this.appointments.findOne({
+      where: { id },
+      lock: { mode: 'pessimistic_write' },
+    });
+
+    return row ? toAppointment(row) : null;
+  }
+
   async create(appointment: NewAppointment): Promise<Appointment> {
     const row = await this.appointments.save(
       this.appointments.create(toColumns(appointment)),
@@ -75,11 +92,14 @@ export class TypeOrmAppointmentRepository implements AppointmentRepository {
     return toAppointment(row);
   }
 
-  async update(appointment: Appointment): Promise<Appointment> {
-    await this.appointments.update(
+  async update(appointment: Appointment): Promise<Appointment | null> {
+    const result = await this.appointments.update(
       { id: appointment.id },
       toColumns(appointment),
     );
+
+    const affected = result.affected ?? 0;
+    if (affected === 0) return null;
 
     return appointment;
   }

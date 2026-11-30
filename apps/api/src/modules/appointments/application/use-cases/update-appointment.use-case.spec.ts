@@ -1,5 +1,5 @@
 import { AppointmentStatus } from '@practio/appointments';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { InMemoryAppointmentRepository } from '../../adapters/out/persistence/in-memory-appointment.repository';
 import { Appointment } from '../../domain/entities/appointment';
 import { buildAppointment } from '../../domain/entities/appointment.fixture';
@@ -32,14 +32,14 @@ const appointment = buildAppointment({
 });
 
 function setup(others: Appointment[] = []) {
-  const appointments = new InMemoryAppointmentRepository([
-    appointment,
-    ...others,
-  ]);
+  const transactions = new FakeTransactionRunner();
+  const appointments = new InMemoryAppointmentRepository(
+    [appointment, ...others],
+    transactions,
+  );
   const workingHours = new FakeWorkingHoursLookup([
     { start: at(8), end: at(20) },
   ]);
-  const transactions = new FakeTransactionRunner();
   const bookingLock = new FakeAppointmentBookingLock(transactions);
   const clock = new FakeClinicClock();
 
@@ -129,6 +129,24 @@ describe('UpdateAppointmentUseCase', () => {
 
     await expect(
       useCase.execute({ id: 'missing', status: AppointmentStatus.Arrived }),
+    ).rejects.toBeInstanceOf(AppointmentNotFoundError);
+  });
+
+  // Two changes at once must not both check the status they read.
+  it('reads the appointment with a lock, inside the transaction', async () => {
+    const { appointments, useCase } = setup();
+
+    await useCase.execute({ id: appointment.id, notes: 'Bring scans' });
+
+    expect(appointments.lockedIds).toEqual([appointment.id]);
+  });
+
+  it('rejects the change when the appointment is gone by the write', async () => {
+    const { appointments, useCase } = setup();
+    vi.spyOn(appointments, 'update').mockResolvedValue(null);
+
+    await expect(
+      useCase.execute({ id: appointment.id, notes: 'Bring scans' }),
     ).rejects.toBeInstanceOf(AppointmentNotFoundError);
   });
 

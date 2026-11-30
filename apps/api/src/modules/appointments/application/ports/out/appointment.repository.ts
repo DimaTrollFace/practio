@@ -26,8 +26,15 @@ export interface AppointmentRepository {
    */
   listBlockingOn(query: BlockingAppointmentsQuery): Promise<Appointment[]>;
   findById(id: string): Promise<Appointment | null>;
+  /**
+   * Like findById, and locks the row until the transaction ends: a concurrent
+   * update or delete of it waits, then reads what this one wrote. Call it
+   * inside a transaction, before checking the state a change depends on.
+   */
+  findByIdForUpdate(id: string): Promise<Appointment | null>;
   create(appointment: NewAppointment): Promise<Appointment>;
-  update(appointment: Appointment): Promise<Appointment>;
+  /** Null when no appointment has this id. */
+  update(appointment: Appointment): Promise<Appointment | null>;
   /** False when no appointment has this id. */
   delete(id: string): Promise<boolean>;
 }

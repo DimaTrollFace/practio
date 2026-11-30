@@ -248,6 +248,69 @@ describe('appointments', () => {
     expect(gone.body).toMatchObject({ code: 'APPOINTMENT_NOT_FOUND' });
   });
 
+  // Whichever runs first, the other must fail: a deleted appointment cannot be
+  // cancelled (404) and a cancelled one cannot be deleted (409). Without the
+  // row lock, both read "scheduled": when the cancel commits first, the delete
+  // still removes the now cancelled row and both succeed. (When the delete
+  // commits first, the update finds no row and the cancel gets 404 anyway.)
+  it('lets only one of a cancel and a delete sent at the same time succeed', async () => {
+    for (let burst = 0; burst < 5; burst += 1) {
+      const created = await create(
+        newAppointment({ startTime: '12:00', endTime: '12:30' }),
+      );
+
+      const [cancel, remove] = await Promise.all([
+        appointmentsRequest({
+          method: 'PATCH',
+          path: `/${created.id}`,
+          accessToken: token,
+          body: { status: 'cancelled', cancellationReason: 'Patient called' },
+        }),
+        appointmentsRequest({
+          method: 'DELETE',
+          path: `/${created.id}`,
+          accessToken: token,
+        }),
+      ]);
+
+      const isCancelled = cancel.status === 200;
+      const isDeleted = remove.status === 204;
+      expect([isCancelled, isDeleted].filter(Boolean)).toHaveLength(1);
+
+      const read = await appointmentsRequest({
+        method: 'GET',
+        path: `/${created.id}`,
+        accessToken: token,
+      });
+      if (isDeleted) {
+        expect(cancel.status).toBe(404);
+        expect(read.status).toBe(404);
+        createdIds.delete(created.id);
+        continue;
+      }
+
+      expect(remove.status).toBe(409);
+      expect(read.body).toMatchObject({ status: 'cancelled' });
+
+      // A cancelled appointment cannot be deleted; restore it first, so the
+      // week stays empty for the tests that list it.
+      const restored = await appointmentsRequest({
+        method: 'PATCH',
+        path: `/${created.id}`,
+        accessToken: token,
+        body: { status: 'scheduled' },
+      });
+      expect(restored.status).toBe(200);
+      const cleaned = await appointmentsRequest({
+        method: 'DELETE',
+        path: `/${created.id}`,
+        accessToken: token,
+      });
+      expect(cleaned.status).toBe(204);
+      createdIds.delete(created.id);
+    }
+  });
+
   it('lists the week by date and start, both ends included', async () => {
     const sundayLate = await create(
       newAppointment({

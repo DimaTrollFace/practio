@@ -1,8 +1,10 @@
 import 'reflect-metadata';
+import { setTimeout as sleep } from 'node:timers/promises';
 import { AppointmentStatus } from '@practio/appointments';
 import { ensureDatabase } from '@practio/testing-db';
 import { DataSource, QueryFailedError, Repository } from 'typeorm';
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest';
+import { ClsTransactionRunner } from '../../../../../shared/database/cls-transaction-runner';
 import { createTransactionHost } from '../../../../../shared/database/testing/create-transaction-host';
 import { GenderOrmEntity } from '../../../../genders/gender.orm-entity';
 import { PatientOrmEntity } from '../../../../patients/patient.orm-entity';
@@ -18,6 +20,17 @@ const OTHER_PATIENT_ID = '44444444-4444-4444-8444-444444444444';
 const DATABASE = 'practio_test_appointments';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const at = (hours: number, minutes = 0) => hours * 60 + minutes;
+// Long enough for a blocked read to show up as still waiting.
+const WAIT_MS = 300;
+
+function deferred() {
+  let resolve!: () => void;
+  const promise = new Promise<void>((done) => {
+    resolve = done;
+  });
+
+  return { promise, resolve };
+}
 
 const connection = {
   host: process.env.DB_HOST ?? 'localhost',
@@ -47,6 +60,7 @@ describe('TypeOrmAppointmentRepository', () => {
   let dataSource: DataSource;
   let rows: Repository<AppointmentOrmEntity>;
   let repository: TypeOrmAppointmentRepository;
+  let runner: ClsTransactionRunner;
 
   beforeAll(async () => {
     await ensureDatabase(DATABASE);
@@ -82,9 +96,9 @@ describe('TypeOrmAppointmentRepository', () => {
       { id: OTHER_PATIENT_ID, firstName: 'Alan', lastName: 'Turing' },
     ]);
     rows = dataSource.getRepository(AppointmentOrmEntity);
-    repository = new TypeOrmAppointmentRepository(
-      await createTransactionHost(dataSource),
-    );
+    const txHost = await createTransactionHost(dataSource);
+    repository = new TypeOrmAppointmentRepository(txHost);
+    runner = new ClsTransactionRunner(txHost);
   }, 30_000);
 
   afterAll(async () => {
@@ -196,6 +210,66 @@ describe('TypeOrmAppointmentRepository', () => {
     await expect(repository.delete(created.id)).resolves.toBe(true);
     await expect(repository.delete(created.id)).resolves.toBe(false);
     await expect(repository.findById(created.id)).resolves.toBeNull();
+    await expect(repository.update(changed)).resolves.toBeNull();
+  });
+
+  describe('findByIdForUpdate', () => {
+    it('makes a second locked read wait for the first transaction, then see its write', async () => {
+      const created = await repository.create(newAppointment());
+      const events: string[] = [];
+      const locked = deferred();
+      const release = deferred();
+
+      const first = runner.run(async () => {
+        const current = await repository.findByIdForUpdate(created.id);
+        if (!current) throw new Error('the appointment is missing');
+        events.push('first locked');
+        locked.resolve();
+        await release.promise;
+        await repository.update({
+          ...current,
+          status: AppointmentStatus.Confirmed,
+        });
+        events.push('first done');
+      });
+      await locked.promise;
+
+      const second = runner.run(async () => {
+        const current = await repository.findByIdForUpdate(created.id);
+        events.push('second locked');
+        return current;
+      });
+      await sleep(WAIT_MS);
+      expect(events).toEqual(['first locked']);
+
+      release.resolve();
+      const [, read] = await Promise.all([first, second]);
+
+      expect(events).toEqual(['first locked', 'first done', 'second locked']);
+      expect(read).toMatchObject({ status: AppointmentStatus.Confirmed });
+    });
+
+    it('finds nothing once a locked delete commits', async () => {
+      const created = await repository.create(newAppointment());
+
+      await runner.run(async () => {
+        await repository.findByIdForUpdate(created.id);
+        await repository.delete(created.id);
+      });
+
+      await expect(
+        runner.run(() => repository.findByIdForUpdate(created.id)),
+      ).resolves.toBeNull();
+    });
+
+    // Outside a transaction the lock would be released at once.
+    it('refuses to run outside a transaction', async () => {
+      const created = await repository.create(newAppointment());
+
+      await expect(repository.findByIdForUpdate(created.id)).rejects.toThrow(
+        'must run inside a transaction',
+      );
+    });
   });
 
   it('enforces the time check in the database', async () => {

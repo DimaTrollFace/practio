@@ -9,8 +9,11 @@ import { DeleteAppointmentUseCase } from './delete-appointment.use-case';
 import { FakeTransactionRunner } from './transaction-runner.fake';
 
 function setup(existing: Appointment[] = []) {
-  const appointments = new InMemoryAppointmentRepository(existing);
   const transactions = new FakeTransactionRunner();
+  const appointments = new InMemoryAppointmentRepository(
+    existing,
+    transactions,
+  );
 
   return {
     appointments,
@@ -47,6 +50,17 @@ describe('DeleteAppointmentUseCase', () => {
       AppointmentNotDeletableError,
     );
     expect(appointments.all()).toHaveLength(1);
+  });
+
+  // A status change must not land between the check and the delete.
+  it('reads the appointment with a lock, inside the transaction', async () => {
+    const { appointments, useCase } = setup([
+      buildAppointment({ id: 'deleted' }),
+    ]);
+
+    await useCase.execute('deleted');
+
+    expect(appointments.lockedIds).toEqual(['deleted']);
   });
 
   it('rejects an unknown id', async () => {

@@ -56,7 +56,9 @@ export class UpdateAppointmentUseCase {
   async execute(command: UpdateAppointmentCommand): Promise<AppointmentView> {
     const { appointments, patients, transactions } = this.deps;
     const saved = await transactions.run(async () => {
-      const current = await appointments.findById(command.id);
+      // Locked first: two changes at once would both check the status they
+      // read, and the second write would undo the first.
+      const current = await appointments.findByIdForUpdate(command.id);
       if (!current) throw new AppointmentNotFoundError();
 
       return this.apply(current, command);
@@ -134,7 +136,10 @@ export class UpdateAppointmentUseCase {
       await assertBookable(updated, { ...this.deps, excludeId: updated.id });
     }
 
-    return appointments.update(updated);
+    const saved = await appointments.update(updated);
+    if (!saved) throw new AppointmentNotFoundError();
+
+    return saved;
   }
 }
 

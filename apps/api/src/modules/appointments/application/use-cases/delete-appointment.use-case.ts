@@ -17,7 +17,9 @@ export class DeleteAppointmentUseCase {
     const { appointments, transactions } = this.deps;
 
     await transactions.run(async () => {
-      const current = await appointments.findById(id);
+      // Locked first, so a status change cannot land between the check and
+      // the delete (e.g. a visit completed while it is deleted).
+      const current = await appointments.findByIdForUpdate(id);
       if (!current) throw new AppointmentNotFoundError();
 
       assertDeletable(current);
