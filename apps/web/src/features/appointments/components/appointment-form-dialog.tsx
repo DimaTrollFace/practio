@@ -151,6 +151,19 @@ export function AppointmentFormDialog({
     useSourceEmployees();
 
   const statusOptions = useAppointmentStatusOptions(appointment);
+  const isCancelled = status === AppointmentStatus.Cancelled;
+
+  const titleKey = isEdit
+    ? 'appointment-edit-title'
+    : 'appointment-create-title';
+  const savedMessageKey = isEdit
+    ? 'appointment-updated'
+    : 'appointment-created';
+  const closeLabelKey = isWriteAllowed ? 'action-cancel' : 'action-close';
+  const submitLabelKey = isEdit ? 'action-save' : 'action-create';
+  // Saving an untouched appointment would change nothing.
+  const isUnchangedEdit = isEdit && !isDirty;
+  const isSubmitDisabled = !isReady || isUnchangedEdit;
 
   const submit = handleSubmit(async (values) => {
     const body = toAppointmentBody(values);
@@ -163,7 +176,7 @@ export function AppointmentFormDialog({
       return;
     }
 
-    toast.success(t(isEdit ? 'appointment-updated' : 'appointment-created'));
+    toast.success(t(savedMessageKey));
     onClose();
   });
 
@@ -190,9 +203,7 @@ export function AppointmentFormDialog({
         noValidate
         onSubmit={submit}
       >
-        <DialogTitle id={titleId}>
-          {t(isEdit ? 'appointment-edit-title' : 'appointment-create-title')}
-        </DialogTitle>
+        <DialogTitle id={titleId}>{t(titleKey)}</DialogTitle>
         <DialogContent className={styles.content}>
           {isErrorShown ? (
             <ListResultError onRetry={refetch} />
@@ -328,7 +339,7 @@ export function AppointmentFormDialog({
                   );
                 }}
               />
-              {status === AppointmentStatus.Cancelled && (
+              {isCancelled && (
                 <Controller
                   control={control}
                   name="cancellationReason"
@@ -391,18 +402,17 @@ export function AppointmentFormDialog({
             disabled={isSubmitting}
             data-testid="appointment-form-cancel"
           >
-            {t(isWriteAllowed ? 'action-cancel' : 'action-close')}
+            {t(closeLabelKey)}
           </Button>
           {isWriteAllowed && (
             <Button
               type="submit"
               variant="contained"
               loading={isSubmitting}
-              // Saving an untouched appointment would change nothing.
-              disabled={!isReady || (isEdit && !isDirty)}
+              disabled={isSubmitDisabled}
               data-testid="appointment-form-submit"
             >
-              {t(isEdit ? 'action-save' : 'action-create')}
+              {t(submitLabelKey)}
             </Button>
           )}
         </DialogActions>
