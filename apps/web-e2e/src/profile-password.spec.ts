@@ -30,6 +30,9 @@ test('changes the password and signs out the other session', async ({
   baseURL,
   seededUser,
 }) => {
+  // Two sign-ins in two browser contexts, a password change and two reloads:
+  // Firefox under a parallel run takes close to the default 30 s.
+  test.slow();
   const otherContext = await browser.newContext({ baseURL });
   const otherPage = await otherContext.newPage();
 
