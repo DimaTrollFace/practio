@@ -78,8 +78,10 @@ dc exec postgres pg_dump -U practio practio > backup.sql
 **Nightly demo reset** (optional, for a public demo): re-run the seed every night so the demo clinic's appointments stay on current dates and visitors' edits disappear. As the deploy user, `crontab -e`:
 
 ```
-0 3 * * * cd /opt/practio && docker compose -f docker-compose.prod.yml --env-file .env.prod --profile tools run --rm seed >> /tmp/practio-seed.log 2>&1
+0 3 * * * cd /opt/practio && docker compose -f docker-compose.prod.yml --env-file .env.prod --profile tools run --rm -T seed >> /home/deploy/practio-seed.log 2>&1
 ```
+
+`-T` because cron has no terminal; without it `docker compose run` can stop with "the input device is not a TTY". The seed restores the demo accounts' passwords, working hours and appointments. Patients and employees that visitors add stay until you remove them.
 
 ## Continuous deployment
 
