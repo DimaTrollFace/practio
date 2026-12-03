@@ -11,6 +11,8 @@
 ![Nx](https://img.shields.io/badge/Nx-24-143055?logo=nx&logoColor=white)
 ![Docker](https://img.shields.io/badge/Docker-Compose-2496ED?logo=docker&logoColor=white)
 
+> **This is a code showcase.** Practio is a portfolio project that shows how I design, structure, test and ship a full-stack TypeScript application. It isn't a commercial product, and no real clinic or patient data is involved. If you're here to review the code, start with [Where to look](#where-to-look).
+
 Practio is a web app for running a small clinic. Staff book and move appointments on a drag-and-drop calendar, keep patient records, manage employees and their weekly working hours, and see how the clinic is doing on a reporting dashboard. Access is role-based (admin, doctor, nurse, receptionist) with configurable permissions, and users can reset a forgotten password by email.
 
 **Live demo: [5.22.222.7.sslip.io](https://5.22.222.7.sslip.io)**. Sign in as `demo@practio.dev` with the password `practio` (admin), or with any of the [demo accounts](#demo-accounts) to see what the other roles can do. The demo data resets every night, so feel free to change anything.
@@ -19,6 +21,7 @@ Practio is a web app for running a small clinic. Staff book and move appointment
 
 ## Contents
 
+- [Where to look](#where-to-look)
 - [Features](#features)
 - [Screenshots](#screenshots)
 - [Tech stack](#tech-stack)
@@ -35,6 +38,21 @@ Practio is a web app for running a small clinic. Staff book and move appointment
 - [Deploy](#deploy)
 - [Troubleshooting](#troubleshooting)
 - [License](#license)
+
+## Where to look
+
+A short tour for code review:
+
+| Topic                    | Start here                                                                                                                                | What it shows                                                                    |
+| ------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| Hexagonal API module     | [`apps/api/src/modules/appointments`](apps/api/src/modules/appointments)                                                                  | Domain, use cases, ports and adapters, with fakes for unit tests                 |
+| Concurrency              | [`postgres-appointment-booking-lock.ts`](apps/api/src/modules/appointments/adapters/out/persistence/postgres-appointment-booking-lock.ts) | Postgres advisory locks that keep two simultaneous bookings from overlapping     |
+| Feature-based web app    | [`apps/web/src`](apps/web/src)                                                                                                            | `app → pages → features → entities → shared`, with boundaries enforced by lint   |
+| Auth on the client       | [`apps/web/src/shared/api`](apps/web/src/shared/api)                                                                                      | RTK Query setup, access token refresh and session expiry                         |
+| Code shared across apps  | [`libs/permissions`](libs/permissions/src)                                                                                                | One definition of roles and permissions for both web and API                     |
+| Tests                    | [`apps/api-e2e`](apps/api-e2e), [`apps/web-e2e`](apps/web-e2e)                                                                            | API and browser end-to-end tests, next to the unit specs beside the source files |
+| CI/CD                    | [`.github/workflows/main.yml`](.github/workflows/main.yml), [`docs/deploy.md`](docs/deploy.md)                                            | Checks, Docker images and automatic deployment                                   |
+| Working with an AI agent | [AI-assisted development](#ai-assisted-development)                                                                                       | Written guidance, lint-enforced rules and human review                           |
 
 ## Features
 
